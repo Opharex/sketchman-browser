@@ -2,7 +2,7 @@
 from pathlib import Path
 import zipfile,struct,json,sys
 z=zipfile.ZipFile(sys.argv[1]); root=Path(__file__).resolve().parents[1]
-groups=['G_BoxDest','G_SpikesVDest','G_SpikesHDest','G_SawDest','G_AirMineDest','G_BarrelExplodeDest','G_BarrelCrashDest','G_JunkDest','G_LandMineDest','G_RayDest','G_EnFireExplode','G_EnBlood']
+groups=['G_BoxDest','G_SpikesVDest','G_SpikesHDest','G_SawDest','G_AirMineDest','G_BarrelExplodeDest','G_BarrelCrashDest','G_JunkDest','G_LandMineDest','G_RayDest','G_EnFireExplode','G_EnBlood','G_RPG','G_BowExplode']
 out={}
 for group in groups:
  prefix='assets/Graphics/Particles/'+group+'/'+group

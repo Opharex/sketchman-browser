@@ -21,7 +21,7 @@ import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame,prepareShadowSprites} from './s
 import {MENU_PORTRAIT_IDS,choosePortrait,preloadMenuPortraits} from './menu-portraits.js';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,releaseInactiveAtlases,getAtlasFrame,validateSkinMetadata} from './skin-atlas.js?v=obsidian-material-03';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=magnet-pull-05';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=apk-weapons-01';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=bomb-boss-bounty-01';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js';
@@ -60,7 +60,7 @@ if(!save.missionReset20261102){save.missionIndex=[0,40,80];save.missionProgress=
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch{storageOK=false;}}
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2600);}
 const soundPlayer=createSoundPlayer();
-const soundNames={shoot:['S_0002_GunFire.wav','S_0003_ShotgunFire.wav','S_0004_SMGFire.wav','S_0005_Rpg2.wav','S_0038_ShootArrow.wav','S_0002_GunFire.wav','S_0044_Rocketv1.wav','S_0048_ShockwaveGun.wav','S_0049_Shockwave2.wav','S_0049_Shockwave2.wav'],coin:'S_0016_Coin2.wav',jump:'S_0011_Jump.wav',hit:'S_0009_DryThump.wav',explosion:'S_0015_Explosion2.wav',health:'S_0037_PowerupHP.wav',shield:'S_0047_Invincible.wav',coinBoost:'S_0037_PowerupHP.wav',revive:'S_0046_Resurect.wav',complete:'S_0040_MissionDone.wav',click:'S_0001_Click.wav'};
+const soundNames={shoot:['S_0002_GunFire.wav','S_0003_ShotgunFire.wav','S_0004_SMGFire.wav','S_0005_Rpg2.wav','S_0038_ShootArrow.wav','S_0002_GunFire.wav','S_0005_Rpg2.wav','S_0048_ShockwaveGun.wav','S_0049_Shockwave2.wav','S_0049_Shockwave2.wav'],coin:'S_0016_Coin2.wav',jump:'S_0011_Jump.wav',hit:'S_0009_DryThump.wav',explosion:'S_0015_Explosion2.wav',health:'S_0037_PowerupHP.wav',shield:'S_0047_Invincible.wav',coinBoost:'S_0037_PowerupHP.wav',revive:'S_0046_Resurect.wav',complete:'S_0040_MissionDone.wav',click:'S_0001_Click.wav',arrowExplode:'S_0039_ArrowExplode.wav'};
 function sfx(event,id=0){if(!save.settings.sound)return;let file=effectSound(event,id)||soundNames[event];if(Array.isArray(file))file=file[id]||file[0];if(file)soundPlayer.play(`assets/Sounds/Sfx/${file}`,save.settings.volume*.55);}
 // Preload menu music during the intro instead of fetching it after the menu appears.
 // Browsers can block audible autoplay until a user gesture; resume it on the first
@@ -381,13 +381,13 @@ function renderWorld(){
   const bar=healthBar(e);if(bar)drawHealthBar(bar.x,bar.y,bar.fraction);
  }
  if((w.boss||w.bossDeath)?.phase!=='pass')renderBoss(w);
- for(const bullet of w.bullets){const b=bullet;
-  if(b.id===3||b.id===6){img('BUL_HeliBullet_01',b.x-17,b.y-6,34,12);ctx.fillStyle='#ee9e26';ctx.fillRect(b.x-24,b.y-3,10,6);}
-  else if(b.id===4)drawFrame('BUL_GrenadeArrow_01',b.x,b.y,.7,false,1,Math.atan2(b.vy,b.vx));
-  else if(b.id===7){ctx.strokeStyle='#36b8e6';ctx.lineWidth=7;ctx.beginPath();ctx.arc(b.x-18,b.y,37,-1.15,1.15);ctx.stroke();}
-  else if(b.id===8){ctx.fillStyle='#55bde8';ctx.fillRect(b.x-26,b.y-5,52,10);ctx.fillStyle='#d0f2ff';ctx.fillRect(b.x-24,b.y-2,48,4);}
-  else if(b.id===9)drawFrame(frameName('CHR_Run_',frameOf('run',w.t)),b.x,b.y,1,false,.45);
-  else{ctx.strokeStyle='#1a4b7d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x-16,b.y);ctx.lineTo(b.x+6,b.y);ctx.stroke();}
+ for(const b of w.bullets){const angle=Math.atan2(b.vy,b.vx);
+  if(b.kind==='arrow'||b.kind==='shard')drawFrame('BUL_GrenadeArrow_01',b.x,b.y,b.kind==='shard'?.5:1,false,1,angle);
+  else if(b.kind==='shock'){const alpha=b.age<.15?.78:Math.max(0,.78-(b.age-.15)*3.5);drawFrame(frameName('PROP_Shield_',1+Math.floor(b.age/.064)%3),b.x,b.y,1+b.age*6,false,alpha,angle);}
+  else if(b.kind==='beam')drawFrame('PROP_RedBeam_01',b.x,b.y,b.side?.25:.5,false,b.side?.6:1,angle);
+  // The two outer clone hitboxes are invisible in the APK.
+  else if(b.kind==='clone'){if(!b.side)drawFrame(b.y<w.y-70?frameName('CHR_Roll_',frameOf('roll',w.t%.245)):frameName('CHR_Run_',frameOf('run',w.t)),b.x,b.y,1,false,.6);}
+  else drawFrame('BUL_SantaBullet_01',b.x,b.y,b.kind==='homing'?1.4:1,false,1,angle);
  }
  for(const b of w.enemyBullets)drawFrame(b.sprite||'BUL_HeliBullet_01',b.x,b.y,1,false,1,enemyBulletRotation(b));
  const n=playerFrame(w),blink=!w.dead&&w.invincible>0&&w.invincible<1.5&&Math.floor(w.t*10)%2;
@@ -396,7 +396,7 @@ function renderWorld(){
  // when the actual Frost Runner sprite is visible (including death states).
  if(!blink&&selectedSkin==='frost_runner')drawFrostParticles(ctx,n==='CHR_DeadFloor_01'?actorX+20:actorX,n==='CHR_DeadFloor_01'?FLOOR-22:actorY,w.t);
  if(w.invincible>1.5)drawFrame(frameName('PROP_Shield_',frameOf('shield',w.t)),actorX+30,actorY-4,w.gliding?.8:1,false,.85);
- if(w.poseTimer>0&&w.cooldown>w.weapon.rate-.065){const mx=PLAYER_X+[35,35,35,40,20,35,40,35,35,35][w.weapon.id],my=w.y-64+[-29,-10,-15,-30,-34,-29,-30,-10,-10,-10][w.weapon.id];
+ if(w.poseTimer>0&&w.cooldown>w.weapon.rate-.13){const mx=PLAYER_X+[35,35,35,40,20,35,40,35,35,35][w.weapon.id],my=w.y-64+[-29,-10,-15,-30,-34,-29,-30,-10,-10,-10][w.weapon.id];
   if(assets.ParExpStar_01){ctx.save();ctx.translate(mx+10,my);ctx.rotate(w.t*17);ctx.drawImage(assets.ParExpStar_01,-15,-15,30,30);ctx.restore();}
   else{ctx.strokeStyle='#fdb72e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(mx,my-12);ctx.lineTo(mx+14,my+1);ctx.lineTo(mx+28,my-6);ctx.stroke();}
  }
@@ -777,7 +777,7 @@ function missionEligible(m,type,sub){if(m.event!==type)return false;const t=m.te
  if(type==='FireWeapon'){const names={pistol:0,shotgun:1,smg:2,rpg:3,'explosive arrows':4};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='DestroyedStaticHazard'||type==='SmashIntoStaticHazard'||type==='NearMissStaticHazard'){const names={crate:0,barrel:1,'spike board':2,'land mine':3,saw:4,'air mine':5,'junk pile':6,'death ray':7};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='KilledMovingEnemy'){if(t.includes('jet')&&sub!==1)return false;if((t.includes('sword')||t.includes('knife'))&&sub!==0)return false;}return true;}
-function event(type,amount=1,sub=0){if(type==='bossShoot')sfx('shoot',1);if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(['shoot','jump','coin','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','health','shield','coinBoost','revive'].includes(type))sfx(type,sub);if(type==='bossStart'){setMusic('M_0003_Boss.wav');toast('BOSS INCOMING!');}if(type==='bossEnd'){setMusic('M_0002_InGame.wav');toast(`${world?.mode.id===BOMB_MODE?'CHALLENGE CLEARED!':'Boss defeated!'} +${fmt(sub)} coins`);}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
+function event(type,amount=1,sub=0){if(type==='bossShoot')sfx('shoot',1);if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(['shoot','jump','coin','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive'].includes(type))sfx(type,sub);if(type==='bossStart'){setMusic('M_0003_Boss.wav');toast('BOSS INCOMING!');}if(type==='bossEnd'){setMusic('M_0002_InGame.wav');toast(`${world?.mode.id===BOMB_MODE?'CHALLENGE CLEARED!':'Boss defeated!'} +${fmt(sub)} coins`);}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
  if(BOSS_TEST||!missions.length||!world)return;if(['GotCoin','GotHP','Ran1Meter','Glide1Meter','BossKill','FireWeapon','KilledMovingEnemy','DestroyedStaticHazard','PlayGame'].includes(type))save.totals[type]=(save.totals[type]||0)+amount;
  for(const m of activeMissions()){if(save.completed.includes(m.id)||pendingMission.includes(m.id)||!missionEligible(m,type,sub))continue;const key=String(m.id);let inc=amount;if(type==='Died')inc=m.target;save.missionProgress[key]=(save.missionProgress[key]||0)+inc;if(save.missionProgress[key]>=m.target){pendingMission.push(m.id);save.completed.push(m.id);sfx('complete');toast(`Mission complete!\n${m.text}\nClaim +${fmt(m.reward)} coins in Missions`);persist();}}
 }
@@ -1037,7 +1037,6 @@ function scheduleLoadingFullscreenChecks(){
  for(const delay of [0,350,900,1600,2600])
   setTimeout(fullscreenCheckDuringLoading,delay);
 }
-let fullscreenRetryArmed=true;
 async function enterGameFullscreen(){
  const app=$('#app');
  if(document.fullscreenElement)return true;

@@ -143,3 +143,25 @@ The original APK also supplies separate `IMM_PlayON_01`, `IMM_ShopON_01`, `IMM_S
 The browser instead generates an offscreen copy of the **existing** menu artwork, recolors blue/cyan pixels in the five measured rectangles (dark by default, lighter on hover), and swaps those pixels at the exact source position. Red-and-white glyph pixels and the sprite alpha are preserved. It updates cached regions only when the hovered button changes. The browser-only Controls button uses the existing blank `STR_BuyBtn_01` and `STR_BuyBtnON_01` backgrounds beneath a separate unchanged sketchbook-font label.
 
 The user supplied hover screenshots demonstrating the previously misaligned duplicate; the updated pixel bounding boxes and preserved red/white pixels were checked against extracted APK artwork. Live browser playtesting remains necessary to verify the rendered result.
+
+## Weapons
+
+From `com.blitpop.dragon.the` (stats, firing) and `dragon.That` (projectiles). Not compared against a running copy of the APK.
+
+`dragon.the.b(int)` advances the shot timer once per update and again while fire is held, so held fire repeats at half the table interval.
+
+| Weapon | Table ms | Speed px/s | Damage | Behaviour |
+| --- | ---: | ---: | ---: | --- |
+| Pistol | 600 | 1200 | 40 | Single bullet |
+| Shotgun | 800 | 1200 | 55 | Three bullets, vy = -0.1 / 0 / 0.1 of speed |
+| SMG | 250 | 1800 | 35 | Alternates 10px; sound every third shot |
+| RPG | 800 | 1400 | 400 | Slight wobble; no splash radius |
+| Bow | 1000 | 1400 | 250 | Gravity arc; bursts on hit or at 350ms into five 50-damage shards |
+| Semi-Auto | 400 | 1200 | 40 | Alternates 3px |
+| Homing | 1000 | 1000 | 400 | Seeks a target, else a random point ahead |
+| Shockwaves | 900 | 1500 | 200 | After 150ms hits every foe with x 150-750, and the boss |
+| Super | 1200 | 1500 | 200 | Three beams 30px apart; no piercing |
+| Shadow Clone | 900 | 1500 | 50 | Three hitboxes (outer two invisible), pierce, damage every frame of contact |
+
+Damage power-ups multiply bullet, arrow, beam and clone damage, not rockets, shockwaves or shards.
+Not reproduced: the Super beam, shockwave muzzle and shadow trail particle emitters. Homing picks the first on-screen target rather than following the source's object-pool order.
