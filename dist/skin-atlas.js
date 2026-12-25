@@ -1,27 +1,29 @@
-// Nine pre-rendered, frame-for-frame Sketchman skin atlases.
+// Eleven pre-rendered, frame-for-frame Sketchman skin atlases.
 // A single atlas is loaded when its skin is equipped; thumbnails are tiny.
 // Original game frame metadata is authoritative for positioning and collision.
 export const ATLAS_SKINS=Object.freeze([
- 'crimson_bolt','frost_runner','toxic_lime','royal_gold','neon_synthwave',
- 'obsidian_ember','deep_ocean','jungle_camo','sunset_blaze'
+ 'shadow','crimson_bolt','frost_runner','toxic_lime','royal_gold','neon_synthwave',
+ 'obsidian_ember','deep_ocean','jungle_camo','sunset_blaze','cosmic_drifter'
 ]);
-export const ATLAS_VERSION='nine-skins-01';
+export const ATLAS_VERSION='redrawn-skins-01';
 const ROOT='skins/generated/';
 const available=new Set(ATLAS_SKINS);
 let manifestPromise=null,atlasManifest=null;
 const imageLoads=new Map(),atlasImages=new Map(),thumbnails=new Map();
 
 export const isAtlasSkin=id=>available.has(id);
-// Update Crimson alone; all other skin images retain their existing URLs.
-const assetVersion=id=>id==='crimson_bolt'?'crimson-refine-01':id==='frost_runner'?'frost-refine-01':id==='sunset_blaze'?'sunset-refine-01':id==='obsidian_ember'?'obsidian-material-03':ATLAS_VERSION;
+// Crimson Bolt and Jungle Camo keep their original artwork.
+const LEGACY=new Set(['crimson_bolt','jungle_camo']);
+const atlasExtension=id=>LEGACY.has(id)?'.png':'.webp';
+const assetVersion=()=>ATLAS_VERSION;
 export const thumbnailUrl=id=>ROOT+id+'-thumb.png?v='+assetVersion(id);
 
 async function fetchManifest(){
  const r=await fetch(ROOT+'manifest.json?v='+ATLAS_VERSION,{cache:'no-cache'});
- if(!r.ok)throw new Error('Nine-skin asset manifest missing ('+r.status+')');
+ if(!r.ok)throw new Error('Skin asset manifest missing ('+r.status+')');
  const data=await r.json();
  if(data.frameCount!==143||!data.frames?.CHR_Run_01||
-    ATLAS_SKINS.some(id=>!data.skins.includes(id)))throw new Error('Incomplete nine-skin atlas manifest');
+    ATLAS_SKINS.some(id=>!data.skins.includes(id)))throw new Error('Incomplete skin atlas manifest');
  atlasManifest=data;
  return data;
 }
@@ -54,8 +56,10 @@ export async function ensureSkinAtlas(id){
  await preloadSkinManifest();
  if(atlasImages.has(id))return;
  if(!imageLoads.has(id)){
-  const task=loadImage(ROOT+id+'.png?v='+assetVersion(id)).then(async img=>{
-   if(img.naturalWidth!==atlasManifest.width||img.naturalHeight!==atlasManifest.height){
+  const task=loadImage(ROOT+id+atlasExtension(id)+'?v='+assetVersion(id)).then(async img=>{
+   // Atlases may be whole multiples of the original size for sharper art.
+   const scale=img.naturalWidth/atlasManifest.width;
+   if(!Number.isInteger(scale)||scale<1||img.naturalHeight!==atlasManifest.height*scale){
     throw new Error('Incorrect atlas dimensions for '+id);
    }
    if(img.decode)await img.decode().catch(()=>{});
@@ -74,7 +78,9 @@ export function getAtlasFrame(n){
  if(separator<0)return null;
  const id=n.slice(5,separator),frame=n.slice(separator+2);
  const image=atlasImages.get(id),box=atlasManifest?.frames?.[frame];
- return image&&box?{image,frame,box,id}:null;
+ if(!image||!box)return null;
+ const scale=image.naturalWidth/atlasManifest.width;
+ return {image,frame,box:scale===1?box:box.map(n=>n*scale),id};
 }
 export function isMissingAtlasFrame(n){
  return n.startsWith('SKIN_')&&!getAtlasFrame(n);

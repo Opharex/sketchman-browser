@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {MENU_PORTRAIT_IDS,MENU_PORTRAIT_FRAME,portraitUrl,choosePortrait} from '../dist/menu-portraits.js';
 
-test('nine prebuilt PNG assets are committed and share exact pixel registration',()=>{
- assert.equal(MENU_PORTRAIT_IDS.length,9);
- assert.equal(new Set(MENU_PORTRAIT_IDS).size,9);
- assert.deepEqual(MENU_PORTRAIT_FRAME,{x:327,y:85,width:155,height:187});
+test('eleven prebuilt PNG assets are committed and share exact pixel registration',()=>{
+ assert.equal(MENU_PORTRAIT_IDS.length,11);
+ assert.equal(new Set(MENU_PORTRAIT_IDS).size,11);
+ assert.deepEqual(MENU_PORTRAIT_FRAME,{x:355,y:85,width:155,height:186,scale:3});
  for(const id of MENU_PORTRAIT_IDS){
-  const file=fs.readFileSync(new URL('../dist/'+portraitUrl(id),import.meta.url));
+  const file=fs.readFileSync(new URL('../dist/'+portraitUrl(id).split('?')[0],import.meta.url));
   assert.ok(file.length>1200,id+' finished artwork is missing');
   assert.equal(file.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
-  assert.equal(file.readUInt32BE(16),155,id+' width');
-  assert.equal(file.readUInt32BE(20),187,id+' height');
+  assert.equal(file.readUInt32BE(16),155*3,id+' width');
+  assert.equal(file.readUInt32BE(20),186*3,id+' height');
  }
 });
 test('title crop is compensated once, in the asset placement, not per frame',()=>{
@@ -29,11 +29,10 @@ test('portrait picker is independent and avoids consecutive repeats',()=>{
 });
 test('title swaps finished preloaded images without any runtime UVs or repainting',()=>{
  const game=fs.readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');
- assert.match(game,/FULLSCREEN LOADING CHECKS/);
+ assert.match(game,/REDRAWN SKINS/);
  assert.match(game,/menuPortraitImages=await menuPortraitsReady/);
- assert.match(game,/paint\.context\.drawImage\(paint\.titleBase,0,0\)/);
- assert.match(game,/paint\.context\.drawImage\(layer,327,85\)/);
- assert.match(game,/const id=choosePortrait\(previousMenuPortrait\)/);
+ assert.match(game,/ctx\.drawImage\(menuPortrait,MENU_SPRITE_X\+f\.x\*MENU_SPRITE_SCALE_X/);
+ assert.match(game,/previousMenuPortrait=choosePortrait\(previousMenuPortrait\)/);
  assert.match(game,/chooseNextMenuPortrait\(\);renderMenu\(\)/);
  assert.doesNotMatch(game,/paintTitlePosePixels|recolorMenuHeroPixels|prepareTitlePoseVariants|portraitPlacement|MENU_POSE_RECT/);
 });

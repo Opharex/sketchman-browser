@@ -17,16 +17,19 @@ import {effectSound,EFFECT_TEXTURES} from './destruction.js';
 import {drawParticle} from './particle-renderer.js';
 import {frameOf,frameName,playerFrame,framePlacement,enemyFrame} from './animation.js';
 import {sceneryTile} from './normal-run.js';
-import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame,prepareShadowSprites} from './skins.js?v=nine-skins-01';
-import {MENU_PORTRAIT_IDS,choosePortrait,preloadMenuPortraits} from './menu-portraits.js';
+import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=redrawn-skins-01';
+import {MENU_PORTRAIT_FRAME,choosePortrait,preloadMenuPortraits} from './menu-portraits.js?v=redrawn-skins-01';
 
-import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,releaseInactiveAtlases,getAtlasFrame,validateSkinMetadata} from './skin-atlas.js?v=obsidian-material-03';
+import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,releaseInactiveAtlases,getAtlasFrame,validateSkinMetadata} from './skin-atlas.js?v=redrawn-skins-01';
 import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=apk-weapons-01';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=bomb-boss-bounty-01';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js';
 import {runPowerupBadges,runPowerupStockLabel} from './run-powerup-hud.js';
 const $=s=>document.querySelector(s), canvas=$('#game'),ctx=canvas.getContext('2d'),ui=$('#ui');
+// Draw at twice the 960x640 layout on sharp screens; all game code keeps layout units.
+const RENDER_SCALE=Math.max(screen.width,screen.height)*(window.devicePixelRatio||1)>1200?2:1;
+if(RENDER_SCALE!==1){canvas.width=960*RENDER_SCALE;canvas.height=640*RENDER_SCALE;ctx.scale(RENDER_SCALE,RENDER_SCALE);}
 const BOSS_TEST=new URLSearchParams(location.search).get('bossTest')==='1';
 let bossRig=null;
 const SKIN_KEY='sketchman-browser-skin-v1';
@@ -117,7 +120,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'FULLSCREEN LOADING CHECKS';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'REDRAWN SKINS';
 let versionSplashImage=null;
 function drawVersionSplash(){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -200,27 +203,16 @@ function getMainMenuPaint(){
  const skinsTile={rect:[sx,sy,sw,sh]};
  for(const mode of ['dark','light']){art.c.putImageData(art[mode],0,0);art.c.drawImage(skinsLabel,(sw-skinsLabel.width*skinsScale)/2,(sh-skinsLabel.height*skinsScale)/2,skinsLabel.width*skinsScale,skinsLabel.height*skinsScale);skinsTile[mode]=art.c.getImageData(0,0,sw,sh);}
  tiles.Skins=skinsTile;c.putImageData(skinsTile.dark,sx,sy);
- // Hold the complete, untouched source title. Its trimmed atlas source begins
- // at sheet Y=49, whereas the finished portrait layers are registered to this
- // cropped (860 x 589) game-menu canvas, with the correct -49 offset.
- const titleBase=document.createElement('canvas');
- titleBase.width=canvas.width;titleBase.height=canvas.height;
- titleBase.getContext('2d').drawImage(canvas,0,0);
- mainMenuPaint={canvas,context:c,tiles,active:null,titleBase};
+ mainMenuPaint={canvas,context:c,tiles,active:null};
  return mainMenuPaint;
 }
-// Runtime does not paint or map skins. Nine finished assets are preloaded.
-// Restore the original title, then draw the registered static portrait pixels.
+// The title figure is a finished picture per skin, drawn over the original one
+// at full resolution. It shares the original line work, so it lines up exactly.
+let menuPortrait=null;
 function chooseNextMenuPortrait(){
- if(!mainMenuPaint||!menuPortraitImages.size)return;
- const paint=mainMenuPaint;
- paint.context.clearRect(0,0,paint.canvas.width,paint.canvas.height);
- paint.context.drawImage(paint.titleBase,0,0);
- paint.active=null;
- const id=choosePortrait(previousMenuPortrait);
- previousMenuPortrait=id;
- const layer=menuPortraitImages.get(id);
- if(layer)paint.context.drawImage(layer,327,85);
+ if(!menuPortraitImages.size)return;
+ previousMenuPortrait=choosePortrait(previousMenuPortrait);
+ menuPortrait=menuPortraitImages.get(previousMenuPortrait)||null;
 }
 function renderMenu(){
  paper();
@@ -234,6 +226,7 @@ function renderMenu(){
    paint.active=next;
   }
   ctx.drawImage(paint.canvas,MENU_SPRITE_X,MENU_SPRITE_Y,paint.canvas.width*MENU_SPRITE_SCALE_X,paint.canvas.height*MENU_SPRITE_SCALE_Y);
+  if(menuPortrait){const f=MENU_PORTRAIT_FRAME;ctx.drawImage(menuPortrait,MENU_SPRITE_X+f.x*MENU_SPRITE_SCALE_X,MENU_SPRITE_Y+f.y*MENU_SPRITE_SCALE_Y,f.width*MENU_SPRITE_SCALE_X,f.height*MENU_SPRITE_SCALE_Y);}
  }
  ctx.restore();drawVersionSplash();notebook();
 }
@@ -608,7 +601,7 @@ function skinIcon(id){
 function updateSkinPreview(){
  if(state!=='skins'||!skinPreviewCanvas)return;
  const pc=skinPreviewCanvas.getContext('2d');
- pc.clearRect(0,0,skinPreviewCanvas.width,skinPreviewCanvas.height);
+ pc.setTransform(2,0,0,2,0,0);pc.clearRect(0,0,132,143);
  const frameName='CHR_Run_'+String(frameOf('run',anim)).padStart(2,'0');
  drawSprite(pc,cosmeticFrame(frameName,selectedSkin),66,71,1);
  if(selectedSkin==='frost_runner')drawFrostParticles(pc,66,71,anim,.72);
@@ -618,12 +611,12 @@ function skinsScreen(){
  state='skins';resetInput();
  const {s,c}=screen('Skins',{close:menu});s.classList.add('skins-screen');
  const intro=document.createElement('p');intro.className='skin-intro';
- intro.textContent='Original Sketchman, Shadow and nine special materials. Skins change appearance only.';
+ intro.textContent='Original Sketchman plus '+(SKINS.length-1)+' skins. Skins change appearance only.';
  c.append(intro);
  const layout=document.createElement('div');layout.className='skin-layout';c.append(layout);
  const feature=document.createElement('div');feature.className='skin-feature';layout.append(feature);
  skinPreviewCanvas=document.createElement('canvas');
- skinPreviewCanvas.className='skin-preview-canvas';skinPreviewCanvas.width=132;skinPreviewCanvas.height=143;
+ skinPreviewCanvas.className='skin-preview-canvas';skinPreviewCanvas.width=264;skinPreviewCanvas.height=286;
  const featureInfo=document.createElement('div');
  feature.append(skinPreviewCanvas,featureInfo);
  const featureName=document.createElement('div');featureName.className='skin-feature-name';
@@ -678,7 +671,7 @@ function skinsScreen(){
   cards.set(skin.id,b);grid.append(b);
  }
  update();
- if(!skinThumbnail('crimson_bolt'))info.textContent='Skin assets unavailable. Select Original or Shadow, or reload after deployment.';
+ if(!skinThumbnail('crimson_bolt'))info.textContent='Skin assets unavailable. Select Original, or reload after deployment.';
  else info.textContent='Swipe or scroll the grid to browse all '+SKINS.length+' skins.';
 }
 
@@ -1069,7 +1062,7 @@ async function boot(){try{fullscreenCheckDuringLoading();const menuPortraitsRead
  await Promise.all(Array.from({length:2},async()=>{while(queue.length){const sheet=queue.shift();await new Promise((resolve,reject)=>{
   const im=new Image();im.onload=()=>{try{for(const n of sheet.names){const v=sprites[n].v,c=document.createElement('canvas');c.width=v[7];c.height=v[8];const context=c.getContext('2d');if(!context)throw new Error('Graphics memory unavailable');context.drawImage(im,v[1],v[2],v[7],v[8],0,0,v[7],v[8]);assets[n]=c;}loaded++;atlasProgress=loaded/sheets.size*100;progress();resolve();}catch(error){reject(error);}finally{im.onload=null;im.onerror=null;im.removeAttribute('src');}};
   im.onerror=()=>reject(new Error('Missing atlas: '+sheet.atlas));im.src=`assets/Graphics/${sheet.atlas}/${sheet.atlas}_${sheet.index+1}.png`;
- });}}));bossRig=createBossRig(assets.ENM_EnemyBOSS_Idle_01,{trimmed:true});prepareCoinArtwork();prepareShadowSprites(assets,sprites);
+ });}}));bossRig=createBossRig(assets.ENM_EnemyBOSS_Idle_01,{trimmed:true});prepareCoinArtwork();
  await Promise.all([...new Set([...EFFECT_TEXTURES,'ParExpStar_01','ParCoin01','gamePaper'])].map(n=>new Promise(resolve=>{const im=new Image();im.onload=()=>{assets[n]=im;resolve();};im.onerror=resolve;im.src=n==='gamePaper'?'assets/Graphics/LOC_Locations/SCN_Background.jpg':`assets/Graphics/Particles/${n}.png`;})));// Every UI image (including hover textures and HUD icons) is decoded before handoff.
  uiImages=await uiReady;await bossAudioReady;await skinThumbsReady;menuPortraitImages=await menuPortraitsReady;
  if(isAtlasSkin(selectedSkin))try{await ensureSkinAtlas(selectedSkin);validateSkinMetadata(sprites);}catch(error){console.error('Saved skin atlas unavailable:',error);selectedSkin=DEFAULT_SKIN;}

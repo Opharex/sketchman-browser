@@ -67,6 +67,7 @@ This is a **browser reimplementation, not the original Android executable or a v
 - `dist/animation.js`: recovered clip timing, frame selection and trim registration.
 - `dist/assets/`: original sprite atlases, audio and recovered data.
 - `dist/icons/`: individual original sprites for DOM menus.
+- `dist/skins/generated/`, `dist/menu-portraits/`: finished skin atlases and home screen pictures (generator in `tools/skin-art/`).
 - `tests/`: Node gameplay/data tests.
 - `tools/extract-assets.py`: reproducible artwork/audio extractor for a supplied APK (Python + Pillow).
 - `.github/workflows/pages.yml`: GitHub Pages publication workflow.

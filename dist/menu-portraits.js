@@ -1,13 +1,12 @@
-// Nine baked original-title-pose assets, independent of equipped gameplay skin.
+// Eleven baked original-title-pose assets, independent of equipped gameplay skin.
 // These transparent images are drawn directly at the exact original coordinates.
 export const MENU_PORTRAIT_IDS=Object.freeze([
  'crimson_bolt','frost_runner','toxic_lime','royal_gold','neon_synthwave',
- 'obsidian_ember','deep_ocean','sunset_blaze','jungle_camo'
+ 'obsidian_ember','deep_ocean','sunset_blaze','jungle_camo','cosmic_drifter','shadow'
 ]);
-// Original sheet begins at y=49; the registered title canvas is cropped.
-// Baked source region is (327,134,155,187) on the untrimmed master sheet.
-export const MENU_PORTRAIT_FRAME=Object.freeze({x:327,y:85,width:155,height:187});
-export const portraitUrl=id=>'menu-portraits/prebuilt/'+id+'.png';
+// Placement on the trimmed (860 x 589) menu sprite. Images are 3x for sharpness.
+export const MENU_PORTRAIT_FRAME=Object.freeze({x:355,y:85,width:155,height:186,scale:3});
+export const portraitUrl=id=>'menu-portraits/prebuilt/'+id+'.png?v=redrawn-skins-01';
 export function choosePortrait(previous=null,random=Math.random,ids=MENU_PORTRAIT_IDS){
  if(!ids.length)return null;
  const candidates=ids.length===1?ids:ids.filter(id=>id!==previous);
@@ -23,8 +22,8 @@ export async function preloadMenuPortraits(factory=()=>new Image()){
   img.src=portraitUrl(id);
   if(img.decode)await img.decode().catch(()=>loaded);
   else await loaded;
-  if((img.naturalWidth||img.width)!==MENU_PORTRAIT_FRAME.width||
-     (img.naturalHeight||img.height)!==MENU_PORTRAIT_FRAME.height)
+  if((img.naturalWidth||img.width)!==MENU_PORTRAIT_FRAME.width*MENU_PORTRAIT_FRAME.scale||
+     (img.naturalHeight||img.height)!==MENU_PORTRAIT_FRAME.height*MENU_PORTRAIT_FRAME.scale)
    throw new Error('Unexpected dimensions for '+id);
   img.onload=null;img.onerror=null;return [id,img];
  }));
