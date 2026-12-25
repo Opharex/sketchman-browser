@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {World,WEAPONS,HAZARDS,PLAYER_X,FLOOR} from '../dist/engine.js';
 import {PENCIL,HEAT,pencilPose,orbitAt,swingBox} from '../dist/pencil-swing.js';
-import {createBoss,boomerangFlight} from '../dist/boss.js';
+import {createBoss,BOSS_KINDS} from '../dist/boss.js';
 import {figure} from '../dist/boss-figure.js';
 import {SELECTION_ORDER} from '../dist/player-select.js';import {SKINS} from '../dist/skins.js';
 const world=(weapon=11,o={})=>{const w=new World({weapon,seed:5,...o});w.spawnTimer=w.coinTimer=w.nextBoss=1e9;return w;};
@@ -27,10 +27,25 @@ test('batting his boomerang makes him draw another and fight on, every time',()=
    if(w.boss.lost){lostFrames++;if(figure(w.boss).stick)held++;}assert.ok(w.enemyBullets.filter(b=>b.kind==='boomerang').length<=1);}
   assert.ok(batted>=6,`${batted}`);assert.equal(w.boss.maxHp-w.boss.hp>=PENCIL.bossHit.boomerang*(batted-1),true);assert.ok(w.counts.bossShoot>=batted);assert.ok(held>10&&held<lostFrames,'he visibly pulls out a new one');}
 });
-test('barrels tumble in during pencil boss fights only, land short of the jeep and hurt him most',()=>{
- const w=fight('smg');w.barrelTimer=.1;run(w,.2);const barrel=w.entities.find(e=>e.tossed);assert.ok(barrel);let land=null;for(let i=0;i<120&&!land;i++){w.update(1/60);if(barrel.y>=FLOOR-.01)land=barrel.x;}assert.ok(land>300&&land<540,`${land}`);
- const hp=w.boss.hp;for(let i=0;i<300&&!barrel.dead;i++){if(barrel.x<285&&w.cooldown<=0)w.shoot();w.update(1/60);}assert.equal(w.hp,100);run(w,1.6);assert.equal(w.boss.hp,hp-PENCIL.bossHit.barrel);
- const other=world(0);other.boss=fight('smg').boss;run(other,6);assert.ok(!other.entities.some(e=>e.tossed));
+test('floor barrels arrive between his attacks, for every boss at every speed',()=>{
+ for(const kind of BOSS_KINDS)for(const index of [0,1,3,6,10])for(const fps of [30,60])for(const parry of [false,true]){
+  const w=world();w.speed=430;w.director={scale:1+index*.13,update(){}};w.boss=Object.assign(createBoss(index,kind),{x:720,y:412,phase:'fight',vulnerable:true,hp:1e7,maxHp:1e7});const tag=`${kind} ${index} ${fps} ${parry}`;
+  let barrels=0,batted=0,gapStart=0,lastShot=-9;const seen=new Set();
+  for(let i=0;i<fps*60;i++){w.hp=100;w.bossClock=0;
+   const b=w.entities.find(e=>e.bossBarrel&&!e.dead);
+   if(b){if(!seen.has(b)){seen.add(b);barrels++;assert.equal(b.y,FLOOR);assert.ok(b.x>1100);}}
+   const near=w.enemyBullets.some(o=>o.x>60&&o.x<300);if(near)lastShot=w.t;
+   if(b&&b.x>205&&b.x<325)assert.ok(!near&&w.t-lastShot>.3,`${tag} shots near a barrel at ${w.t.toFixed(2)}`);
+   if(w.cooldown<=0&&((b&&b.x<300)||(parry&&w.enemyBullets.some(o=>o.x<300&&o.x>100))))w.shoot();
+   w.update(1/fps);if(b?.dead&&w.echoes.some(o=>o.source===b))batted++;
+  }
+  assert.ok(barrels>=5&&barrels<=17,`${tag} ${barrels} barrels`);assert.equal(batted,barrels-(w.entities.some(e=>e.bossBarrel&&!e.dead)?1:0),tag);
+  assert.ok(w.counts.bossShoot>=(kind==='boomerang'?11:18),`${tag} still attacks: ${w.counts.bossShoot}`);
+ }
+});
+test('a batted barrel hurts him most, and other weapons never get them',()=>{
+ const w=fight('smg');w.barrelTimer=0;run(w,.1);const barrel=w.entities.find(e=>e.bossBarrel),hp=w.boss.hp;assert.ok(barrel);for(let i=0;i<300&&!barrel.dead;i++){if(barrel.x<290&&w.cooldown<=0)w.shoot();w.update(1/60);}run(w,1.6);assert.equal(w.boss.hp,hp-PENCIL.bossHit.barrel);
+ const other=world(0);other.boss=fight('smg').boss;run(other,8);assert.ok(!other.entities.some(e=>e.bossBarrel));
 });
 test('poses flow from carry through each swing and home again',()=>{for(const kind of [0,1,2]){let p=null;for(let t=0;t<.6;t+=1/240){const q=pencilPose({t,kind,run:0});if(p){const d=Math.abs(((q[2]-p[2]+540)%360+360)%360-180);assert.ok(d<18,`${kind} ${t} ${d}`);assert.ok(Math.abs(q[1]-p[1])<4);}p=q;}}});
 test('priced between Shockwaves and the RPG, with art in every skin',()=>{const at=SELECTION_ORDER.indexOf(11),cost=i=>WEAPONS[SELECTION_ORDER[i]].cost;assert.ok(cost(at-1)<45000&&45000<cost(at+1));for(const s of SKINS)assert.ok(fs.existsSync(new URL(`../dist/pencil/${s.id}.webp`,import.meta.url)),s.id);});

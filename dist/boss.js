@@ -76,6 +76,10 @@ function advanceSmg(b,playerY,fire){
  if(b.shoot<=1e-9){b.aim=aim;b.burst=SMG.shots;b.burstShot=0;b.shoot=b.interval;}
  else if(b.shotAge>.18)b.aim+=(aim-b.aim)*(1-Math.exp(-9/60));
 }
+// When, after he attacks, his shots are within the pencil's reach (first and last moment).
+export function bossThreat(b){return b.kind==='boomerang'?[.35*b.pace,2.1*b.pace]:b.kind==='smg'?[.32,.92]:[.3,.66];}
+// His next attack can only be put off before he visibly starts it.
+export const canHold=b=>b.kind==='shotgun'||(b.shoot>(b.kind==='smg'?.5:WIND)&&!b.burst);
 export const BOSS_WINDUP=WIND;
 // Only the gunner is vulnerable. Grounded shots pass underneath; jump to aim at him.
 export function bossTarget(b){return {x:b.x-100,y:b.y-100,w:70,h:141};}

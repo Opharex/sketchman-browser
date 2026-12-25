@@ -2,12 +2,12 @@ import {normalizeControls,DEFAULT_CONTROLS} from './controls.js';
 import {PowerupDirector} from './powerups.js';
 import {burstLayout,advanceBurst} from './coin-burst.js?v=apk-01';
 import {coinTierFromRoll,coinPayout,COIN_VALUES,COIN_BOOST_DURATION} from './coin-system.js';
-import {createBoss,advanceBoss,bossTarget,bossSlot,bossBoomerangAt,BOSS_KINDS} from './boss.js?v=pencil-01';
+import {createBoss,advanceBoss,bossTarget,bossSlot,bossBoomerangAt,bossThreat,canHold,SMG,BOSS_KINDS} from './boss.js?v=pencil-02';
 import {EraserCourse,GROUND_SPEED,SWIPE_DAMAGE,PIT_DAMAGE,PIT_DEPTH,LEDGE,MERCY} from './eraser-course.js?v=boss-02';
 import {emitDestruction,advanceDestruction,destructionGroup} from './destruction.js';
 import {configureJet,advanceJet,jetCanFire} from './jet-motion.js';
 import {BOOMERANG,boomerangAt} from './boomerang-flight.js';
-import {PENCIL,HEAT,swingBox,orbitAt,flightTime,huntAt} from './pencil-swing.js?v=pencil-01';
+import {PENCIL,HEAT,swingBox,orbitAt,flightTime,huntAt} from './pencil-swing.js?v=pencil-02';
 import {NormalRunDirector} from './normal-run.js';
 import {CLASSIC_MODE,getGameMode,substituteHazard} from './game-modes.js?v=boss-03';
 // Pure, frame-rate independent simulation shared by the browser and Node tests.
@@ -183,12 +183,23 @@ export class World{
   if(boss)this.damageBoss((o.shot?e.kind==='boomerang'?hit.boomerang:e.w<=20?hit.burst:hit.shot:e.id===1&&e.type==='hazard'?hit.barrel:hit.object)*(this.effects.power||1));
   else if(o.shot)this.strike(o.target,PENCIL.bulletHit*(this.effects.power||1),o);else this.destroy(o.target);
  }
- // Something to hit him with: barrels tumble in ahead of the jeep.
+ // Something to hit him with: ordinary floor barrels, timed to reach the pencil in the lull
+ // between his attacks. If he fires too fast to leave a lull, he holds his next shot for it.
  dropBarrels(dt){
-  if(this.boss?.phase!=='fight'){this.barrelTimer=PENCIL.barrelFirst;return;}
-  this.barrelTimer-=dt;if(this.barrelTimer>0)return;this.barrelTimer=PENCIL.barrelEvery;
-  if(this.entities.filter(e=>e.tossed).length>1)return;
-  const h=HAZARDS[1];this.entities.push({...h,type:'hazard',x:505+this.speed*.86,y:-10,vy:0,maxHp:h.hp,age:0,tossed:true,spin:0,moveSpeed:this.speed});this.event('barrelDrop');
+  const b=this.boss,P=PENCIL;if(b?.phase!=='fight'){this.barrelTimer=P.barrelFirst;return;}
+  const at=e=>(e.x-P.barrelSpot)/e.moveSpeed,barrel=this.entities.find(e=>e.bossBarrel&&!e.dead&&at(e)>-P.lullAfter);
+  if(barrel){this.keepLull(at(barrel));this.barrelTimer=Math.max(this.barrelTimer,P.barrelRest);return;}
+  this.barrelTimer-=dt;if(this.barrelTimer>0)return;
+  const x=Math.max(1160,P.barrelSpot+1.6*this.speed),eta=(x-P.barrelSpot)/this.speed,[from,to]=bossThreat(b),start=eta-P.lullBefore,end=eta+P.lullAfter;
+  const flying=this.enemyBullets.length?(b.kind==='smg'?.59+b.burst*SMG.gap:to)-(Number.isFinite(b.shotAge)?b.shotAge:9):0;if(flying>start)return;
+  let clean=true;for(let shot=b.shoot;shot<end;shot+=b.interval)if(shot+to>start&&shot+from<end)clean=false;
+  // Wait for a natural gap; settle for a held shot only when none is coming.
+  if(!clean&&(this.barrelTimer>-Math.min(5,b.interval*2)||!canHold(b)))return;
+  const h=HAZARDS[1];this.entities.push({...h,type:'hazard',x,y:FLOOR,maxHp:h.hp,age:0,bossBarrel:true,moveSpeed:this.speed});this.barrelTimer=P.barrelRest;this.keepLull(eta);this.event('barrelDrop');
+ }
+ keepLull(eta){
+  const b=this.boss,[from,to]=bossThreat(b);
+  if(canHold(b)&&b.shoot+to>eta-PENCIL.lullBefore&&b.shoot+from<eta+PENCIL.lullAfter)b.shoot=eta+PENCIL.lullAfter-from;
  }
  boomerang(){return this.bullets.find(b=>b.kind==='boomerang');}
  handAt([x,y]){return {x:PLAYER_X+x,y:this.y-64+y};}
@@ -319,7 +330,7 @@ export class World{
  if(this.boss)advanceBoss(this.boss,dt,this.y-64,(shots,audible=true)=>{this.enemyBullets.push(...shots);if(audible)this.event('bossShoot',1,bossSlot(this.boss.kind));},(name,rate)=>this.event(name,1,rate));
  if(this.bossDeath){this.bossDeath.deathTime+=dt;this.bossDeath.x-=dt*180;if(this.bossDeath.deathTime>1.6)this.bossDeath=null;}
  if(this.weapon.id===PENCIL.id){this.advancePencil(dt);this.advanceEchoes(dt);if(!this.tutorial)this.dropBarrels(dt);}
- for(const e of this.entities){if(e.dead)continue;e.age+=dt;if(e.tossed&&!e.settled){e.vy+=1400*dt;e.y+=e.vy*dt;e.spin-=7*dt;if(e.y>=FLOOR){e.y=FLOOR;if(e.vy>300){e.vy*=-.34;this.event('barrelLand');}else{e.settled=true;e.spin=0;}}}if(e.dying){e.x-=(e.moveSpeed??this.speed)*dt;e.deathTime+=dt;e.y=Math.min(FLOOR,e.y+120*dt);if(e.deathTime>.5)e.dead=true;continue;}if(e.jetMotion)advanceJet(e,dt);else{if(e.verticalSpeed)e.y+=e.verticalSpeed*dt;e.x-=(e.moveSpeed??this.speed)*dt;}
+ for(const e of this.entities){if(e.dead)continue;e.age+=dt;if(e.dying){e.x-=(e.moveSpeed??this.speed)*dt;e.deathTime+=dt;e.y=Math.min(FLOOR,e.y+120*dt);if(e.deathTime>.5)e.dead=true;continue;}if(e.jetMotion)advanceJet(e,dt);else{if(e.verticalSpeed)e.y+=e.verticalSpeed*dt;e.x-=(e.moveSpeed??this.speed)*dt;}
 
  if(e.burst)advanceBurst(e,dt);
  if(e.type==='enemy'){if(e.id===0){if(!this.director)e.x-=dt*65;if(e.x<PLAYER_X+175&&!e.attacking){e.attacking=true;e.attackStart=e.age;}}else{if(!e.jetMotion)e.y+=Math.sin(e.age*3)*dt*28;e.shotTime=Math.max(0,e.shotTime-dt);if(jetCanFire(e))e.shoot-=dt;if(jetCanFire(e)&&e.shoot<=0){e.shotTime=.4;e.facingRight=PLAYER_X>e.x;e.shoot=e.shotInterval||2.5;e.windup=.2;}if(e.windup!=null){if(!jetCanFire(e)){delete e.windup;}else{e.windup-=dt;if(e.windup<=0){const right=e.facingRight??PLAYER_X>e.x;const angle=Math.atan2(this.y-93-(e.y-50),PLAYER_X-e.x);this.enemyBullets.push({x:e.x+(right?25:-25),y:e.y-50,vx:Math.cos(angle)*340,vy:Math.sin(angle)*340,life:4,w:18,h:12,damage:BULLET_DAMAGE,sprite:'BUL_HeliBullet_01'});delete e.windup;}}}}}if(e.type==='coin'&&this.effects.magnet){
@@ -354,7 +365,7 @@ export class World{
    b.life=0;this.hurt(b.damage??BULLET_DAMAGE);
   }
  }
- this.entities=this.entities.filter(e=>!e.dead&&e.x>-260&&e.x<1320);this.bullets=this.bullets.filter(b=>b.life>0&&b.x>-970&&b.x<970&&b.y>-200&&b.y<525);if(this.boss?.kind==='boomerang'&&this.enemyBullets.some(b=>b.kind==='boomerang'&&b.life<=0&&b.age<b.path.pace*2.3)){this.boss.lost=true;this.boss.shoot=Math.min(this.boss.shoot,1.4);}this.enemyBullets=this.enemyBullets.filter(b=>b.life>0&&(b.kind==='boomerang'||b.x>-100));this.updateParticles(dt);}
+ this.entities=this.entities.filter(e=>!e.dead&&e.x>-260&&(e.x<1320||e.bossBarrel));this.bullets=this.bullets.filter(b=>b.life>0&&b.x>-970&&b.x<970&&b.y>-200&&b.y<525);if(this.boss?.kind==='boomerang'&&this.enemyBullets.some(b=>b.kind==='boomerang'&&b.life<=0&&b.age<b.path.pace*2.3)){this.boss.lost=true;this.boss.shoot=Math.min(this.boss.shoot,1.4);}this.enemyBullets=this.enemyBullets.filter(b=>b.life>0&&(b.kind==='boomerang'||b.x>-100));this.updateParticles(dt);}
  updateParticles(dt){for(const p of this.particles){if(p.sourceEffect){advanceDestruction(p,dt);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=550*dt;p.angle+=p.spin*dt;p.life-=dt;}this.particles=this.particles.filter(p=>p.life>0);}
 }
 

@@ -1,6 +1,6 @@
 // Draws the Giant Pencil: the two-handed swing, its smear, and the blue ink outlines.
 import {frameOf} from './animation.js?v=pencil-01';
-import {PENCIL,pencilPose,poseHand} from './pencil-swing.js?v=pencil-01';
+import {PENCIL,pencilPose,poseHand} from './pencil-swing.js?v=pencil-02';
 import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=pencil-01';
 const V='?v=pencil-01',D=Math.PI/180,CELL=[152,42],PIVOT=[44,21],sprites=new Map(),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);};
 const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s);};

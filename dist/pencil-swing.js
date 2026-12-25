@@ -12,7 +12,9 @@ export const PENCIL=Object.freeze({
  hold:.55,            // shortest time an outline circles before it leaves
  bossHit:Object.freeze({object:190,barrel:240,boomerang:220,shot:62,burst:38}),
  bulletHit:150,
- barrelEvery:4.5,barrelFirst:1.4
+ barrelFirst:1.4,barrelRest:2,           // seconds before the first, and after each one
+ barrelSpot:270,                         // where a barrel is easiest to hit
+ lullBefore:.6,lullAfter:.55             // no boss shots in reach this long either side of it
 });
 const P=PENCIL,D=Math.PI/180,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);},lerp=(a,b,t)=>a+(b-a)*t;
 export const swingBox=(x,y,scale=1)=>({left:x-P.behind,right:x+P.reach+46*Math.max(0,scale-1),top:y-64-P.above,bottom:y+P.below});
