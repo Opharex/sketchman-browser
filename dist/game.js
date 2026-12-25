@@ -7,7 +7,7 @@ import {bossShotPose,bossRigPlacement,bossRigMuzzle,BOSS_SHOT_SOUND,BOSS_COCK_SO
 import {UI_IMAGE_URLS} from './ui-assets.js?v=boomerang-02';
 import {preloadUiImages} from './ui-preload.js';
 import {playLoadingIntro} from './loading-intro.js?v=two-second-cut';
-import {fitViewport,bindTouchControls,localPoint,localRect} from './mobile.js?v=apk-06';
+import {fitViewport,bindTouchControls,localPoint,localRect,allowTurn} from './mobile.js?v=apk-07';
 import {createSoundPlayer} from './sound-player.js?v=apk-01';
 import {DEFAULT_CONTROLS,bindControl,keyLabel} from './controls.js';
 import {setMenuFont,menuLettering} from './menu-lettering.js?v=preloaded-menus';
@@ -128,7 +128,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'SIDEWAYS!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'TAP IN!';
 let versionSplashImage=null;
 function drawVersionSplash(){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -1041,6 +1041,8 @@ function fullscreenOnGesture(e){
  if(document.fullscreenElement||leftFullscreen||(!touch&&askedFullscreen))return;
  askedFullscreen=true;void enterGameFullscreen();
 }
+// Turn after the tap's own click has landed, so the button under the finger still works.
+document.addEventListener('pointerup',()=>setTimeout(()=>{allowTurn();resizeViewport();},80),{capture:true,once:true});
 for(const type of ['pointerup','touchend','keydown'])document.addEventListener(type,fullscreenOnGesture,{capture:true});
 const toggleFullscreen=async()=>{
  sfx('click');if(document.fullscreenElement){leftFullscreen=true;await document.exitFullscreen();resizeViewport();}
