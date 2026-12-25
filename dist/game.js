@@ -7,7 +7,7 @@ import {bossShotPose,bossRigPlacement,bossRigMuzzle,BOSS_SHOT_SOUND,BOSS_COCK_SO
 import {UI_IMAGE_URLS} from './ui-assets.js?v=boomerang-02';
 import {preloadUiImages} from './ui-preload.js';
 import {playLoadingIntro} from './loading-intro.js?v=two-second-cut';
-import {fitViewport,bindTouchControls} from './mobile.js';
+import {fitViewport,bindTouchControls} from './mobile.js?v=apk-03';
 import {createSoundPlayer} from './sound-player.js?v=apk-01';
 import {DEFAULT_CONTROLS,bindControl,keyLabel} from './controls.js';
 import {setMenuFont,menuLettering} from './menu-lettering.js?v=preloaded-menus';
@@ -25,7 +25,7 @@ import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=bound-skins
 import {MENU_PORTRAIT_FRAME,choosePortrait,preloadMenuPortraits} from './menu-portraits.js?v=bound-skins-02';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,releaseInactiveAtlases,getAtlasFrame,validateSkinMetadata} from './skin-atlas.js?v=bound-skins-02';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=apk-02';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=apk-03';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=apk-02';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js';
@@ -128,7 +128,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'COIN DROP!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'BULLSEYE!';
 let versionSplashImage=null;
 function drawVersionSplash(){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -383,7 +383,7 @@ function renderWorld(){
  }
  if((w.boss||w.bossDeath)?.phase!=='pass')renderBoss(w);
  for(const b of w.bullets){const angle=Math.atan2(b.vy,b.vx);
-  if(b.kind==='arrow'||b.kind==='shard')drawFrame('BUL_GrenadeArrow_01',b.x,b.y,b.kind==='shard'?.5:1,false,1,angle);
+  if(b.kind==='arrow'||b.kind==='shard')drawFrame(b.kind==='shard'?'BUL_SantaBullet_01':'BUL_GrenadeArrow_01',b.x,b.y,1,false,1,angle);
   else if(b.kind==='boomerang'){if(b.phase==='fly')drawFlight(ctx,b,{path:b.loose?null:worldFlightPath(b,w.handAt(BOOMERANG.grab),FLOOR),floor:FLOOR});}
   else if(b.kind==='shock'){const alpha=b.age<.15?.78:Math.max(0,.78-(b.age-.15)*3.5);drawFrame(frameName('PROP_Shield_',1+Math.floor(b.age/.064)%3),b.x,b.y,1+b.age*6,false,alpha,angle);}
   else if(b.kind==='beam')drawFrame('PROP_RedBeam_01',b.x,b.y,b.side?.25:.5,false,b.side?.6:1,angle);
@@ -724,9 +724,11 @@ function attachHud(){
  p.onclick=()=>{sfx('click');pause();};j.tabIndex=-1;f.tabIndex=-1;
   mountRunPowerupHud();
  const surface=$('#frame'),indicators=()=>{j.classList.toggle('lit',pointerJump.size>0);f.classList.toggle('lit',pointerFire.size>0);};
- const press=(id,left)=>{if(left){pointerJump.add(id);world.jump();world.jumpHeld=true;}else{pointerFire.add(id);if(world.cooldown<=0)world.shoot();}syncInput();indicators();};
- const releaseId=id=>{pointerJump.delete(id);pointerFire.delete(id);syncInput();indicators();};
- disposeTouchControls=bindTouchControls(surface,{active:e=>state==='playing'&&world&&!e.target.closest('.pause,#mobileFullscreen'),press,release:releaseId});
+ const gameY=clientY=>{const r=surface.getBoundingClientRect();return (clientY-r.top)/r.height*640;};
+ const move=(id,clientY)=>{if(state==='playing'&&world&&pointerJump.has(id))world.steer(gameY(clientY));};
+ const press=(id,left,clientY)=>{if(left){pointerJump.add(id);if(world.weapon.id===8)move(id,clientY);else{world.jump();world.jumpHeld=true;}}else{pointerFire.add(id);if(world.cooldown<=0)world.shoot();}syncInput();indicators();};
+ const releaseId=id=>{if(pointerJump.delete(id)&&!pointerJump.size)world?.stopSteer();pointerFire.delete(id);syncInput();indicators();};
+ disposeTouchControls=bindTouchControls(surface,{active:e=>state==='playing'&&world&&!e.target.closest('.pause,#mobileFullscreen'),press,move,release:releaseId});
  surface.onpointerdown=e=>{
   if(e.pointerType==='touch')return; // Touch Events above own the multi-finger path.
   if(state!=='playing'||!world||e.target.closest('.pause,#mobileFullscreen'))return;
@@ -734,14 +736,15 @@ function attachHud(){
   e.preventDefault();
   const r=surface.getBoundingClientRect(),left=e.clientX<r.left+r.width/2;
   try{surface.setPointerCapture(e.pointerId);}catch{}
-  press(e.pointerId,left);
+  press(e.pointerId,left,e.clientY);
  };
  const release=e=>releaseId(e.pointerId);
+ surface.onpointermove=e=>{if(e.pointerType!=='touch')move(e.pointerId,e.clientY);};
  surface.onpointerup=release;surface.onpointercancel=release;surface.onlostpointercapture=release;
 }
 
 function resetInput(){pointerJump.clear();pointerFire.clear();keys.clear();if(world){world.fireHeld=false;world.releaseJump();}}
-function syncInput(){if(!world)return;const c=save.settings.controls;world.fireHeld=pointerFire.size>0||keys.has(c.fire);world.jumpHeld=pointerJump.size>0||keys.has(c.jump);if(!world.jumpHeld)world.gliding=false;}
+function syncInput(){if(!world)return;const c=save.settings.controls;world.fireHeld=pointerFire.size>0||keys.has(c.fire);world.jumpHeld=(pointerJump.size>0&&world.weapon.id!==8)||keys.has(c.jump);if(!world.jumpHeld)world.gliding=false;}
 function activeMissions(){return save.missionIndex.map(id=>missions[id]).filter(Boolean);}
 function missionEligible(m,type,sub){if(m.event!==type)return false;const t=m.text.toLowerCase();if(t.includes('without shooting')&&world.shots>0)return false;if(t.includes('without collecting')&&world.coins>0)return false;if(t.includes('magnet')&&!world.effects.magnet)return false;if(type==='Died'){const between=t.match(/between (\d+)m and (\d+)m/);if(between)return world.distance>=+between[1]&&world.distance<=+between[2];if(t.includes('bloody'))return !!world.effects.blood;}
  if(type==='FireWeapon'){const names={pistol:0,shotgun:1,smg:2,rpg:3,'explosive arrows':4};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}

@@ -163,6 +163,8 @@ From `com.blitpop.dragon.the` (stats, firing) and `dragon.That` (projectiles). N
 | Super | 1200 | 1500 | 200 | Three beams 30px apart; no piercing |
 | Shadow Clone | 900 | 1500 | 50 | Three hitboxes (outer two invisible), pierce, damage every frame of contact |
 
+Rechecked against `dragon.That` / `through`: bow shards are drawn as plain bullets; the outer clone hitboxes settle 60 px above and 40 px below; barrels do no area damage; homing has no right-hand target limit; Super Sketchman follows the finger (clamped y 110..428, gain 0.004 per ms) and hovers on release. Keyboard jump still flies it up and down. Obstacle durability (crate 50, barrel 130, junk 100, saw 200, air mine 100, mine 10, ray 60, spikes 400) matches. Bullets end at x 970 / y 522.
+
 Damage power-ups multiply bullet, arrow, beam and clone damage, not rockets, shockwaves or shards.
 Not reproduced: the Super beam, shockwave muzzle and shadow trail particle emitters. Homing picks the first on-screen target rather than following the source's object-pool order.
 
