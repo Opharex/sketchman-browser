@@ -1,5 +1,5 @@
 // Draws the boomerang and the live-animated throwing arm for every skin.
-import {frameOf} from './animation.js?v=boomerang-02';
+import {frameOf} from './animation.js?v=pencil-01';
 import {BOOMERANG,armPose,armPoints,boomerangAt,boomerangSpin} from './boomerang-flight.js';
 const ROOT='boomerang/',VERSION='boss-02',D=Math.PI/180;
 let rig=null;const items=new Map();const sheets=new Map(),loading=new Map();
@@ -17,6 +17,7 @@ export async function ensureBoomerangArt(skin){
  })().finally(()=>loading.delete(skin)));
  await loading.get(skin);
 }
+export const armSheet=skin=>rig&&sheets.has(skin)?{rig,sheet:sheets.get(skin)}:null;
 export const boomerangReady=skin=>!!(rig&&items.has(skin)&&sheets.has(skin));
 // cell 0: crisp, 1: spin blur
 export function drawStick(ctx,skin,x,y,angle,size=48,cell=0,alpha=1){
@@ -51,7 +52,7 @@ export function drawTucked(ctx,skin,frame,x,y,t){
 }
 // Flying boomerang: spin blur, two ink swooshes and fading after-images along the real path.
 // Motion lines pick up the skin: [ink, bright].
-const SWOOSH={default:['#0b1a6e','#1f7fd6'],shadow:['#15151d','#6a7090'],crimson_bolt:['#6b0410','#ff2038'],frost_runner:['#04246e','#4fb4ff'],toxic_lime:['#0b5a0c','#8be800'],royal_gold:['#642c04','#f0a512'],neon_synthwave:['#2a0a90','#ff2fd0'],obsidian_ember:['#7c1404','#ff7a12'],deep_ocean:['#020d42','#25c5c6'],jungle_camo:['#25350f','#8a8a4c'],sunset_blaze:['#8c1a02','#ff9a16'],cosmic_drifter:['#2a0f66','#b45cf0']};
+export const SWOOSH={default:['#0b1a6e','#1f7fd6'],shadow:['#15151d','#6a7090'],crimson_bolt:['#6b0410','#ff2038'],frost_runner:['#04246e','#4fb4ff'],toxic_lime:['#0b5a0c','#8be800'],royal_gold:['#642c04','#f0a512'],neon_synthwave:['#2a0a90','#ff2fd0'],obsidian_ember:['#7c1404','#ff7a12'],deep_ocean:['#020d42','#25c5c6'],jungle_camo:['#25350f','#8a8a4c'],sunset_blaze:['#8c1a02','#ff9a16'],cosmic_drifter:['#2a0f66','#b45cf0']};
 export function drawFlight(ctx,skin,{x,y,age,back=false},{size=48,path=null,floor=null}={}){
  const spin=boomerangSpin(age),[dark,bright]=SWOOSH[skin]||SWOOSH.default;
  if(floor!=null&&y>floor-190){ctx.save();ctx.globalAlpha=.26*Math.min(1,1-(floor-y-20)/190);ctx.fillStyle='#27455a';ctx.beginPath();ctx.ellipse(x,floor-7,size*.5,5,0,0,7);ctx.fill();ctx.restore();}

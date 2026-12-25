@@ -1,8 +1,8 @@
 // The boss: a jointed figure cut from skin-painted parts, posed every frame.
 // Poses are pure functions of the simulation; nothing here affects combat.
 import {bossShotTiming} from './boss-shot-animation.js?v=boss-02';
-import {SMG,smgPivot,bossHand,boomerangFlight,bossBoomerangAt,BOSS_WINDUP} from './boss.js?v=boss-02';
-import {ensureStick,drawStick,drawFlight,stickReady} from './boomerang-art.js?v=boss-02';
+import {SMG,smgPivot,bossHand,boomerangFlight,bossBoomerangAt,BOSS_WINDUP} from './boss.js?v=pencil-01';
+import {ensureStick,drawStick,drawFlight,stickReady} from './boomerang-art.js?v=pencil-01';
 export const BONE=Object.freeze({upper:25,fore:24,thigh:33,shin:31,torso:50});
 const PI=Math.PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);},lerp=(a,b,t)=>a+(b-a)*t;
 const mix=(a,b,t)=>{const o={};for(const k in a)o[k]=typeof a[k]==='number'?lerp(a[k],b[k]??a[k],t):a[k];return o;};
@@ -41,7 +41,7 @@ export function smgPose(b){
 }
 // ---- Boomerang: cock, throw, taunt, catch and twirl ----
 export function boomerangPose(b){
- const age=Number.isFinite(b.shotAge)?b.shotAge:99,flight=boomerangFlight(b.pace),hand=toLocal(b,bossHand(b)),fight=b.phase==='fight';
+ const age=b.lost?99:Number.isFinite(b.shotAge)?b.shotAge:99,flight=boomerangFlight(b.pace),hand=toLocal(b,bossHand(b)),fight=b.phase==='fight';
  const carry={x:24,y:-70+Math.sin(b.t*4)*2,lean:.04,crouch:2,head:0,far:0},cocked={x:-36,y:-124,lean:-.30,crouch:9,head:.10,far:1},release={x:hand.x,y:hand.y,lean:.20,crouch:4,head:.06,far:0};
  let p=carry,held=!b.lost,stick=b.t*3;
  if(fight&&b.shoot<BOSS_WINDUP&&age>flight-1e-6){const u=1-b.shoot/BOSS_WINDUP;p=u<.62?mix(carry,cocked,smooth(u/.62)):mix(cocked,release,((u-.62)/.38)**1.7);held=true;stick=-1.2+u*2;}

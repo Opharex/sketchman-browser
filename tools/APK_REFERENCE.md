@@ -187,3 +187,9 @@ health and coin drops; the weapon is random (never twice running) on its own ran
 `boss-figure.js` draws the boss from `dist/boss/<skin>.webp`, painted by `tools/skin-art/boss_parts.py`,
 which also paints `dist/boomerang/item-<skin>.webp`. `eraser-course.js` simulates the mode's gaps and swipes.
 Test link: `?bossTest=1&bossKind=smg|boomerang|shotgun&bossSkin=<id>`.
+
+## Giant Pencil and Shockwave heat (original additions, not from the APK)
+
+`pencil-swing.js` holds the pencil's rules and poses, `engine.js` the outlines ("echoes") and barrel drops,
+and `pencil-art.js` the drawing. Art comes from `tools/skin-art/make_pencil.py`, sounds from `tools/make-pencil-sfx.py`.
+The Shockwave overheat (`HEAT`) is also new; the APK weapon has no such limit.
