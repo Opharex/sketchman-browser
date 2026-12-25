@@ -1,5 +1,5 @@
 import {drawGameOver,drawMissionRecap,GAME_OVER_HITS} from './game-over.js?v=apk-01';
-import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=boomerang-02';
+import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=apk-02';
 import {drawFrostParticles} from './frost-particles.js?v=frost-inked-02';
 import {EmberTrail,drawEmberPreview} from './ember-trail.js?v=obsidian-ember-inked-02';
 import {createBossRig} from './boss-rig.js?v=apk-01';
@@ -25,9 +25,9 @@ import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=bound-skins
 import {MENU_PORTRAIT_FRAME,choosePortrait,preloadMenuPortraits} from './menu-portraits.js?v=bound-skins-02';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,releaseInactiveAtlases,getAtlasFrame,validateSkinMetadata} from './skin-atlas.js?v=bound-skins-02';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=apk-01';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=apk-02';
 import {COIN_BOOST_DURATION} from './coin-system.js';
-import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=bomb-boss-bounty-01';
+import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=apk-02';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js';
 import {runPowerupBadges,runPowerupStockLabel} from './run-powerup-hud.js';
 const $=s=>document.querySelector(s), canvas=$('#game'),ctx=canvas.getContext('2d'),ui=$('#ui');
@@ -128,7 +128,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'GAME ON!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'COIN DROP!';
 let versionSplashImage=null;
 function drawVersionSplash(){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -435,7 +435,7 @@ function updateModeCarousel(){
  if(state!=='game-modes'||!modeCarousel.motion)return;
  const m=modeCarousel,mode=GAME_MODES[m.index];
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){m.motion.position=m.motion.target;m.motion.dragging=false;}
- m.status.textContent=mode.name+' selected. '+mode.description+' Boss reward '+mode.bossReward+' coins. '+(m.index+1)+' of '+GAME_MODES.length;
+ m.status.textContent=mode.name+' selected. '+mode.description+' Boss drops '+mode.bossRewardLabel+'. '+(m.index+1)+' of '+GAME_MODES.length;
  m.prev.disabled=m.index===0;
  m.next.disabled=m.index===GAME_MODES.length-1;
  m.confirm.setAttribute('aria-label','Select Mode: '+mode.name);
@@ -747,7 +747,7 @@ function missionEligible(m,type,sub){if(m.event!==type)return false;const t=m.te
  if(type==='FireWeapon'){const names={pistol:0,shotgun:1,smg:2,rpg:3,'explosive arrows':4};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='DestroyedStaticHazard'||type==='SmashIntoStaticHazard'||type==='NearMissStaticHazard'){const names={crate:0,barrel:1,'spike board':2,'land mine':3,saw:4,'air mine':5,'junk pile':6,'death ray':7};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='KilledMovingEnemy'){if(t.includes('jet')&&sub!==1)return false;if((t.includes('sword')||t.includes('knife'))&&sub!==0)return false;}return true;}
-function event(type,amount=1,sub=0){if(type==='bossShoot')sfx('shoot',1);if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(['shoot','jump','coin','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive','boomerangHit','boomerangCatch'].includes(type))sfx(type,sub);if(type==='boomerangSpin'&&save.settings.sound)soundPlayer.play(BOOMERANG_SPIN_SOUND,save.settings.volume*(.5-.3*sub),{rate:1.12-.22*sub});if(type==='bossStart'){setMusic('M_0003_Boss.wav');toast('BOSS INCOMING!');}if(type==='bossEnd'){setMusic('M_0002_InGame.wav');toast(`${world?.mode.id===BOMB_MODE?'CHALLENGE CLEARED!':'Boss defeated!'} +${fmt(sub)} coins`);}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
+function event(type,amount=1,sub=0){if(type==='bossShoot')sfx('shoot',1);if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(['shoot','jump','coin','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive','boomerangHit','boomerangCatch'].includes(type))sfx(type,sub);if(type==='boomerangSpin'&&save.settings.sound)soundPlayer.play(BOOMERANG_SPIN_SOUND,save.settings.volume*(.5-.3*sub),{rate:1.12-.22*sub});if(type==='bossStart'){setMusic('M_0003_Boss.wav');toast('BOSS INCOMING!');}if(type==='bossEnd'){setMusic('M_0002_InGame.wav');toast(world?.mode.id===BOMB_MODE?`CHALLENGE CLEARED! Grab ${fmt(sub)} coins!`:'Boss defeated! Grab the coins!');}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
  if(BOSS_TEST||!missions.length||!world)return;if(['GotCoin','GotHP','Ran1Meter','Glide1Meter','BossKill','FireWeapon','KilledMovingEnemy','DestroyedStaticHazard','PlayGame'].includes(type))save.totals[type]=(save.totals[type]||0)+amount;
  for(const m of activeMissions()){if(save.completed.includes(m.id)||pendingMission.includes(m.id)||!missionEligible(m,type,sub))continue;const key=String(m.id);let inc=amount;if(type==='Died')inc=m.target;save.missionProgress[key]=(save.missionProgress[key]||0)+inc;if(save.missionProgress[key]>=m.target){pendingMission.push(m.id);save.completed.push(m.id);sfx('complete');toast(`Mission complete!\n${m.text}\nClaim +${fmt(m.reward)} coins in Missions`);persist();}}
 }

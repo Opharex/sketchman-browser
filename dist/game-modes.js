@@ -8,14 +8,18 @@ export const GAME_MODES=Object.freeze([
   description:'The original Sketchman experience.',
   previewSprites:Object.freeze(['CHR_RunNGun_01','HAZ_Crate_01','HAZ_Barrel_01']),
   obstacleReplacement:null,
-  bossReward:100 // Preserve the original boss payout.
+  bossCoins:22, // The original boss drop (44 with Blood); values roll like any coin.
+  bossCoinTotal:null,
+  bossRewardLabel:'22 coins per boss'
  }),
  Object.freeze({
   id:BOMB_MODE,name:'OOPS ALL BOMBS',
   description:'Every obstacle is a floating mine. Survive the chaos!',
   previewSprites:Object.freeze(['HAZ_AirMine_01']),
   obstacleReplacement:5, // Original floating air mine with native effects and damage.
-  bossReward:500 // Total per boss defeat; repeatable across encounters.
+  bossCoins:22,
+  bossCoinTotal:100, // The dropped coins are worth exactly this much.
+  bossRewardLabel:'100 per boss'
  })
 ]);
 const modeIndex=new Map(GAME_MODES.map(mode=>[mode.id,mode]));

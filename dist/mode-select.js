@@ -1,5 +1,5 @@
 // Game mode cards, built from the same card artwork and layout as Weapon Selection.
-import {GAME_MODES,BOMB_MODE} from './game-modes.js?v=bomb-boss-bounty-01';
+import {GAME_MODES,BOMB_MODE} from './game-modes.js?v=apk-02';
 export const MODE_TITLES=Object.freeze({classic:'mode-art/title-classic.png',[BOMB_MODE]:'mode-art/title-bombs.png'});
 // PLS_WeaponBase_01 with the baked Fire Rate / Power labels painted out.
 export const MODE_CARD='mode-art/card.png';
@@ -10,7 +10,7 @@ function picture(mode,t,at){
  if(mode.id===BOMB_MODE){
   // three mines, each bobbing to its own beat
   for(const [i,[dx,dy,s]]of [[-118,22,.85],[8,-4,1.3],[126,30,.75]].entries()){
-   at('SCN_Shadow_01',dx-4,88,.6*s);at(frame('HAZ_AirMine_',t+i*.07,128,2),dx,dy+Math.sin(t*2.6+i*2)*7,s);
+   at('SCN_Shadow_01',dx-4,88,.6*s);at('HAZ_AirMine_01',dx,dy+Math.sin(t*2.6+i*2)*7,s);
   }
   return;
  }
@@ -28,7 +28,7 @@ export function drawModeSelection({index,position=index,save,t,draw,text,number,
   card(x,y,scale);title(mode,x,y-160*scale,scale);
   picture(mode,t,at);
   at('PLS_Coin_01',-175,147);
-  number(mode.bossReward.toLocaleString()+' per boss',x-140*scale,y+130*scale,150*scale,35*scale,24*scale,'#fff');
+  number(mode.bossRewardLabel,x-140*scale,y+130*scale,150*scale,35*scale,24*scale,'#fff');
   at('PLS_PlayerSelection_Select_01',120,145);
  }
  const lines=LINES[GAME_MODES[Math.max(0,Math.min(GAME_MODES.length-1,Math.round(position)))].id];

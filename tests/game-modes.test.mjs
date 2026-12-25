@@ -1,3 +1,4 @@
+import {coinPayout} from '../dist/coin-system.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,8 +12,8 @@ test('Game mode registry is extensible; unknown modes safely fall back to Classi
  assert.equal(getGameMode(BOMB_MODE).obstacleReplacement,5);
  assert.deepEqual(getGameMode(BOMB_MODE).previewSprites,['HAZ_AirMine_01']);
  assert.equal(getGameMode(CLASSIC_MODE).obstacleReplacement,null);
- assert.equal(getGameMode(CLASSIC_MODE).bossReward,100);
- assert.equal(getGameMode(BOMB_MODE).bossReward,500);
+ assert.equal(getGameMode(CLASSIC_MODE).bossCoins,22);
+ assert.equal(getGameMode(BOMB_MODE).bossCoinTotal,100);
 });
 
 test('Classic hazards keep identical original entities and original RNG consumption',()=>{
@@ -147,27 +148,19 @@ test('Floating mine collision / destruction retains native air-mine effects and 
 });
 
 
-test('Every Oops All Bombs boss pays 500 total coins, repeatedly, while Classic always pays 100',()=>{
- for(const [mode,reward] of [[CLASSIC_MODE,100],[BOMB_MODE,500]]){
-  const events=[];
-  const w=new World({seed:33,mode,onEvent:(...args)=>events.push(args)});
-  for(let encounter=0;encounter<3;encounter++){
-   // Merely touching the boss or attacking it before it is vulnerable does not pay.
-   w.boss={x:720,y:412,hp:100,maxHp:100,vulnerable:false};
-   w.damageBoss(999);
-   assert.equal(w.coins,reward*encounter);
-   assert.equal(w.boss.hp,100);
-   w.boss.vulnerable=true;
-   w.damageBoss(999);
-   assert.equal(w.boss,null);
-   assert.equal(w.coins,reward*(encounter+1));
-   assert.equal(w.bossCount,encounter+1);
-   w.damageBoss(999); // Repeated hits after victory cannot pay twice.
-   assert.equal(w.coins,reward*(encounter+1));
-  }
-  assert.deepEqual(events.filter(e=>e[0]==='bonus').map(e=>e[1]),[reward,reward,reward]);
-  assert.deepEqual(events.filter(e=>e[0]==='bossEnd').map(e=>e[2]),[reward,reward,reward]);
-  assert.equal(events.filter(e=>e[0]==='BossKill').length,3);
+test('Bosses throw coins: 22 in Classic, a burst worth exactly 100 in Oops All Bombs',()=>{
+ for(const mode of [CLASSIC_MODE,BOMB_MODE]){
+  const w=new World({seed:33,mode});
+  w.boss={x:720,y:412,hp:100,maxHp:100,vulnerable:false};
+  w.damageBoss(999);
+  assert.equal(w.entities.length,0);
+  w.boss.vulnerable=true;
+  w.damageBoss(999);
+  w.damageBoss(999); // no second payout
+  const coins=w.entities.filter(e=>e.type==='coin');
+  assert.equal(coins.length,22);
+  assert.equal(w.coins,0); // collected by touching them, not granted
+  if(mode===BOMB_MODE)assert.equal(coins.reduce((n,c)=>n+coinPayout(c.id),0),100);
  }
 });
 
@@ -176,7 +169,7 @@ test('Tutorial stays on Classic and does not award the challenge bounty',()=>{
  w.boss={x:720,y:412,hp:1,vulnerable:true};
  w.damageBoss(10);
  assert.equal(w.mode.id,CLASSIC_MODE);
- assert.equal(w.coins,100);
+ assert.equal(w.entities.filter(e=>e.type==='coin').length,22);
 });
 
 test('Mode-specific boss bounty is displayed and saved using the existing run wallet',()=>{
@@ -219,6 +212,6 @@ test('Mode carousel draws the weapon-selection card art and keeps swipe and keyb
  assert.match(game,/modeCarouselSlideSound\(\)/);
  for(const art of ['PLS_WeaponBase_01','PLS_DescriptionBase_01','PLS_YouHave_01','PLS_Coin_01','PLS_PlayerSelection_Select_01','IMM_BackButton_01','HAZ_AirMine_','CHR_RunNGun_'])assert.ok(view.includes(art),art);
  for(const file of ['title-classic.png','title-bombs.png'])assert.ok(fs.existsSync(new URL('../dist/mode-art/'+file,import.meta.url)));
- assert.equal(getGameMode(CLASSIC_MODE).bossReward,100);
- assert.equal(getGameMode(BOMB_MODE).bossReward,500);
+ assert.equal(getGameMode(CLASSIC_MODE).bossCoins,22);
+ assert.equal(getGameMode(BOMB_MODE).bossCoinTotal,100);
 });
