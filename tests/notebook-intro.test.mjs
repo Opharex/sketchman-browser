@@ -1,3 +1,4 @@
+import {createNotebookIntro} from '../dist/notebook-intro.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,4 +24,10 @@ test('The notebook opens on a tap or key, can be skipped, and hands over to the 
  assert.match(game,/if\(opened\)\{intro\.skip\(\);return;\}/);
  assert.match(game,/prefers-reduced-motion:reduce/);
  assert.match(game,/if\(intro\)await openNotebook\(intro\);\$\('#loading'\)\.remove\(\);menu\(\)/);
+});
+test('the intro fills the canvas on ordinary and double-resolution screens',()=>{
+ for(const width of [960,1920]){const calls=[];const ctx=new Proxy({},{get:(_,k)=>k==='setTransform'?(...a)=>calls.push(a):k==='getTransform'?()=>({a:1}):()=>({addColorStop(){}}),set:()=>true});
+  const im={width:10,height:10};
+  try{createNotebookIntro({canvas:{width,height:width*2/3,getContext:()=>ctx},images:{desk:im,cover:im,coverBack:im,rings:im},kit:{}}).renderAt(-1);}catch{}
+  assert.deepEqual(calls[0],[width/960,0,0,width/960,0,0]);}
 });

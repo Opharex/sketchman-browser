@@ -1,4 +1,4 @@
-import {CLASSIC_MODE,getGameMode} from './game-modes.js?v=boss-02';
+import {CLASSIC_MODE,getGameMode} from './game-modes.js?v=boss-03';
 // Read-only presentation helpers: do not change save records or mission rewards.
 export function scoreboardForMode(save,modeId=CLASSIC_MODE){
  const mode=getGameMode(modeId);

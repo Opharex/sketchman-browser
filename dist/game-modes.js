@@ -28,9 +28,9 @@ export const GAME_MODES=Object.freeze([
   previewSprites:Object.freeze(['CHR_Jump_05']),
   obstacleReplacement:null,
   eraser:true, // Adds the gaps and swipes of eraser-course.js between patterns.
-  bossCoins:22,
-  bossCoinTotal:null,
-  bossRewardLabel:'22 coins per boss'
+  bossCoins:50, // Fifty plain coins, worth exactly 50.
+  bossCoinTotal:50,
+  bossRewardLabel:'50 coins per boss'
  })
 ]);
 const modeIndex=new Map(GAME_MODES.map(mode=>[mode.id,mode]));

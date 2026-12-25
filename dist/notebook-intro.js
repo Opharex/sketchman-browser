@@ -158,7 +158,9 @@ export function createNotebookIntro({canvas,images,kit}){
  }
  function boxShadow(alpha){ctx.save();ctx.shadowColor=`rgba(30,8,0,${alpha})`;ctx.shadowBlur=34*ctx.getTransform().a;ctx.shadowOffsetX=12;ctx.shadowOffsetY=18;ctx.fillStyle='#e9e6d8';ctx.fillRect(PAGE.x+4,PAGE.y+2,PAGE.w-8,PAGE.h);ctx.restore();}
  function render(t){
-  const cam=camera(t),flips=FLIP_TIMES;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;
+  const cam=camera(t),flips=FLIP_TIMES;ctx.save();
+  // Sharp screens draw the 960x640 page at twice the size; fill whatever canvas we were given.
+  const fill=canvas.width/960;ctx.setTransform(fill,0,0,fill,0,0);ctx.globalAlpha=1;
   // jolts: board landing, shots and the tear
   const land=t-LANDED;let shake=0;for(const [at,power,fade]of [[COVER.at+COVER.dur-.08,4,.16],[pageAt(21),5,.2],[LANDED+FIGURE,8,.24],[LANDED+SHOT,9,.22]]){const u=t-at;if(u>=0&&u<fade)shake+=power*(1-u/fade);}
   ctx.translate(480+Math.sin(t*97)*shake,320+cam.y+Math.cos(t*83)*shake*.7);ctx.rotate(cam.rot);ctx.scale(cam.z,cam.z);ctx.translate(-480,-320);

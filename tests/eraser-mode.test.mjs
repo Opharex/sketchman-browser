@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {World,FLOOR,PLAYER_X} from '../dist/engine.js';
 import {ERASER_MODE,CLASSIC_MODE} from '../dist/game-modes.js';
+import {coinPayout} from '../dist/coin-system.js';
 import {SWIPE_SPEED,GROUND_SPEED,PIT_DAMAGE,SWIPE_DAMAGE} from '../dist/eraser-course.js';
 const patterns=JSON.parse(fs.readFileSync(new URL('../dist/assets/normal-patterns.json',import.meta.url),'utf8')).patterns;
 const quiet=Array.from({length:120},()=>({duration:3000,events:[]}));
@@ -29,3 +30,7 @@ test('bosses wait for whole ground, and no gap opens while one is here',()=>{
  for(let seed=1;seed<5;seed++){const w=world({seed,patterns});w.hurt=()=>{};let met=0;for(let i=0;i<60*120;i++){w.update(1/60);if(w.boss){met++;assert.equal(w.course.gaps.length,0);assert.equal(w.course.swipe,null);}}assert.ok(met>600);}
 });
 test('Classic never sees the eraser',()=>{const w=world({mode:CLASSIC_MODE,patterns});assert.equal(w.course,null);});
+test('an Eraser boss drops fifty coins worth exactly fifty, even with Blood',()=>{
+ for(const effects of [{},{blood:true}]){const w=world({effects});w.boss={x:720,y:412,hp:1,maxHp:1,vulnerable:true};w.damageBoss(9);
+  const coins=w.entities.filter(e=>e.type==='coin');assert.equal(coins.length,50);assert.equal(coins.reduce((n,c)=>n+coinPayout(c.id),0),50);}
+});

@@ -1,6 +1,6 @@
 import {gameOverScreen,missionRecap} from './game-over.js?v=sketch-02';
 import {pauseScreen,scoresScreen,missionsScreen,controlsPage,codesPage} from './menu-pages.js?v=sketch-02';
-import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=boss-02';
+import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=boss-03';
 import {drawFrostParticles} from './frost-particles.js?v=frost-inked-02';
 import {EmberTrail,drawEmberPreview} from './ember-trail.js?v=obsidian-ember-inked-02';
 import {BOSS_SHOT_SOUND,BOSS_COCK_SOUND} from './boss-shot-animation.js?v=boss-02';
@@ -8,7 +8,7 @@ import {ensureBossArt,bossArtReady,drawBoss,drawBossDeath,drawBossBoomerang} fro
 import {ensureEraserArt,withoutRubbed,drawRubbed,drawRubbingEraser,drawSwipe,drawEraserCard} from './eraser-art.js?v=boss-02';
 import {UI_IMAGE_URLS} from './ui-assets.js?v=boomerang-02';
 import {preloadUiImages} from './ui-preload.js';
-import {createNotebookIntro,loadIntroArt,INTRO_SOUNDS} from './notebook-intro.js?v=notebook-01';
+import {createNotebookIntro,loadIntroArt,INTRO_SOUNDS} from './notebook-intro.js?v=notebook-02';
 import {fitViewport,bindTouchControls,localPoint,localRect,allowTurn} from './mobile.js?v=apk-07';
 import {createSoundPlayer} from './sound-player.js?v=apk-01';
 import {DEFAULT_CONTROLS,bindControl,keyLabel} from './controls.js';
@@ -29,10 +29,10 @@ import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=bound-skins
 import {MENU_PORTRAIT_FRAME,choosePortrait,preloadMenuPortraits} from './menu-portraits.js?v=bound-skins-02';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,releaseInactiveAtlases,getAtlasFrame,validateSkinMetadata} from './skin-atlas.js?v=bound-skins-02';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=boss-02';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=boss-03';
 import {COIN_BOOST_DURATION} from './coin-system.js';
-import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=boss-02';
-import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=boss-02';
+import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=boss-03';
+import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=boss-03';
 import {runPowerupBadges,runPowerupStockLabel} from './run-powerup-hud.js';
 const $=s=>document.querySelector(s), canvas=$('#game'),ctx=canvas.getContext('2d'),ui=$('#ui');
 // Draw at twice the 960x640 layout on sharp screens; all game code keeps layout units.
@@ -138,7 +138,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'RUBBED OUT!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'BIG PICTURE!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);

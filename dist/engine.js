@@ -8,7 +8,7 @@ import {emitDestruction,advanceDestruction,destructionGroup} from './destruction
 import {configureJet,advanceJet,jetCanFire} from './jet-motion.js';
 import {BOOMERANG,boomerangAt} from './boomerang-flight.js';
 import {NormalRunDirector} from './normal-run.js';
-import {CLASSIC_MODE,getGameMode,substituteHazard} from './game-modes.js?v=boss-02';
+import {CLASSIC_MODE,getGameMode,substituteHazard} from './game-modes.js?v=boss-03';
 // Pure, frame-rate independent simulation shared by the browser and Node tests.
 export const WIDTH=960, HEIGHT=640, FLOOR=492, PLAYER_X=150;
 // Segment versus expanded AABB, so fast projectiles cannot tunnel through the player.
@@ -206,7 +206,7 @@ export class World{
   const count=bossCoins*(!bossCoinTotal&&this.effects.blood?2:1);
   // fixed-total drops: 2 red (10), 15 green (5), 5 yellow (1) = 100
   burstLayout(count,()=>this.coinRandom()).forEach((burst,i)=>{this.spawn('coin',0,at.x,at.y-at.h/2+13);const coin=this.entities.at(-1);coin.burst=burst;
-   if(bossCoinTotal===100)coin.id=i%11===0?2:i%4===2?0:1;});}
+   if(bossCoinTotal)coin.id=bossCoinTotal!==100?0:i%11===0?2:i%4===2?0:1;});}
  dropCoins(e){const enemy=e.type==='enemy';const base=!enemy?3:e.id===0?2:e.jetMotion?.kind==='hover'?4:3;
   for(const burst of burstLayout(base*(enemy&&this.effects.blood?2:1),()=>this.coinRandom())){this.spawn('coin',0,e.x,e.y-e.h/2+13);this.entities.at(-1).burst=burst;}}
  destroy(e,shot=true){if(e.dead||e.dying)return;

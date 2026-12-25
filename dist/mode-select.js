@@ -1,5 +1,5 @@
 // Game mode cards, built from the same card artwork and layout as Weapon Selection.
-import {GAME_MODES,BOMB_MODE,ERASER_MODE} from './game-modes.js?v=boss-02';
+import {GAME_MODES,BOMB_MODE,ERASER_MODE} from './game-modes.js?v=boss-03';
 export const MODE_TITLES=Object.freeze({classic:'mode-art/title-classic.png',[BOMB_MODE]:'mode-art/title-bombs.png',[ERASER_MODE]:'mode-art/title-eraser.png'});
 // PLS_WeaponBase_01 with the baked Fire Rate / Power labels painted out.
 export const MODE_CARD='mode-art/card.png';
