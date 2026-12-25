@@ -12,7 +12,7 @@ import {createSoundPlayer} from './sound-player.js?v=apk-01';
 import {DEFAULT_CONTROLS,bindControl,keyLabel} from './controls.js';
 import {setMenuFont,menuLettering} from './menu-lettering.js?v=preloaded-menus';
 import {CarouselMotion} from './carousel-motion.js';
-import {SELECTION_ORDER,drawPlayerSelection} from './player-select.js?v=boomerang-02';
+import {SELECTION_ORDER,drawPlayerSelection} from './player-select.js?v=apk-04';
 import {renderMobileShop} from './mobile-shop.js?v=boomerang-02';
 import {createBoss,bossTarget,enemyBulletRotation,healthBar} from './boss.js?v=apk-01';
 import {effectSound,EFFECT_TEXTURES} from './destruction.js';
@@ -25,7 +25,7 @@ import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=bound-skins
 import {MENU_PORTRAIT_FRAME,choosePortrait,preloadMenuPortraits} from './menu-portraits.js?v=bound-skins-02';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,releaseInactiveAtlases,getAtlasFrame,validateSkinMetadata} from './skin-atlas.js?v=bound-skins-02';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=apk-03';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=apk-04';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=apk-02';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js';
@@ -128,7 +128,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'BULLSEYE!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'SUITED UP!';
 let versionSplashImage=null;
 function drawVersionSplash(){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -680,7 +680,7 @@ function playSelect(initial=save.selected){
 
  update();panel.focus({preventScroll:true});
 }
-function renderWeaponSelection(){paper();notebook();drawPlayerSelection({index:selectionIndex,position:selectionMotion.position,weapons:WEAPONS,save,t:anim,draw:drawFrame,text,number:coinNumber,thrower:drawThrowerCard});}
+function renderWeaponSelection(){paper();notebook();drawPlayerSelection({index:selectionIndex,position:selectionMotion.position,weapons:WEAPONS,save,t:anim,draw:drawFrame,text,number:coinNumber,thrower:drawThrowerCard,frame:name=>cosmeticFrame(name,selectedSkin)});}
 // Art and sounds load once the weapon can be seen; a missing file falls back to the plain run.
 function loadBoomerangArt(){soundPlayer.preload(BOOMERANG_SOUNDS);return ensureBoomerangArt(selectedSkin).catch(e=>console.error('Boomerang art unavailable:',e));}
 function drawThrowerCard(x,y,scale,t){

@@ -44,19 +44,26 @@ export const MUZZLE=[[35,-29],[35,-10],[35,-15],[40,-30],[20,-34],[35,-29],[40,-
 const SHOT_COUNT=[1,3,1,1,1,1,1,1,0,0,1];
 export const SCENES=['Field','City','Sea','Tropical','Desert','West','Wall','Canyon','Ice','Hills'];
 export const HAZARDS=[
- {id:0,sprite:'HAZ_Crate_01',w:79,h:100,hp:50,damage:100/3},
- {id:1,sprite:'HAZ_Barrel_01',w:70,h:96,hp:130,damage:200/3},
- {id:2,sprite:'HAZ_FlatSpikes_01',w:80,h:58,hp:400,damage:1000},
- {id:3,sprite:'HAZ_Mine_01',w:57,h:48,hp:10,damage:1000},
- {id:4,sprite:'HAZ_Saw_01',w:82,h:82,hp:200,damage:1000,air:true},
- {id:5,sprite:'HAZ_AirMine_01',w:77,h:77,hp:100,damage:1000,air:true},
- {id:6,sprite:'HAZ_Junk_01',w:97,h:76,hp:100,damage:250/3},
- {id:7,sprite:'HAZ_Ray_01',w:36,h:103,hp:60,damage:1000},
- {id:8,sprite:'HAZ_FloatingSpikes_01',w:35,h:85,hp:400,damage:1000,air:true},
- {id:9,sprite:'HAZ_FlatSpikesReverse_01',w:95,h:40,hp:400,damage:1000,air:true}
+ {id:0,sprite:'HAZ_Crate_01',w:82,h:88,ox:-5,hp:50,damage:100/3},
+ {id:1,sprite:'HAZ_Barrel_01',w:70,h:96,ox:-3,hp:130,damage:200/3},
+ {id:2,sprite:'HAZ_FlatSpikes_01',w:78,h:56,hp:400,damage:1000},
+ {id:3,sprite:'HAZ_Mine_01',w:56,h:48,hp:10,damage:1000},
+ {id:4,sprite:'HAZ_Saw_01',w:78,h:78,hp:200,damage:1000,air:true},
+ {id:5,sprite:'HAZ_AirMine_01',w:76,h:76,ox:3,hp:100,damage:1000,air:true},
+ {id:6,sprite:'HAZ_Junk_01',w:102,h:82,ox:-5,hp:100,damage:250/3},
+ {id:7,sprite:'HAZ_Ray_01',w:38,h:110,ox:-3,hp:60,damage:1000},
+ {id:8,sprite:'HAZ_FloatingSpikes_01',w:34,h:84,ox:-10,hp:400,damage:1000,air:true},
+ {id:9,sprite:'HAZ_FlatSpikesReverse_01',w:76,h:48,hp:400,damage:1000,air:true}
 ];
 // The APK's player has 30 health; this port counts 100, so its damage values are scaled.
 export const BULLET_DAMAGE=100*5/30,KNIFE_DAMAGE=100*20/30,JET_DAMAGE=100*25/30;
+// Player boxes from dragon.the, centred 64 px above the feet.
+export function playerBox(w){
+ const [width,height]=w.weapon.id===8?[96,48]:w.grounded?[64,110]:w.poseTimer>0?[64,96]:w.gliding?[96,48]:w.jumps>=2||w.rollAfterShot?[60,54]:[64,96];
+ return {left:PLAYER_X-width/2,right:PLAYER_X+width/2,top:w.y-64-height/2,bottom:w.y-64+height/2};
+}
+// An entity's collision box. Obstacles carry the APK's sideways offset.
+export function entityBox(e){const x=e.x+(e.ox||0);return {left:x-e.w/2,right:x+e.w/2,top:e.y-e.h,bottom:e.y};}
 export function freshSave(){return {version:1,coins:0,best:0,selected:0,unlocked:[0],scores:[],modeRecords:{},stock:{},permanent:{},equipped:[],missionIndex:[0,40,80],missionProgress:{},completed:[],totals:{},settings:{music:true,sound:true,volume:.45,shake:true,controls:{...DEFAULT_CONTROLS}},runs:0};}
 export function normalizeSave(input){const d=freshSave(); if(!input||input.version!==1)return d; const s={...d,...input};s.coins=Math.max(0,Number(s.coins)||0);s.unlocked=[...new Set([0,...(Array.isArray(s.unlocked)?s.unlocked:[]).filter(n=>Number.isInteger(n)&&n>=0&&n<WEAPONS.length)])];if(!s.unlocked.includes(s.selected))s.selected=0;s.settings={...d.settings,...s.settings};s.settings.controls=normalizeControls(s.settings.controls);s.settings.volume=Math.max(0,Math.min(1,Number(s.settings.volume)||0));s.best=Math.max(0,Number(s.best)||0);s.runs=Math.max(0,Number(s.runs)||0);for(const key of ['stock','permanent','totals','missionProgress'])if(!s[key]||typeof s[key]!=='object')s[key]={};s.scores=Array.isArray(s.scores)?s.scores.slice(0,10):[];if(!s.modeRecords||typeof s.modeRecords!=='object'||Array.isArray(s.modeRecords))s.modeRecords={};s.equipped=Array.isArray(s.equipped)?s.equipped:[];s.completed=Array.isArray(s.completed)?s.completed:[];s.missionIndex=Array.isArray(s.missionIndex)&&s.missionIndex.length===3?s.missionIndex:d.missionIndex;return s;}
 export function buyWeapon(save,id){const w=WEAPONS[id];if(!w)return false;if(save.unlocked.includes(id)){save.selected=id;return true;}if(save.coins<w.cost)return false;save.coins-=w.cost;save.unlocked.push(id);save.selected=id;return true;}
@@ -74,7 +81,7 @@ export class World{
  hurt(damage){if(this.dead||this.invincible>0)return;this.hp=Math.max(0,this.hp-damage/(this.effects.armor||1));if(this.hp<1e-6)this.hp=0;this.flash=.15;this.shake=9;this.event('hit');if(this.hp<=0){if(this.effects.life&&!this.reviveUsed){this.hp=100;this.invincible=4;this.reviveUsed=true;this.event('revive');}else{this.dead=true;this.deathTime=0;this.deathVelocity=this.speed;this.event('Died',1,Math.floor(this.distance));this.particle(PLAYER_X,this.y-40,'#124f81',22);}}}
  spawn(kind,id,x=1020,y){if(kind==='hazard'){const h=HAZARDS[id];const entity={...h,type:kind,x,y:y??(h.air?FLOOR-100-this.rand()*140:FLOOR),maxHp:h.hp,age:0};this.entities.push(substituteHazard(entity,this.mode.id,HAZARDS,{explicitY:y!==undefined,floor:FLOOR}));}else if(kind==='enemy'){const jet=id===1;this.entities.push({type:kind,id,sprite:jet?'ENM_EnemyJet_Idle_01':'ENM_EnemyKnife_Idle_01',w:jet?88:70,h:jet?104:106,hp:50,maxHp:50,damage:jet?JET_DAMAGE:KNIFE_DAMAGE,x,y:y??(jet?FLOOR-90-this.rand()*170:FLOOR),baseY:y,age:0,shotTime:0,attacking:false,dying:false,deathTime:0,shoot:1+this.rand()});}else if(kind==='coin'){const tier=this.tutorial?0:(id===1||id===2?id:coinTierFromRoll(this.coinRandom()));this.entities.push({type:kind,id:tier,value:COIN_VALUES[tier],x,y:y??FLOOR-45,w:26,h:26,age:0});}else this.entities.push({type:kind,id,x,y:y??FLOOR-85,w:44,h:44,age:0});}
  spawnPattern(event,scale){const a=event.args;let e;const before=this.entities.length;
- if(event.type===0){const map=[0,8,2,4,5,1,6,3,7],id=map[a[6]]??0;let cy=a[1]||100+Math.floor(this.rand()*224);this.spawn('hazard',id,a[0]<0?-200:1160,cy+HAZARDS[id].h/2);e=this.entities.at(-1);if(!e.modeBomb&&a[6]===2&&cy<240)e.sprite='HAZ_FlatSpikesReverse_01';e.moveSpeed=(a[3]||430)*scale*(a[0]<0?-1:1);e.verticalSpeed=a[2]||0;}
+ if(event.type===0){const map=[0,8,2,4,5,1,6,3,7],id=map[a[6]]??0;let cy=a[1]||100+Math.floor(this.rand()*224);this.spawn('hazard',id,a[0]<0?-200:1160,cy+HAZARDS[id].h/2);e=this.entities.at(-1);if(!e.modeBomb&&a[6]===2&&cy<240){e.sprite='HAZ_FlatSpikesReverse_01';const {w,h}=HAZARDS[9];e.y+=(h-e.h)/2;e.w=w;e.h=h;}e.moveSpeed=(a[3]||430)*scale*(a[0]<0?-1:1);e.verticalSpeed=a[2]||0;}
  else if(event.type===13){const cy=a[1]||100+Math.floor(this.rand()*340);this.spawn('coin',0,a[0]||1160,cy+13);e=this.entities.at(-1);e.moveSpeed=(a[3]||430)*scale;}
  else if(event.type===8){this.spawn('enemy',0,a[0]<0?-200:1160,a[1]?a[1]+53:FLOOR);e=this.entities.at(-1);e.moveSpeed=(a[3]||430)*scale;}
  else if(event.type===7||event.type===10){this.spawn('enemy',1,1160,200);e=this.entities.at(-1);configureJet(e,event.type,a,scale,()=>this.rand());}
@@ -116,7 +123,7 @@ export class World{
    if(at.back&&!b.back){b.back=true;b.hit.clear();}
    b.x=at.x;b.y=at.y;b.vx=at.x-x0;b.vy=at.y-y0;const pad=BOOMERANG.radius;
    const meets=(l,t,r,m)=>segmentHitsBox(x0,y0,b.x,b.y,l-pad,t-pad,r+pad,m+pad);
-   for(const e of this.targets())if(e.x<1000&&!b.hit.has(e)&&meets(e.x-e.w/2,e.y-e.h,e.x+e.w/2,e.y)){b.hit.add(e);this.event('boomerangHit');this.strike(e,b.damage,b);}
+   for(const e of this.targets())if(e.x<1000&&!b.hit.has(e)&&meets(...(o=>[o.left,o.top,o.right,o.bottom])(entityBox(e)))){b.hit.add(e);this.event('boomerangHit');this.strike(e,b.damage,b);}
    if(this.boss?.vulnerable&&!b.hit.has(this.boss)){const t=bossTarget(this.boss);if(meets(t.x-t.w/2,t.y-t.h/2,t.x+t.w/2,t.y+t.h/2)){b.hit.add(this.boss);this.event('boomerangHit');this.strike(this.boss,b.damage,b);}}
    for(const eb of this.enemyBullets)if(eb.life>0&&meets(eb.x-10,eb.y-8,eb.x+10,eb.y+8)){eb.life=0;this.particle(eb.x,eb.y,'#d38b31',5);this.event('DuarteCompanhia');}
   }
@@ -137,7 +144,7 @@ export class World{
  impact(b,e,shards){
   if(b.kind==='clone'){if(!((b.hit.get(e)??0)>this.t)){b.hit.set(e,this.t+1/60-1e-6);this.strike(e,b.damage,b);}return;}
   if(b.kind==='rpg'||b.kind==='homing'){emitDestruction(this.particles,'G_RPG',b.x,b.y,()=>this.rand());this.shake=7;
-   for(const other of this.targets())if(other!==e&&Math.abs(other.x-b.x)<=other.w/2&&b.y>=other.y-other.h&&b.y<=other.y)this.strike(other,b.damage,b);}
+   for(const other of this.targets())if(other!==e&&Math.abs(other.x+(other.ox||0)-b.x)<=other.w/2&&b.y>=other.y-other.h&&b.y<=other.y)this.strike(other,b.damage,b);}
   this.strike(e,b.damage,b);b.life=0;if(b.kind==='arrow')this.explodeArrow(b,shards);
  }
  steerShot(b,dt){
@@ -153,12 +160,12 @@ export class World{
   if(b.kind==='boomerang'){if(b.life>0)this.updateBoomerang(b,dt);continue;}
   if(b.life<=0)continue;b.life-=dt;this.steerShot(b,dt);const x0=b.x,y0=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;
   if(b.kind==='shock'){b.age+=dt;if(!b.burst&&b.age>=.15-1e-9){b.burst=true;this.shockBurst(b.damage);}continue;}
-  const hits=(left,top,right,bottom)=>segmentHitsBox(x0,y0,b.x,b.y,left-6,top-6,right+6,bottom+6);
+  const hits=(left,top,right,bottom,pad=6)=>segmentHitsBox(x0,y0,b.x,b.y,left-pad,top-pad,right+pad,bottom+pad);
   // Contact point for explosions: where the path first reaches the target.
   const contact=(left,right)=>{if(b.kind==='clone'||b.x<=left)return;const x=Math.max(left,Math.min(x0,right));if(b.x!==x0)b.y=y0+(b.y-y0)*Math.max(0,Math.min(1,(x-x0)/(b.x-x0)));b.x=x;};
-  const touched=this.targets().filter(e=>hits(e.x-e.w/2,e.y-e.h,e.x+e.w/2,e.y)).sort((p,q)=>(p.x-p.w/2)-(q.x-q.w/2));
+  const touched=this.targets().filter(e=>{const o=entityBox(e);return hits(o.left,o.top,o.right,o.bottom,e.type==='hazard'?0:6);}).sort((p,q)=>entityBox(p).left-entityBox(q).left);
   if(b.kind==='clone')for(const e of touched)this.impact(b,e,shards);
-  else if(touched.length){const e=touched[0];contact(e.x-e.w/2,e.x+e.w/2);this.impact(b,e,shards);}
+  else if(touched.length){const e=touched[0],o=entityBox(e);contact(o.left,o.right);this.impact(b,e,shards);}
   if(b.life>0&&this.boss?.vulnerable){const t=bossTarget(this.boss),left=t.x-t.w/2,right=t.x+t.w/2;if(hits(left,t.y-t.h/2,right,t.y+t.h/2)){contact(left,right);this.impact(b,this.boss,shards);}}
   for(const eb of this.enemyBullets){if(eb.life>0&&b.life>0&&segmentHitsBox(x0,y0,b.x,b.y,eb.x-18,eb.y-16,eb.x+18,eb.y+16)){eb.life=0;this.particle(eb.x,eb.y,'#d38b31',5);this.event('DuarteCompanhia');if(b.kind!=='clone'){b.life=0;if(b.kind==='arrow')this.explodeArrow(b,shards);}}}
   if(b.kind==='arrow'&&!b.done&&(b.life<=0||b.y>525)){this.explodeArrow(b,shards);}
@@ -185,11 +192,11 @@ export class World{
   // Predictable practice sequence instead of unrestricted random hazards.
   // Keep the scripted practice separate from the APK normal-run director.
   const steps=[
-   {at:4,kind:'hazard',id:0,y:FLOOR},
+   {at:4,kind:'hazard',id:0,y:440+44},
    {at:10,kind:'coin',id:0,y:FLOOR-125},
    {at:11,kind:'coin',id:0,y:FLOOR-170},
    {at:12,kind:'coin',id:0,y:FLOOR-205},
-   {at:18,kind:'hazard',id:1,y:FLOOR},
+   {at:18,kind:'hazard',id:1,y:440+48},
    {at:25,kind:'enemy',id:0,y:FLOOR},
    {at:32,kind:'coin',id:0,y:FLOOR-80}
   ];
@@ -230,7 +237,8 @@ export class World{
    e.y+=(this.y-55-e.y)*pull;
   }
  }
- const pad=e.type==='coin'?20:8;const overlap=Math.abs(e.x-PLAYER_X)<e.w/2+22+pad&&e.y>this.y-121+pad&&e.y-e.h<this.y-7;
+ const pad=e.type==='coin'?20:8;let overlap=Math.abs(e.x-PLAYER_X)<e.w/2+22+pad&&e.y>this.y-121+pad&&e.y-e.h<this.y-7;
+ if(e.type==='hazard'){const p=playerBox(this),o=entityBox(e);overlap=o.right>p.left&&o.left<p.right&&o.bottom>p.top&&o.top<p.bottom;}
  if(overlap&&!e.dead){if(e.type==='coin'){e.dead=true;this.coins+=coinPayout(e.id,!!this.effects.doubleCoins,this.coinBoostTimer>0);this.event('GotCoin',1,e.id);this.event('coin');}else if(e.type==='health'){e.dead=true;this.hp=Math.min(100,this.hp+(this.effects.fullHealth?100:35));this.event('GotHP');this.event('health');}else if(e.type==='shield'){e.dead=true;this.invincible=Math.max(this.invincible,this.effects.longShield?15:8);this.event('shield');}else if(e.type==='coinBoost'){e.dead=true;this.coinBoostTimer=COIN_BOOST_DURATION;this.event('coinBoost');}else{this.hurt(e.damage);if(e.type==='enemy'){this.destroy(e,false);continue;}if(e.type==='hazard'){this.event('SmashIntoStaticHazard',1,e.id);this.destroy(e,false);}}}
  if(e.x<PLAYER_X-50&&!e.passed&&!e.dead&&e.type==='hazard'){e.passed=true;if(Math.abs(this.y-(e.y-e.h))<125)this.event('NearMissStaticHazard',1,e.id);}}
  this.updateBullets(dt);
