@@ -50,9 +50,12 @@ def limb(m,s):
     d=dt(m);k=disk(3.4*s);mx=blur(cv2.dilate(d,k),1.2*s);h=np.clip(d/np.maximum(mx,.6*s),0,1)
     g=blur(np.sqrt(np.clip(h,0,1)),.55*s);gx=cv2.Sobel(g,cv2.CV_32F,1,0,ksize=3);gy=cv2.Sobel(g,cv2.CV_32F,0,1,ksize=3)
     return d,h,gx*s*.55,gy*s*.55
-def material(k,x,y,m,s,big=1.):
-    """x,y in sprite pixels. big scales pattern size (title art is larger)."""
-    d,h,gx,gy=limb(m,s);lit=np.clip(-gx*.55-gy*.85,-1,1);c=big
+def lighting(m,s):
+    """shading that belongs to the light, not the body: (h, lit, soft lit)"""
+    d,h,gx,gy=limb(m,s);lit=np.clip(-gx*.55-gy*.85,-1,1);return h,lit,blur(np.clip(lit,0,1),.35*s)
+def material(k,x,y,m,s,big=1.,light=None):
+    """x,y in sprite pixels (body coordinates). big scales pattern size (title art is larger)."""
+    h,lit,soft_lit=light if light is not None else lighting(m,s);c=big
     if k=='frost_runner':
         w=(noise(x,y,9*c,0)-.5)*3*c;e,i=voro(x*.95+y*.3+w,y*.9-x*.35,4.3*c,1);e2,i2=voro(x*.6-y*.6+3,y*.8+x*.5,6.5*c,4)
         t=.62*i+.38*i2;p=ramp(t,[(0,C('#1d5fd0')),(.24,C('#3f97ee')),(.42,C('#86c8fb')),(.6,C('#c5e8ff')),(.78,C('#eefaff')),(1,C('#ffffff'))])
@@ -82,7 +85,7 @@ def material(k,x,y,m,s,big=1.):
         return ramp(t,[(0,C('#e02a26')),(.2,C('#f8503a')),(.4,C('#fd7a10')),(.58,C('#ffa80c')),(.76,C('#ffe01c')),(1,C('#fffa8e'))])
     if k=='toxic_lime':
         p=ramp(.42+.55*lit+.2*(h-.5),[(0,C('#0a7a10')),(.22,C('#22b80c')),(.45,C('#7be800')),(.68,C('#c6fb00')),(1,C('#f0ff5c'))])
-        hx=blur(np.clip(lit,0,1),.35*s);return mix(p,C('#ffffff'),ss(.40,.62,hx*(h>.38))*ss(.42,.6,noise(x,y,6.5*c,6)))
+        hx=soft_lit;return mix(p,C('#ffffff'),ss(.40,.62,hx*(h>.38))*ss(.42,.6,noise(x,y,6.5*c,6)))
     if k=='cosmic_drifter':
         n=noise(x,y,9*c,3)*.6+noise(x,y,4*c,7)*.4;p=ramp(ss(.2,.8,n)+.15*lit,[(0,C('#1a0a52')),(.3,C('#3a1a9a')),(.52,C('#7a2fd0')),(.72,C('#e055c8')),(.9,C('#ffb0d0')),(1,C('#ffe9d8'))])
         p=mix(p,C('#38c6f0'),ss(.6,.85,noise(x+30,y,7*c,8))*.55);return mix(p,C('#ffffff'),dots(x,y,3.8*c,1,.3*c,.75*c,.45))
@@ -112,3 +115,12 @@ def shadow_eyes(rgb,al,xx,yy,hc,hr,fwd,s):
 def over(dst,da,src,sa):
     a=sa+da*(1-sa);return np.where(a[...,None]>1e-4,(src*sa[...,None]+dst*(da*(1-sa))[...,None])/np.maximum(a,1e-4)[...,None],dst),a
 def soft(d,w,s):return np.clip(.5+(w*s-d)/1.2,0,1)
+def body_material(k,parts,mask,m,s):
+    """paints the pixels in mask using body coordinates from rig.coords"""
+    h,lit,sl=lighting(m,s);L=(h[mask][None],lit[mask][None],sl[mask][None]);n=int(mask.sum())
+    total=np.zeros((1,n,3),np.float32)
+    for w,u,v in parts:
+        on=w>.004
+        if not on.any():continue
+        total[0,on]+=material(k,u[on][None],v[on][None],None,s,light=tuple(q[:,on] for q in L))[0]*w[on][:,None]
+    out=np.zeros(mask.shape+(3,),np.float32);out[mask]=total[0];return out

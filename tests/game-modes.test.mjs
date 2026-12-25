@@ -200,50 +200,25 @@ test('Actual UI Play flow has mode selector and Retry keeps mode while Classic r
  const game=fs.readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');
  assert.match(game,/\['Play',gameModesScreen\]/);
  assert.match(game,/function gameModesScreen\(\)/);
- assert.match(game,/game-mode-carousel-track/);
  assert.match(game,/new CarouselMotion\(m.index,GAME_MODES.length\)/);
- assert.match(game,/GAME_MODES.map\(\(mode,i\)=>modeCard\(mode,i\)\)/);
  assert.match(game,/activeGameMode=mode.id;\s*playSelect\(\)/);
  assert.match(game,/mode:isTutorial\?CLASSIC_MODE:activeGameMode/);
  assert.match(game,/artButton\('Retry',\(\)=>startRun\(\)\)/);
  assert.match(game,/if\(world.mode.id===CLASSIC_MODE\)/);
 });
 
-test('Mode carousel is card-based, retains gameplay transition, and uses actual air-mine artwork',()=>{
+test('Mode carousel draws the weapon-selection card art and keeps swipe and keyboard controls',()=>{
  const game=fs.readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');
- const css=fs.readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
- assert.match(game,/game-mode-carousel-card/);
- assert.match(game,/game-mode-carousel-prev/);
- assert.match(game,/game-mode-carousel-next/);
- assert.match(game,/game-mode-carousel-confirm/);
- assert.match(game,/track\.addEventListener\('pointerdown'/);
- assert.match(game,/track\.addEventListener\('pointermove'/);
- assert.match(game,/track\.addEventListener\('pointerup'/);
+ const view=fs.readFileSync(new URL('../dist/mode-select.js',import.meta.url),'utf8');
+ assert.match(game,/panel\.className='weapon-selection game-mode-carousel'/);
+ for(const name of ['prev','next','confirm','back'])assert.ok(game.includes('game-mode-carousel-'+name));
+ for(const name of ['pointerdown','pointermove','pointerup'])assert.ok(game.includes("panel.addEventListener('"+name+"'"));
  assert.match(game,/modeCarousel\.motion\.advance\(dt\)/);
  assert.match(game,/\['ArrowLeft','ArrowRight','KeyA','KeyD'\]/);
  assert.match(game,/k==='Enter'.*confirmGameMode/);
- assert.match(game,/activeGameMode=mode.id;\s*playSelect\(\)/);
- assert.match(css,/\.game-mode-carousel-card\.is-selected/);
- assert.match(css,/prefers-reduced-motion:reduce/);
- assert.equal(getGameMode(BOMB_MODE).previewSprites[0],'HAZ_AirMine_01');
- assert.ok(getGameMode(CLASSIC_MODE).previewSprites.includes('CHR_RunNGun_01'));
- assert.equal(getGameMode(BOMB_MODE).bossReward,500);
-});
-
-test('Polished mode cards reuse exact artwork while preserving mode rewards and navigation',()=>{
- const game=fs.readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');
- const css=fs.readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
- assert.match(game,/mode-preview-sprite/);
- assert.match(game,/preview\.append\(piece\)/);
- assert.match(game,/modePreviewArt\.set\(mode\.id,preview\)/);
- assert.match(game,/for\(const mode of GAME_MODES\)gameModePreview\(mode\)/);
- assert.match(game,/reward\.textContent='BOSS REWARD: '\+fmt\(mode\.bossReward\)\+' COINS'/);
  assert.match(game,/modeCarouselSlideSound\(\)/);
- assert.doesNotMatch(game,/game-mode-carousel-page/);
- assert.match(css,/radial-gradient\(ellipse at 13% 18%/);
- assert.match(css,/\.game-mode-carousel-prev\{left:10\.5%\}/);
- assert.match(css,/mode-preview-bombs \.mode-preview-sprite/);
- assert.match(css,/prefers-reduced-motion:reduce/);
+ for(const art of ['PLS_WeaponBase_01','PLS_DescriptionBase_01','PLS_YouHave_01','PLS_Coin_01','PLS_PlayerSelection_Select_01','IMM_BackButton_01','HAZ_AirMine_','CHR_RunNGun_'])assert.ok(view.includes(art),art);
+ for(const file of ['title-classic.png','title-bombs.png'])assert.ok(fs.existsSync(new URL('../dist/mode-art/'+file,import.meta.url)));
  assert.equal(getGameMode(CLASSIC_MODE).bossReward,100);
  assert.equal(getGameMode(BOMB_MODE).bossReward,500);
 });

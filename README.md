@@ -84,3 +84,7 @@ No npm installation is necessary; there are no external runtime dependencies. Sa
 ## Asset provenance
 
 Sketchman and its original artwork, sounds and branding belong to their respective owners, identified in the APK as Miniclip / BlitPop. The supplied APK is not included. This project does not grant a license to the original assets. The newly written JavaScript/HTML/CSS is provided separately under `LICENSE-CODE.txt`; that license excludes original art, audio, branding and recovered game data.
+
+## Codes and fresh start
+
+The home screen's **Codes** button takes a 4-digit code. **Options → Reset all** erases progress; sound and control settings stay.

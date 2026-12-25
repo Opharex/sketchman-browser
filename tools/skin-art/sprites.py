@@ -1,6 +1,8 @@
 from geo import *
 import geo
 from paint import *
+import math,rig
+TURNING=('frost_runner','obsidian_ember','deep_ocean','sunset_blaze','cosmic_drifter') # heads with a visible pattern
 PAD=0
 def paint_sprite(k,f,n):
     s=Z;b=f['body'];H,W=b.shape;yy,xx=np.mgrid[0:H,0:W].astype(np.float32)+.5;hc=f['hc'];hd=f['hd'];hr=hc[2]
@@ -15,7 +17,9 @@ def paint_sprite(k,f,n):
     # thin weapon parts (bow, string, barrel) stay as clean ink lines
     core=cv2.morphologyEx(b.astype(np.uint8),cv2.MORPH_OPEN,disk(1.25*s));thick=cv2.dilate(core,disk(.8*s)).astype(bool)&b
     bod=thick&(hd>hr-1*s);shr=ow*.42              # inset so limbs stay slim
-    inner=dt(thick)>shr*s;mat=material(k,xx/s+ox-hc[0]/s*0,yy/s+oy,inner|(hd<hr),s)
+    inner=dt(thick)>shr*s;paintable=cv2.dilate(thick.astype(np.uint8),disk(2))>0
+    parts=rig.coords(n,(xx[paintable]/s).astype(np.float32),(yy[paintable]/s).astype(np.float32))
+    mat=body_material(k,parts,paintable,inner|(hd<hr),s)
     dt_out=dt(~thick,1);dthin=dt(~b,1)
     d_o=np.where(inner,0,dt(~inner,1));dd=np.minimum(d_o-ow*s*.0,1e9)
     w_out=ow;rgb=np.zeros((H,W,3),np.float32)+C(gc);sig=dt(~inner,1);sig=np.minimum(sig,np.maximum(0,dthin+w_out*.75*s)*1.)
@@ -34,7 +38,9 @@ def paint_sprite(k,f,n):
     # head on top: glow/rims/outline ring then the face
     ri=hr*(.98 if k=='obsidian_ember' else .83);ro=hr+ (.35 if k=='obsidian_ember' else .55)*s
     rgb,a=over(rgb,a,np.zeros((H,W,3),np.float32)+C(ol),np.clip(.5+(ro-hd)/1.2,0,1))
-    rgb,a=over(rgb,a,headpaint(k,xx,yy,hc,ri),np.clip(.5+(ri-hd)/1.2,0,1))
+    turn=rig.head_angle(f,n) if k in TURNING else 0.;ct,st=math.cos(turn),math.sin(turn)
+    tx=hc[0]+(xx-hc[0])*ct+(yy-hc[1])*st;ty=hc[1]-(xx-hc[0])*st+(yy-hc[1])*ct
+    rgb,a=over(rgb,a,headpaint(k,tx.astype(np.float32),ty.astype(np.float32),hc,ri),np.clip(.5+(ri-hd)/1.2,0,1))
     return finish(f,rgb,a,s)
 def finish(f,rgb,a,s):
     if f['special']:

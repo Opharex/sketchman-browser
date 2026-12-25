@@ -5,7 +5,7 @@ export const ATLAS_SKINS=Object.freeze([
  'shadow','crimson_bolt','frost_runner','toxic_lime','royal_gold','neon_synthwave',
  'obsidian_ember','deep_ocean','jungle_camo','sunset_blaze','cosmic_drifter'
 ]);
-export const ATLAS_VERSION='redrawn-skins-01';
+export const ATLAS_VERSION='bound-skins-02';
 const ROOT='skins/generated/';
 const available=new Set(ATLAS_SKINS);
 let manifestPromise=null,atlasManifest=null;

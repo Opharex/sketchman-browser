@@ -24,7 +24,8 @@ def painted_arm(k,part):
         g=np.exp(-np.clip(d,0,99)/(1.0*s))*.38*(d<3.2*s)
         o['shadow']=zero;o['rim']=(zero[0]+C('#5a5f78'),g);o['outline']=zero;o['fill']=(zero[0]+C('#07070b'),np.clip(.5-(d+.35*s)/1.2,0,1));return o
     ol,ow,rims,gc,gs=STYLE[k];shr=ow*.42;inner=d<-shr*s;sig=d+shr*s
-    mat=material(k,xx/s+20+part*L,yy/s+40,inner,s)
+    ou,ov=rig.CHAINS['armB'][1]                              # same texture space as the drawn gun arm
+    mat=material(k,(xx/s-PX+ou+part*L).astype(np.float32),(yy/s-PY+ov).astype(np.float32),inner,s)
     rgb=zero[0]+C(gc);tot=ow+sum(r[0] for r in rims)
     a=np.exp(-np.clip(sig-ow*s,0,1e9)/(1.25*s))*gs*np.clip((tot+3)*s-sig,0,2*s)/(2*s);t=tot
     for rw,rc in reversed(rims):rgb,a=over(rgb,a,zero[0]+C(rc),soft(sig,t,s));t-=rw
