@@ -1,12 +1,13 @@
 // Game mode cards, built from the same card artwork and layout as Weapon Selection.
-import {GAME_MODES,BOMB_MODE} from './game-modes.js?v=apk-02';
-export const MODE_TITLES=Object.freeze({classic:'mode-art/title-classic.png',[BOMB_MODE]:'mode-art/title-bombs.png'});
+import {GAME_MODES,BOMB_MODE,ERASER_MODE} from './game-modes.js?v=boss-02';
+export const MODE_TITLES=Object.freeze({classic:'mode-art/title-classic.png',[BOMB_MODE]:'mode-art/title-bombs.png',[ERASER_MODE]:'mode-art/title-eraser.png'});
 // PLS_WeaponBase_01 with the baked Fire Rate / Power labels painted out.
 export const MODE_CARD='mode-art/card.png';
 export const MODE_TITLE_PREFIX='MODE_TITLE_';
-const LINES={classic:['The original Sketchman.','Run, jump and blast away!'],[BOMB_MODE]:['Every obstacle is a floating mine.','Survive the chaos!']};
+const LINES={classic:['The original Sketchman.','Run, jump and blast away!'],[BOMB_MODE]:['Every obstacle is a floating mine.','Survive the chaos!'],[ERASER_MODE]:['A giant eraser is after the page.','Leap the gaps, dodge the swipes!']};
 const frame=(prefix,t,ms,count)=>prefix+String(Math.floor(Math.max(0,t)*1000/ms)%count+1).padStart(2,'0');
-function picture(mode,t,at){
+function picture(mode,t,at,eraser){
+ if(mode.id===ERASER_MODE){const hop=(t*.9)%1;eraser?.();at(frame('CHR_Jump_',hop*.84,60,14),-92+70*hop,34-Math.sin(hop*Math.PI)*62,.95);return;}
  if(mode.id===BOMB_MODE){
   // three mines, each bobbing to its own beat
   for(const [i,[dx,dy,s]]of [[-118,22,.85],[8,-4,1.3],[126,30,.75]].entries()){
@@ -18,7 +19,7 @@ function picture(mode,t,at){
  at('SCN_Shadow_01',52,75,.9);at('HAZ_Crate_01',52,36,.85);
  at('SCN_Shadow_01',130,75,.85);at('HAZ_Barrel_01',130,38,.85);
 }
-export function drawModeSelection({index,position=index,save,t,draw,text,number,card,title}){
+export function drawModeSelection({index,position=index,save,t,draw,text,number,card,title,eraser}){
  draw('PLS_YouHave_01',480,45);number(Math.floor(save.coins).toLocaleString(),490,9,134,40,24,'#173f68');
  draw('PLS_DescriptionBase_01',480,614.4);
  for(const [n,mode]of GAME_MODES.entries()){
@@ -26,7 +27,7 @@ export function drawModeSelection({index,position=index,save,t,draw,text,number,
   const scale=Math.max(.5,1-Math.abs(n-position)*.5),x=480+(n-position)*450,y=290;
   const at=(name,dx,dy,s=1,alpha=1)=>draw(name,x+dx*scale,y+dy*scale,s*scale,false,alpha);
   card(x,y,scale);title(mode,x,y-160*scale,scale);
-  picture(mode,t,at);
+  picture(mode,t,at,()=>eraser?.(x,y,scale));
   at('PLS_Coin_01',-175,147);
   number(mode.bossRewardLabel,x-140*scale,y+130*scale,150*scale,35*scale,24*scale,'#fff');
   at('PLS_PlayerSelection_Select_01',120,145);

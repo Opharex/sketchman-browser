@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createBoss,advanceBoss,bossVolley} from '../dist/boss.js';
-import {bossShotPose,bossShotTiming,bossRigMuzzle} from '../dist/boss-shot-animation.js';
-import {poseRig,PRESETS} from '../dist/boss-rig.js';
+import {bossShotTiming} from '../dist/boss-shot-animation.js';
+import {shotgunPose,shotgunMuzzle,figure} from '../dist/boss-figure.js';
 import {World} from '../dist/engine.js';
 import {createSoundPlayer} from '../dist/sound-player.js';
 test('every volley starts the rig at the muzzle with one pump cue before the next volley',()=>{
@@ -10,12 +10,12 @@ test('every volley starts the rig at the muzzle with one pump cue before the nex
   const timing=bossShotTiming(b.interval);
   for(let frame=0;frame<fps*7;frame++)advanceBoss(b,1/fps,280,bullets=>{
    assert.equal(b.shotAge,0);assert.equal(cocks,shots);shots++;
-   assert.deepEqual(bossShotPose(b),PRESETS.ready);const m=bossRigMuzzle(b);
-   for(const bullet of bullets){assert.equal(bullet.x,m.x);assert.equal(bullet.y,m.y);}
+   const m=shotgunMuzzle(b);
+   for(const bullet of bullets){assert.ok(Math.abs(bullet.x-m.x)<1e-9);assert.ok(Math.abs(bullet.y-m.y)<1e-9);}
   },(cue,rate)=>{assert.equal(cue,'bossCock');cocks++;assert.equal(cocks,shots);assert.equal(rate,timing.soundRate);assert.ok(b.shotAge>=timing.pumpAt-1e-8&&b.shotAge<timing.pumpAt+1/60+1e-8);});
   assert.ok(cocks===shots||cocks===shots-1);
-  for(let age=0;age<b.interval;age+=1/120){b.shotAge=age;const p=bossShotPose(b),r=poseRig(p);assert.ok(r.front.error<1e-6);assert.ok(r.rear.error<1e-6);}
-  b.shotAge=b.interval-1/120;assert.deepEqual(bossShotPose(b),PRESETS.ready);
+  for(let age=0;age<b.interval;age+=1/120){b.shotAge=age;const p=shotgunPose(b),hand=figure(b).s.near.end;assert.ok(Math.hypot(hand.x-p.gx,hand.y-p.gy)<4,`${index} ${age}`);}
+  b.shotAge=b.interval-1/120;assert.equal(shotgunPose(b).pump,0);
  }
 });
 test('world delivers shoot/cock cues on simulation events and stops them after death',()=>{

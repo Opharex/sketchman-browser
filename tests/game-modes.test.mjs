@@ -7,13 +7,14 @@ import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,substituteHazard,modeScore
 const patterns=JSON.parse(fs.readFileSync(new URL('../dist/assets/normal-patterns.json',import.meta.url),'utf8')).patterns;
 
 test('Game mode registry is extensible; unknown modes safely fall back to Classic',()=>{
- assert.equal(GAME_MODES.length,2);
+ assert.equal(GAME_MODES.length,3);
  assert.equal(getGameMode('invalid').id,CLASSIC_MODE);
  assert.equal(getGameMode(BOMB_MODE).obstacleReplacement,5);
  assert.deepEqual(getGameMode(BOMB_MODE).previewSprites,['HAZ_AirMine_01']);
  assert.equal(getGameMode(CLASSIC_MODE).obstacleReplacement,null);
  assert.equal(getGameMode(CLASSIC_MODE).bossCoins,22);
  assert.equal(getGameMode(BOMB_MODE).bossCoinTotal,100);
+ assert.equal(getGameMode('the_eraser').eraser,true);
 });
 
 test('Classic hazards keep identical original entities and original RNG consumption',()=>{
@@ -211,7 +212,7 @@ test('Mode carousel draws the weapon-selection card art and keeps swipe and keyb
  assert.match(game,/k==='Enter'.*confirmGameMode/);
  assert.match(game,/modeCarouselSlideSound\(\)/);
  for(const art of ['PLS_WeaponBase_01','PLS_DescriptionBase_01','PLS_YouHave_01','PLS_Coin_01','PLS_PlayerSelection_Select_01','IMM_BackButton_01','HAZ_AirMine_','CHR_RunNGun_'])assert.ok(view.includes(art),art);
- for(const file of ['title-classic.png','title-bombs.png'])assert.ok(fs.existsSync(new URL('../dist/mode-art/'+file,import.meta.url)));
+ for(const file of ['title-classic.png','title-bombs.png','title-eraser.png'])assert.ok(fs.existsSync(new URL('../dist/mode-art/'+file,import.meta.url)));
  assert.equal(getGameMode(CLASSIC_MODE).bossCoins,22);
  assert.equal(getGameMode(BOMB_MODE).bossCoinTotal,100);
 });

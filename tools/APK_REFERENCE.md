@@ -179,3 +179,11 @@ The APK player has 30 health (`the$re.e`; Armor items double or triple it). This
 `TWeaponDispenser.a(x,y,n)` drops coins in a ring of up to six (further rings +4 slots, +180 speed), speed 380-459 thousandths of a px/ms, slowing by .02 per update (`all.a`). Knife 2, flying jet 3, hovering jet 4, doubled with Blood; obstacles drop none (the port keeps its three). Bosses drop 22 (44 with Blood) in Classic; Oops All Bombs drops 22 coins worth exactly 100.
 
 `IMM_GameOver_01` and `MSN_MissionsDisplay_01` are the source Game Over and Missions cards.
+
+## Boss variants and The Eraser (original additions, not from the APK)
+
+The recovered shotgun fight is unchanged. `boss.js` adds SMG and boomerang fights with the same
+health and coin drops; the weapon is random (never twice running) on its own random stream.
+`boss-figure.js` draws the boss from `dist/boss/<skin>.webp`, painted by `tools/skin-art/boss_parts.py`,
+which also paints `dist/boomerang/item-<skin>.webp`. `eraser-course.js` simulates the mode's gaps and swipes.
+Test link: `?bossTest=1&bossKind=smg|boomerang|shotgun&bossSkin=<id>`.

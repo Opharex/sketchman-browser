@@ -1,10 +1,11 @@
 import {gameOverScreen,missionRecap} from './game-over.js?v=sketch-02';
 import {pauseScreen,scoresScreen,missionsScreen,controlsPage,codesPage} from './menu-pages.js?v=sketch-02';
-import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=apk-02';
+import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=boss-02';
 import {drawFrostParticles} from './frost-particles.js?v=frost-inked-02';
 import {EmberTrail,drawEmberPreview} from './ember-trail.js?v=obsidian-ember-inked-02';
-import {createBossRig} from './boss-rig.js?v=apk-01';
-import {bossShotPose,bossRigPlacement,bossRigMuzzle,BOSS_SHOT_SOUND,BOSS_COCK_SOUND,bossShotTiming} from './boss-shot-animation.js?v=apk-01';
+import {BOSS_SHOT_SOUND,BOSS_COCK_SOUND} from './boss-shot-animation.js?v=boss-02';
+import {ensureBossArt,bossArtReady,drawBoss,drawBossDeath,drawBossBoomerang} from './boss-figure.js?v=boss-02';
+import {ensureEraserArt,withoutRubbed,drawRubbed,drawRubbingEraser,drawSwipe,drawEraserCard} from './eraser-art.js?v=boss-02';
 import {UI_IMAGE_URLS} from './ui-assets.js?v=boomerang-02';
 import {preloadUiImages} from './ui-preload.js';
 import {createNotebookIntro,loadIntroArt,INTRO_SOUNDS} from './notebook-intro.js?v=notebook-01';
@@ -15,12 +16,12 @@ import {setMenuFont,menuLettering} from './menu-lettering.js?v=preloaded-menus';
 import {CarouselMotion} from './carousel-motion.js';
 import {SELECTION_ORDER,drawPlayerSelection} from './player-select.js?v=apk-04';
 import {renderMobileShop} from './mobile-shop.js?v=boomerang-02';
-import {createBoss,bossTarget,enemyBulletRotation,healthBar} from './boss.js?v=apk-01';
+import {createBoss,BOSS_KINDS,enemyBulletRotation,healthBar} from './boss.js?v=boss-02';
 import {effectSound,EFFECT_TEXTURES} from './destruction.js';
 import {drawParticle} from './particle-renderer.js';
 import {frameOf,frameName,playerFrame,framePlacement,enemyFrame} from './animation.js?v=boomerang-02';
 import {BOOMERANG,showcase} from './boomerang-flight.js';
-import {ensureBoomerangArt,boomerangReady,drawThrower,drawTucked,drawFlight,worldFlightPath} from './boomerang-art.js?v=boomerang-02';
+import {ensureBoomerangArt,boomerangReady,drawThrower,drawTucked,drawFlight,worldFlightPath} from './boomerang-art.js?v=boss-02';
 import {sceneryTile} from './normal-run.js';
 import {optionsScreen,resetScreen,aboutScreen} from './options-screen.js?v=sketch-02';
 import {skinsScreen as skinsPage} from './skins-screen.js?v=sketch-02';
@@ -28,17 +29,23 @@ import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=bound-skins
 import {MENU_PORTRAIT_FRAME,choosePortrait,preloadMenuPortraits} from './menu-portraits.js?v=bound-skins-02';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,releaseInactiveAtlases,getAtlasFrame,validateSkinMetadata} from './skin-atlas.js?v=bound-skins-02';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=apk-04';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=boss-02';
 import {COIN_BOOST_DURATION} from './coin-system.js';
-import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=apk-02';
-import {missionDisplayRows,scoreboardForMode} from './progress-ui.js';
+import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=boss-02';
+import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=boss-02';
 import {runPowerupBadges,runPowerupStockLabel} from './run-powerup-hud.js';
 const $=s=>document.querySelector(s), canvas=$('#game'),ctx=canvas.getContext('2d'),ui=$('#ui');
 // Draw at twice the 960x640 layout on sharp screens; all game code keeps layout units.
 const RENDER_SCALE=Math.max(screen.width,screen.height)*(window.devicePixelRatio||1)>1200?2:1;
 if(RENDER_SCALE!==1){canvas.width=960*RENDER_SCALE;canvas.height=640*RENDER_SCALE;ctx.scale(RENDER_SCALE,RENDER_SCALE);}
 const BOSS_TEST=new URLSearchParams(location.search).get('bossTest')==='1';
-let bossRig=null;
+// Each boss arrives in a random skin: never yours, never the last one's.
+let bossSkin=null,nextBossSkin=null;
+function chooseBossSkin(){
+ const wanted=new URLSearchParams(location.search).get('bossSkin'),pool=SKINS.map(s=>s.id).filter(id=>id!==selectedSkin&&id!==bossSkin);
+ nextBossSkin=BOSS_TEST&&SKINS.some(s=>s.id===wanted)?wanted:pool[Math.floor(Math.random()*pool.length)];
+ return ensureBossArt(nextBossSkin,[bossSkin]).catch(e=>console.error('Boss art unavailable:',e));
+}
 const SKIN_KEY='sketchman-browser-skin-v1';
 let selectedSkin=DEFAULT_SKIN;
 try{const storedSkin=localStorage.getItem(SKIN_KEY);selectedSkin=getSkin(storedSkin).id;
@@ -131,7 +138,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'INKED IN!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'RUBBED OUT!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -285,7 +292,7 @@ function renderMenu(){
 }
 function prepareMenus(){
  getMainMenuPaint();versionSplashImage=menuLettering(VERSION_SPLASH);
- for(const label of ['CLASSIC','OOPS ALL BOMBS','Choose a Mode','Select Mode','More Settings','Controls','About','Codes','Reset all','Export save','Import save','Back','Reset','Resume','Restart','Menu','Weapons','Missions','Retry','Share score','Jump','Fire','Pause','Choose a key to change it','Press a key','Skins','Original Sketchman','Shadow',...SKINS.map(s=>s.name)])menuLettering(label);
+ for(const label of ['CLASSIC','OOPS ALL BOMBS','THE ERASER','Choose a Mode','Select Mode','More Settings','Controls','About','Codes','Reset all','Export save','Import save','Back','Reset','Resume','Restart','Menu','Weapons','Missions','Retry','Share score','Jump','Fire','Pause','Choose a key to change it','Press a key','Skins','Original Sketchman','Shadow',...SKINS.map(s=>s.name)])menuLettering(label);
  for(const code of [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>'Key'+c).concat([...'0123456789'].flatMap(c=>['Digit'+c,'Numpad'+c]),['Space','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Backspace',...Object.values(save.settings.controls)]))menuLettering(keyLabel(code));
  // These source layers are now retired; the renderer only keeps finished artwork.
  for(const name of ['IMM_MainMenu_01','IMM_Options_01','IMM_Options_MusicON_01','IMM_Options_SoundON_01']){const source=assets[name];source.width=source.height=0;delete assets[name];}
@@ -357,13 +364,13 @@ function prepareCoinArtwork(){
  paint.fillStyle='#fff2a0';paint.fillText('x2',w*.51,h*.78);
  assets.PWR_CoinBoost_01=canvas;sprites.PWR_CoinBoost_01=sprites.PWR_Invincible_01;
 }
-function renderBoss(w){const b=w.boss||w.bossDeath;if(!b)return;const dying=!!w.bossDeath&&!w.boss,alpha=dying?Math.min(1,(.7-b.deathTime)*4):1;
- drawFrame('ENM_Jeep_01',b.x,b.y,1,false,alpha);
- if(!dying&&bossRig){
-  const pose=bossShotPose(b),place=bossRigPlacement(b);ctx.save();ctx.translate(place.x,place.y);bossRig.draw(ctx,pose);ctx.restore();
-  if(b.shotAge<Math.min(.055,bossShotTiming(b.interval).scale*.08)){const muzzle=bossRigMuzzle(b,pose);ctx.save();ctx.translate(muzzle.x,muzzle.y);ctx.rotate(pose.angle+pose.lean);ctx.fillStyle='#fff4bb';ctx.strokeStyle='#b93a20';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-2,-2);ctx.lineTo(-14,-9);ctx.lineTo(-11,-2);ctx.lineTo(-23,0);ctx.lineTo(-11,3);ctx.lineTo(-15,10);ctx.lineTo(-2,3);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
- }else drawFrame(frameName(dying?'ENM_EnemyBOSS_Death_':'ENM_EnemyBOSS_Idle_',frameOf(dying?'bossDeath':'bossIdle',dying?b.deathTime:b.t)),b.x-100,b.y-100,1,false,alpha);
- for(const dx of [-85,110])drawFrame('ENM_JeepWheel_01',b.x+dx,b.y+48,1,false,alpha,b.t*2*1000*Math.PI/180);
+function renderBoss(w){
+ const b=w.boss||w.bossDeath;if(!b)return;const dying=!w.boss,sprite=(name,x,y,rotation=0)=>drawFrame(name,x,y,1,false,1,rotation);
+ if(!bossArtReady(bossSkin)){ // the original gunner, should his new art be missing
+  const alpha=dying?Math.max(0,Math.min(1,(.7-b.deathTime)*4)):1;if(alpha<=0)return;drawFrame('ENM_Jeep_01',b.x,b.y,1,false,alpha);
+  drawFrame(frameName(dying?'ENM_EnemyBOSS_Death_':'ENM_EnemyBOSS_Idle_',frameOf(dying?'bossDeath':'bossIdle',dying?b.deathTime:b.t)),b.x-100,b.y-100,1,false,alpha);
+  for(const dx of [-85,110])drawFrame('ENM_JeepWheel_01',b.x+dx,b.y+48,1,false,alpha,b.t*2*1000*Math.PI/180);
+ }else if(dying)drawBossDeath(ctx,b,bossSkin,sprite,FLOOR);else drawBoss(ctx,b,bossSkin,sprite);
  if(!dying&&b.healthShown)drawHealthBar(b.x-90,b.y-200,Math.max(0,b.hp/b.maxHp));
 }
 function renderWorld(){
@@ -371,10 +378,12 @@ function renderWorld(){
  if(assets.gamePaper)ctx.drawImage(assets.gamePaper,0,0,960,640,0,0,960,640);else paper();
  // Exact original scenery sequence, parallax, cropped tile offsets, and rear/front ground layers.
  const start=Math.floor((w.backgroundScroll-768)/1024),end=Math.ceil((w.backgroundScroll+1220)/1024);
- for(let i=start;i<=end;i++){if(i<0)continue;drawFrame(sceneryTile(i),i*1024-w.backgroundScroll+256,218,2);}
- let off=w.scroll%1024;for(let x=-off;x<960;x+=1024)original('SCN_Floor_01',x,400,1024,64);
+ withoutRubbed(ctx,w,()=>{for(let i=start;i<=end;i++){if(i<0)continue;drawFrame(sceneryTile(i),i*1024-w.backgroundScroll+256,218,2);}},{ground:false});
+ const floorBack=()=>{for(let x=-(w.scroll%1024);x<960;x+=1024)original('SCN_Floor_01',x,400,1024,64);},floorFront=()=>{for(let x=-(w.foregroundScroll%1024);x<960;x+=1024)original('SCN_FrontFloor_01',x,482,1024,55);};
+ withoutRubbed(ctx,w,floorBack);drawRubbed(ctx,w,()=>{floorBack();floorFront();});
  ctx.save();if(save.settings.shake&&w.shake>0)ctx.translate(Math.sin(anim*71)*w.shake,Math.cos(anim*91)*w.shake*.4);
  if(w.boss?.phase==='pass')renderBoss(w);
+ drawSwipe(ctx,w,{under:true});
  // Draw all shadows first; animation trim never moves their world anchors.
  for(const e of w.entities){if(e.x>1160||e.type==='coin'||e.type==='health'||e.type==='shield')continue;const nearFloor=e.y-e.h/2>350;if(nearFloor)img('SCN_Shadow_01',e.x-45,473,90,14,.22);}
  // Keep the death frames visible at the original player anchor. The prior
@@ -383,7 +392,7 @@ function renderWorld(){
  // World-space trail is drawn before actors and obstacles, so lingering
  // flames cannot cover enemy tells or obstruct gameplay visibility.
  if(selectedSkin==='obsidian_ember')emberTrail.draw(ctx,w);
- const shadowScale=Math.max(.3,1-(FLOOR-w.y)/400);img('SCN_Shadow_01',actorX-50*shadowScale,476,100*shadowScale,14,.32);
+ const shadowScale=Math.max(.3,1-(FLOOR-w.y)/400);if(!w.course?.over(PLAYER_X))img('SCN_Shadow_01',actorX-50*shadowScale,476,100*shadowScale,14,.32);
  for(const e of w.entities){if(e.x>1200)continue;const cy=e.y-e.h/2;
   if(e.type==='coin'){const prefix=e.id===1?'COIN_green_':e.id===2?'COIN_red_':'CON_Coin_';drawFrame(frameName(prefix,frameOf('coin',e.age)),e.x,cy,1);}
   else if(e.type==='health'||e.type==='shield'||e.type==='coinBoost')drawFrame(e.type==='health'?'PWR_Health_01':e.type==='shield'?'PWR_Invincible_01':'PWR_CoinBoost_01',e.x,cy+(e.sourcePowerup?0:Math.sin(e.age*4)*3),e.sourcePowerup?1:.55);
@@ -403,21 +412,23 @@ function renderWorld(){
  if((w.boss||w.bossDeath)?.phase!=='pass')renderBoss(w);
  for(const b of w.bullets){const angle=Math.atan2(b.vy,b.vx);
   if(b.kind==='arrow'||b.kind==='shard')drawFrame(b.kind==='shard'?'BUL_SantaBullet_01':'BUL_GrenadeArrow_01',b.x,b.y,1,false,1,angle);
-  else if(b.kind==='boomerang'){if(b.phase==='fly')drawFlight(ctx,b,{path:b.loose?null:worldFlightPath(b,w.handAt(BOOMERANG.grab),FLOOR),floor:FLOOR});}
+  else if(b.kind==='boomerang'){if(b.phase==='fly')drawFlight(ctx,selectedSkin,b,{path:b.loose?null:worldFlightPath(b,w.handAt(BOOMERANG.grab),FLOOR),floor:FLOOR});}
   else if(b.kind==='shock'){const alpha=b.age<.15?.78:Math.max(0,.78-(b.age-.15)*3.5);drawFrame(frameName('PROP_Shield_',1+Math.floor(b.age/.064)%3),b.x,b.y,1+b.age*6,false,alpha,angle);}
   else if(b.kind==='beam')drawFrame('PROP_RedBeam_01',b.x,b.y,b.side?.25:.5,false,b.side?.6:1,angle);
   // The two outer clone hitboxes are invisible in the APK.
   else if(b.kind==='clone'){if(!b.side)drawFrame(b.y<w.y-70?frameName('CHR_Roll_',frameOf('roll',w.t%.245)):frameName('CHR_Run_',frameOf('run',w.t)),b.x,b.y,1,false,.6);}
   else drawFrame('BUL_SantaBullet_01',b.x,b.y,b.kind==='homing'?1.4:1,false,1,angle);
  }
- for(const b of w.enemyBullets)drawFrame(b.sprite||'BUL_HeliBullet_01',b.x,b.y,1,false,1,enemyBulletRotation(b));
- const n=playerFrame(w),blink=!w.dead&&w.invincible>0&&w.invincible<1.5&&Math.floor(w.t*10)%2;
+ for(const b of w.enemyBullets)if(b.kind==='boomerang'){if(bossArtReady(bossSkin))drawBossBoomerang(ctx,b,bossSkin,FLOOR);else drawFrame('HAZ_Saw_01',b.x,b.y,.6,false,1,b.age*20);}else drawFrame(b.sprite||'BUL_HeliBullet_01',b.x,b.y,1,false,1,enemyBulletRotation(b));
+ const falling=w.course&&w.y>FLOOR+4;if(falling){ctx.save();ctx.beginPath();ctx.rect(0,-20,960,548);ctx.clip();}
+ const n=w.dead&&falling?'CHR_Death_05':playerFrame(w),blink=!w.dead&&w.invincible>0&&w.invincible<1.5&&Math.floor(w.t*10)%2;
  const frostX=n==='CHR_DeadFloor_01'?actorX+20:actorX,frostY=n==='CHR_DeadFloor_01'?FLOOR-22:actorY;
  if(!blink&&selectedSkin==='frost_runner')drawFrostParticles(ctx,frostX,frostY,w.t,1,'back');
  if(!blink){if(n==='CHR_DeadFloor_01')drawFrame(cosmeticFrame(n,selectedSkin),actorX+20,FLOOR-22,1);else if(!drawBoomerangPlayer(w,n,actorX,actorY))drawFrame(cosmeticFrame(n,selectedSkin),actorX,actorY,1);}
  // Frost snow and glints share the player anchor, only while the Frost Runner
  // sprite is visible (including death states).
  if(!blink&&selectedSkin==='frost_runner')drawFrostParticles(ctx,frostX,frostY,w.t,1,'front');
+ if(falling)ctx.restore();
  if(w.invincible>1.5)drawFrame(frameName('PROP_Shield_',frameOf('shield',w.t)),actorX+30,actorY-4,w.gliding?.8:1,false,.85);
  if(w.weapon.id!==BOOMERANG.id&&w.poseTimer>0&&w.cooldown>w.weapon.rate-.13){const mx=PLAYER_X+[35,35,35,40,20,35,40,35,35,35][w.weapon.id],my=w.y-64+[-29,-10,-15,-30,-34,-29,-30,-10,-10,-10][w.weapon.id];
   if(assets.ParExpStar_01){ctx.save();ctx.translate(mx+10,my);ctx.rotate(w.t*17);ctx.drawImage(assets.ParExpStar_01,-15,-15,30,30);ctx.restore();}
@@ -426,7 +437,7 @@ function renderWorld(){
  for(const p of w.particles)drawParticle(ctx,p,assets);
  ctx.restore();
  // Foreground ink is in front of feet, matching the APK's layer order.
- off=w.foregroundScroll%1024;for(let x=-off;x<960;x+=1024)original('SCN_FrontFloor_01',x,482,1024,55);
+ withoutRubbed(ctx,w,floorFront);drawRubbingEraser(ctx,w);drawSwipe(ctx,w,{under:false});
  if(w.flash>0){ctx.fillStyle=`rgba(187,46,35,${w.flash*1.4})`;ctx.fillRect(0,0,960,640);}
  coinNumber(fmt(w.coins),100,52,88,34,25,'#fff');
  if(w.coinBoostTimer>0){const multiplier=w.effects.doubleCoins?4:2;ctx.save();ctx.fillStyle='#fff5d8e8';ctx.strokeStyle='#3c6d4b';ctx.lineWidth=2;ctx.fillRect(205,36,170,37);ctx.strokeRect(205,36,170,37);text('COINS x'+multiplier+'  '+Math.ceil(w.coinBoostTimer)+'s',215,61,18,'#266341');ctx.restore();}
@@ -460,7 +471,7 @@ function updateModeCarousel(){
 }
 function renderModeSelection(){
  paper();notebook();
- drawModeSelection({index:modeCarousel.index,position:modeCarousel.motion.position,save,t:anim,draw:drawFrame,text,number:coinNumber,
+ drawModeSelection({eraser:(x,y,scale)=>drawEraserCard(ctx,x,y,scale,anim),index:modeCarousel.index,position:modeCarousel.motion.position,save,t:anim,draw:drawFrame,text,number:coinNumber,
   card:(x,y,scale)=>{const im=assets[MODE_TITLE_PREFIX+'card'];if(im)ctx.drawImage(im,x-im.width*scale/2,y-im.height*scale/2,im.width*scale,im.height*scale);},
   title:(mode,x,y,scale)=>{const im=assets[MODE_TITLE_PREFIX+mode.id];if(!im)return;const k=Math.min(1.12,240/im.width)*scale;ctx.drawImage(im,x-im.width*k/2,y-im.height*k/2,im.width*k,im.height*k);}});
 }
@@ -482,6 +493,7 @@ function confirmGameMode(){
  playSelect();
 }
 function gameModesScreen(){
+ ensureEraserArt().catch(e=>console.error(e));
  state='game-modes';resetInput();ui.innerHTML='';
  const m=modeCarousel;
  const selected=GAME_MODES.findIndex(mode=>mode.id===activeGameMode);
@@ -634,14 +646,14 @@ function loadBoomerangArt(){soundPlayer.preload(BOOMERANG_SOUNDS);return ensureB
 function drawThrowerCard(x,y,scale,t){
  if(!boomerangReady(selectedSkin))return false;
  const demo=showcase(t);drawThrower(ctx,selectedSkin,x,y,{...demo,scale,holding:demo.state!=='out'});
- if(demo.flight){const f=demo.flight,hx=x+BOOMERANG.release[0]*scale,hy=y+(BOOMERANG.release[1]-6)*scale;drawFlight(ctx,{x:hx+f.x*scale,y:hy+f.y*scale,age:f.age,back:f.back},{size:44*scale});}
+ if(demo.flight){const f=demo.flight,hx=x+BOOMERANG.release[0]*scale,hy=y+(BOOMERANG.release[1]-6)*scale;drawFlight(ctx,selectedSkin,{x:hx+f.x*scale,y:hy+f.y*scale,age:f.age,back:f.back},{size:44*scale});}
  return true;
 }
 // Returns false when the ordinary sprite should be drawn instead.
 function drawBoomerangPlayer(w,frame,x,y){
  if(w.weapon.id!==BOOMERANG.id||w.dead||!boomerangReady(selectedSkin))return false;
  const b=w.boomerang(),holding=w.throwState!=='out';
- if(!w.grounded&&!(w.poseTimer>0)){if(holding)drawTucked(ctx,frame,x,y,w.actionTime);return false;}
+ if(!w.grounded&&!(w.poseTimer>0)){if(holding)drawTucked(ctx,selectedSkin,frame,x,y,w.actionTime);return false;}
  const aim=b?Math.atan2(b.y-(y-28),Math.max(8,b.x-(x+10)))*180/Math.PI:null;
  drawThrower(ctx,selectedSkin,x,y,{state:w.throwState,t:w.throwTime,left:b?BOOMERANG.out+BOOMERANG.back-b.age:9,run:w.t,aim,fresh:w.caught,from:w.throwFrom,air:!w.grounded,holding});return true;
 }
@@ -698,12 +710,18 @@ function missionEligible(m,type,sub){if(m.event!==type)return false;const t=m.te
  if(type==='FireWeapon'){const names={pistol:0,shotgun:1,smg:2,rpg:3,'explosive arrows':4};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='DestroyedStaticHazard'||type==='SmashIntoStaticHazard'||type==='NearMissStaticHazard'){const names={crate:0,barrel:1,'spike board':2,'land mine':3,saw:4,'air mine':5,'junk pile':6,'death ray':7};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='KilledMovingEnemy'){if(t.includes('jet')&&sub!==1)return false;if((t.includes('sword')||t.includes('knife'))&&sub!==0)return false;}return true;}
-function event(type,amount=1,sub=0){if(type==='bossShoot')sfx('shoot',1);if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(['shoot','jump','coin','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive','boomerangHit','boomerangCatch'].includes(type))sfx(type,sub);if(type==='boomerangSpin'&&save.settings.sound)soundPlayer.play(BOOMERANG_SPIN_SOUND,save.settings.volume*(.5-.3*sub),{rate:1.12-.22*sub});if(type==='bossStart'){setMusic('M_0003_Boss.wav');toast('BOSS INCOMING!');}if(type==='bossEnd'){setMusic('M_0002_InGame.wav');toast(world?.mode.id===BOMB_MODE?`CHALLENGE CLEARED! Grab ${fmt(sub)} coins!`:'Boss defeated! Grab the coins!');}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
+function event(type,amount=1,sub=0){if(type==='bossShoot')sfx('shoot',[1,2,10][sub]??1);if(type==='bossCatch'){if(world?.boss)sfx('boomerangCatch');}if(ERASER_SOUNDS[type])eraserSound(type);if(type==='eraserWarn')eraserTip(world.course.swipe.lane);if(type==='eraserRub')eraserTip('gap');if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(['shoot','jump','coin','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive','boomerangHit','boomerangCatch'].includes(type))sfx(type,sub);if(type==='boomerangSpin'&&save.settings.sound)soundPlayer.play(BOOMERANG_SPIN_SOUND,save.settings.volume*(.5-.3*sub),{rate:1.12-.22*sub});if(type==='bossStart'){if(bossArtReady(nextBossSkin))bossSkin=nextBossSkin;else if(!bossArtReady(bossSkin))bossSkin=nextBossSkin;soundPlayer.preload(BOOMERANG_SOUNDS);setMusic('M_0003_Boss.wav');toast('BOSS INCOMING!');}if(type==='bossEnd'){setTimeout(chooseBossSkin,2500);setMusic('M_0002_InGame.wav');toast(world?.mode.id===BOMB_MODE?`CHALLENGE CLEARED! Grab ${fmt(sub)} coins!`:'Boss defeated! Grab the coins!');}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
  if(BOSS_TEST||!missions.length||!world)return;if(['GotCoin','GotHP','Ran1Meter','Glide1Meter','BossKill','FireWeapon','KilledMovingEnemy','DestroyedStaticHazard','PlayGame'].includes(type))save.totals[type]=(save.totals[type]||0)+amount;
  for(const m of activeMissions()){if(save.completed.includes(m.id)||pendingMission.includes(m.id)||!missionEligible(m,type,sub))continue;const key=String(m.id);let inc=amount;if(type==='Died')inc=m.target;save.missionProgress[key]=(save.missionProgress[key]||0)+inc;if(save.missionProgress[key]>=m.target){pendingMission.push(m.id);save.completed.push(m.id);sfx('complete');toast(`Mission complete!\n${m.text}\nClaim +${fmt(m.reward)} coins in Missions`);persist();}}
 }
+const ERASER_SOUNDS={eraserRub:['S_0066_EraserRub.wav',.42],eraserSwipe:['S_0067_EraserSwipe.wav',.75],eraserWarn:['S_0068_EraserWarn.wav',.7],pit:['S_0069_PitBounce.wav',.7]};
+const ERASER_SOUND_URLS=Object.values(ERASER_SOUNDS).map(([f])=>'assets/Sounds/Sfx/'+f);
+function eraserSound(type){if(save.settings.sound){const [f,v]=ERASER_SOUNDS[type];soundPlayer.play('assets/Sounds/Sfx/'+f,save.settings.volume*v,{rate:.95+Math.random()*.1});}}
+// Each trick is explained the first time it appears, then never again this visit.
+const eraserTips={gap:'Jump the gaps!',low:'Low swipe: JUMP!',high:'High swipe: stay DOWN!'};
+function eraserTip(kind){const tip=eraserTips[kind];if(tip){delete eraserTips[kind];toast(tip);}}
 function advanceMissions(){for(let i=0;i<3;i++){while(save.missionClaimed?.includes(save.missionIndex[i])&&save.missionIndex[i]<(i+1)*40)save.missionIndex[i]++;if(save.missionIndex[i]>=(i+1)*40)save.missionIndex[i]=-1;}}
-function startBossTest(){resetInput();tutorial=false;pendingMission=[];activeRunPowerups=[];world=new World({weapon:save.selected,onEvent:event,patterns:normalData.patterns});world.boss=createBoss();Object.assign(world.boss,{x:720,y:412,phase:'fight',vulnerable:true,shoot:.5});state='playing';ended=false;attachHud();muteForPause=false;setMusic('M_0003_Boss.wav');tipTime=0;toast('Boss rig test — jump to hit the driver.');}
+function startBossTest(){resetInput();tutorial=false;pendingMission=[];activeRunPowerups=[];world=new World({weapon:save.selected,onEvent:event,patterns:normalData.patterns});const kind=new URLSearchParams(location.search).get('bossKind');world.boss=createBoss(0,BOSS_KINDS.includes(kind)?kind:world.nextBossKind());chooseBossSkin().then(()=>{bossSkin=nextBossSkin;});soundPlayer.preload(BOOMERANG_SOUNDS);Object.assign(world.boss,{x:720,y:412,phase:'fight',vulnerable:true,shoot:.5});state='playing';ended=false;attachHud();muteForPause=false;setMusic('M_0003_Boss.wav');tipTime=0;toast('Boss test: jump to hit him.');}
 function startRun(isTutorial=false){
  if(BOSS_TEST&&!isTutorial)return startBossTest();
  resetInput();tutorial=isTutorial;pendingMission=[];advanceMissions();
@@ -727,6 +745,7 @@ function startRun(isTutorial=false){
  world=new World({weapon:save.selected,onEvent:event,effects,patterns:normalData.patterns,
   tutorial:isTutorial,mode:isTutorial?CLASSIC_MODE:activeGameMode});
  emberTrail.reset(world);state='playing';ended=false;
+ if(!isTutorial){chooseBossSkin();if(world.course){ensureEraserArt().catch(e=>console.error(e));soundPlayer.preload(ERASER_SOUND_URLS);}}
  if(!isTutorial){save.runs++;world.event('PlayGame');}
  persist();attachHud();muteForPause=false;setMusic('M_0002_InGame.wav');tipTime=0;
 }
@@ -907,9 +926,9 @@ async function boot(){try{fullscreenCheckDuringLoading();const menuPortraitsRead
  await Promise.all(Array.from({length:2},async()=>{while(queue.length){const sheet=queue.shift();await new Promise((resolve,reject)=>{
   const im=new Image();im.onload=()=>{try{for(const n of sheet.names){const v=sprites[n].v,c=document.createElement('canvas');c.width=v[7];c.height=v[8];const context=c.getContext('2d');if(!context)throw new Error('Graphics memory unavailable');context.drawImage(im,v[1],v[2],v[7],v[8],0,0,v[7],v[8]);assets[n]=c;}loaded++;atlasProgress=loaded/sheets.size*100;progress();resolve();}catch(error){reject(error);}finally{im.onload=null;im.onerror=null;im.removeAttribute('src');}};
   im.onerror=()=>reject(new Error('Missing atlas: '+sheet.atlas));im.src=`assets/Graphics/${sheet.atlas}/${sheet.atlas}_${sheet.index+1}.png`;
- });}}));bossRig=createBossRig(assets.ENM_EnemyBOSS_Idle_01,{trimmed:true});prepareCoinArtwork();
+ });}}));prepareCoinArtwork();
  await Promise.all([...new Set([...EFFECT_TEXTURES,'ParExpStar_01','ParCoin01','gamePaper'])].map(n=>new Promise(resolve=>{const im=new Image();im.onload=()=>{assets[n]=im;resolve();};im.onerror=resolve;im.src=n==='gamePaper'?'assets/Graphics/LOC_Locations/SCN_Background.jpg':`assets/Graphics/Particles/${n}.png`;})));// Every UI image (including hover textures and HUD icons) is decoded before handoff.
- await Promise.all(Object.entries({...MODE_TITLES,card:MODE_CARD}).map(([id,url])=>new Promise(resolve=>{const im=new Image();im.onload=()=>{assets[MODE_TITLE_PREFIX+id]=im;resolve();};im.onerror=resolve;im.src=url+'?v=boomerang-02';})));
+ await Promise.all(Object.entries({...MODE_TITLES,card:MODE_CARD}).map(([id,url])=>new Promise(resolve=>{const im=new Image();im.onload=()=>{assets[MODE_TITLE_PREFIX+id]=im;resolve();};im.onerror=resolve;im.src=url+'?v=boss-02';})));
  uiImages=await uiReady;await bossAudioReady;await skinThumbsReady;menuPortraitImages=await menuPortraitsReady;
  if(isAtlasSkin(selectedSkin))try{await ensureSkinAtlas(selectedSkin);validateSkinMetadata(sprites);}catch(error){console.error('Saved skin atlas unavailable:',error);selectedSkin=DEFAULT_SKIN;}
 

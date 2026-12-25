@@ -74,7 +74,8 @@ def faces(n):
 SOURCE={'B':('PLS_GrenadeTitle_01',(1261,89)),'O':('PLS_GrenadeTitle_01',(1409,97)),'E':('PLS_GrenadeTitle_01',(1046,105)),
  'R':('PLS_GrenadeTitle_01',(244,98)),'A':('PLS_GrenadeTitle_01',(737,105)),'N':('PLS_GrenadeTitle_01',(561,98)),
  'G':('PLS_GrenadeTitle_01',(74,98)),'M':('PLS_SemiAutoTitle_01',(433,115)),'S':('PLS_SemiAutoTitle_01',(83,102)),'I':('PLS_SemiAutoTitle_01',(630,104)),
- 'P':('PLS_PistolTitle_01',(97,110)),'L':('PLS_PistolTitle_01',(1235,117)),'C':('PLS_CloneTitle_01',(890,71))}
+ 'P':('PLS_PistolTitle_01',(97,110)),'L':('PLS_PistolTitle_01',(1235,117)),'C':('PLS_CloneTitle_01',(890,71)),
+ 'H':('PLS_ShotgunTitle_01',(322,98)),'T':('PLS_ShotgunTitle_01',(809,105))}
 def glyph(ch):
     n,(x,y)=SOURCE[ch];lab,st=faces(n)
     i=min((i for i in range(1,len(st)) if st[i,4]>2000),key=lambda i:abs(st[i,0]-x)+abs(st[i,1]-y))
@@ -141,7 +142,7 @@ def icon():
     return tile.resize((128,126),Image.LANCZOS)
 if __name__=='__main__':
     os.makedirs(D+'mode-art',exist_ok=True)
-    title('CLASSIC').save(D+'mode-art/title-classic.png');title('OOPS ALL BOMBS').save(D+'mode-art/title-bombs.png')
+    title('CLASSIC').save(D+'mode-art/title-classic.png');title('OOPS ALL BOMBS').save(D+'mode-art/title-bombs.png');title('THE ERASER').save(D+'mode-art/title-eraser.png')
     item_sheet();t=title();ic=icon();print(t.size)
     G=D+'assets/Graphics/BMR_Boomerang/';os.makedirs(G,exist_ok=True)
     A=Image.new('RGBA',(256,192));A.paste(t,(0,0));A.paste(ic,(0,56));A.save(G+'BMR_Boomerang_1.png')

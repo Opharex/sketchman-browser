@@ -2,6 +2,7 @@
 // entities only, never the original pattern director, random stream or events.
 export const CLASSIC_MODE='classic';
 export const BOMB_MODE='oops_all_bombs';
+export const ERASER_MODE='the_eraser';
 export const GAME_MODES=Object.freeze([
  Object.freeze({
   id:CLASSIC_MODE,name:'CLASSIC',
@@ -20,6 +21,16 @@ export const GAME_MODES=Object.freeze([
   bossCoins:22,
   bossCoinTotal:100, // The dropped coins are worth exactly this much.
   bossRewardLabel:'100 per boss'
+ }),
+ Object.freeze({
+  id:ERASER_MODE,name:'THE ERASER',
+  description:'A giant eraser is rubbing out the page. Leap the gaps, dodge the swipes!',
+  previewSprites:Object.freeze(['CHR_Jump_05']),
+  obstacleReplacement:null,
+  eraser:true, // Adds the gaps and swipes of eraser-course.js between patterns.
+  bossCoins:22,
+  bossCoinTotal:null,
+  bossRewardLabel:'22 coins per boss'
  })
 ]);
 const modeIndex=new Map(GAME_MODES.map(mode=>[mode.id,mode]));
