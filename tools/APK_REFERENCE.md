@@ -166,4 +166,12 @@ From `com.blitpop.dragon.the` (stats, firing) and `dragon.That` (projectiles). N
 Damage power-ups multiply bullet, arrow, beam and clone damage, not rockets, shockwaves or shards.
 Not reproduced: the Super beam, shockwave muzzle and shadow trail particle emitters. Homing picks the first on-screen target rather than following the source's object-pool order.
 
-The Boomerang (weapon ID 10) is not in the APK. It is an original addition: 20,000 coins, 200 damage per pass, one in the air at a time, about 0.8 s per throw. Its rules live in `dist/boomerang-flight.js`.
+The Boomerang (weapon ID 10) is not in the APK. It is an original addition: 20,000 coins, 100 damage per pass, one in the air at a time, about 0.8 s per throw. Its rules live in `dist/boomerang-flight.js`.
+
+## Damage, coin drops and Game Over
+
+The APK player has 30 health (`the$re.e`; Armor items double or triple it). This port shows 100, so incoming damage is scaled by 100/30. Obstacles (`through.u`): crate 10, barrel 20, junk 25, all others lethal. Knife enemy 20, jetpack enemy contact 25, every enemy or boss bullet 5 (`What.A[1].c`). `the.e(int)` has no invulnerability window after a hit. Knife and jet enemies both have 50 health.
+
+`TWeaponDispenser.a(x,y,n)` drops coins in a ring of up to six (further rings +4 slots, +180 speed), speed 380-459 thousandths of a px/ms, slowing by .02 per update (`all.a`). Knife 2, flying jet 3, hovering jet 4, doubled with Blood; obstacles drop none (the port keeps its three).
+
+`IMM_GameOver_01` and `MSN_MissionsDisplay_01` are the source Game Over and Missions cards.

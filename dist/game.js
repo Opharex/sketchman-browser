@@ -1,19 +1,20 @@
+import {drawGameOver,drawMissionRecap,GAME_OVER_HITS} from './game-over.js?v=apk-01';
 import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=boomerang-02';
 import {drawFrostParticles} from './frost-particles.js?v=frost-inked-02';
 import {EmberTrail,drawEmberPreview} from './ember-trail.js?v=obsidian-ember-inked-02';
-import {createBossRig} from './boss-rig.js?v=boss-rig-sync-01';
-import {bossShotPose,bossRigPlacement,bossRigMuzzle,BOSS_SHOT_SOUND,BOSS_COCK_SOUND,bossShotTiming} from './boss-shot-animation.js?v=boss-rig-sync-01';
+import {createBossRig} from './boss-rig.js?v=apk-01';
+import {bossShotPose,bossRigPlacement,bossRigMuzzle,BOSS_SHOT_SOUND,BOSS_COCK_SOUND,bossShotTiming} from './boss-shot-animation.js?v=apk-01';
 import {UI_IMAGE_URLS} from './ui-assets.js?v=boomerang-02';
 import {preloadUiImages} from './ui-preload.js';
 import {playLoadingIntro} from './loading-intro.js?v=two-second-cut';
 import {fitViewport,bindTouchControls} from './mobile.js';
-import {createSoundPlayer} from './sound-player.js?v=boss-rig-sync-01';
+import {createSoundPlayer} from './sound-player.js?v=apk-01';
 import {DEFAULT_CONTROLS,bindControl,keyLabel} from './controls.js';
 import {setMenuFont,menuLettering} from './menu-lettering.js?v=preloaded-menus';
 import {CarouselMotion} from './carousel-motion.js';
 import {SELECTION_ORDER,drawPlayerSelection} from './player-select.js?v=boomerang-02';
 import {renderMobileShop} from './mobile-shop.js?v=boomerang-02';
-import {createBoss,bossTarget,enemyBulletRotation,healthBar} from './boss.js?v=boss-rig-sync-01';
+import {createBoss,bossTarget,enemyBulletRotation,healthBar} from './boss.js?v=apk-01';
 import {effectSound,EFFECT_TEXTURES} from './destruction.js';
 import {drawParticle} from './particle-renderer.js';
 import {frameOf,frameName,playerFrame,framePlacement,enemyFrame} from './animation.js?v=boomerang-02';
@@ -24,7 +25,7 @@ import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=bound-skins
 import {MENU_PORTRAIT_FRAME,choosePortrait,preloadMenuPortraits} from './menu-portraits.js?v=bound-skins-02';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,releaseInactiveAtlases,getAtlasFrame,validateSkinMetadata} from './skin-atlas.js?v=bound-skins-02';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=boomerang-02';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=apk-01';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=bomb-boss-bounty-01';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js';
@@ -46,7 +47,7 @@ if(previewSkin&&SKINS.some(s=>s.id===previewSkin))selectedSkin=previewSkin;
 function equipSkin(id){selectedSkin=getSkin(id).id;try{localStorage.setItem(SKIN_KEY,selectedSkin);}catch{}}
 const KEY='sketchman-browser-v1';let save=freshSave(),storageOK=true;try{save=normalizeSave(JSON.parse(localStorage.getItem(KEY)));}catch{};
 try{const legacy=JSON.parse(localStorage.getItem('sketchman-keybinds'));if(legacy&&!JSON.parse(localStorage.getItem(KEY))?.settings?.controls){for(const action of ['jump','fire','pause']){const next=bindControl(save.settings.controls,action,legacy[action]);if(next)save.settings.controls=next;}persist();}}catch{}
-let state='loading',world=null,assets={},sprites={},missions=[],normalData={patterns:[]},last=0,anim=0,ended=false,returnState='menu',tipTime=0,tutorial=false,toastTimer,music=null,musicName='',pendingMission=[],muteForPause=false;
+let state='loading',world=null,assets={},sprites={},missions=[],normalData={patterns:[]},last=0,anim=0,ended=false,returnState='menu',tipTime=0,tutorial=false,toastTimer,music=null,musicName='',pendingMission=[],muteForPause=false,gameOverView={page:'result',hover:null,best:0,newBest:false};
 let captureControl=null,controlsReturn=menu,uiImages=new Map();
 const emberTrail=new EmberTrail();
 let selectionIndex=0,selectionMotion=new CarouselMotion(0,SELECTION_ORDER.length);
@@ -127,7 +128,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'FRESH INK!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'GAME ON!';
 let versionSplashImage=null;
 function drawVersionSplash(){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -794,33 +795,42 @@ function finishRun(abandon=false){if(!world||ended)return;ended=true;if(BOSS_TES
  }
  persist();if(!abandon)gameOver();}
  function gameOver(){
-  state='over';resetInput();const {s,c}=screen('Game Over',{close:menu,balance:true});
-  s.classList.add('center','game-over-screen');
+  state='over';resetInput();gameOverView={page:'result',hover:null,newBest:false};
   const best=world.mode.id===CLASSIC_MODE?save.best:save.modeRecords?.[world.mode.id]?.best??0;
-  c.innerHTML=`<p>${Math.floor(world.distance)>=best?'A new line in the record book.':'One more run. One more page.'}</p>
-   <div class="stats"><div><strong>${fmt(world.distance)}m</strong><span>DISTANCE</span></div>
-   <div><strong>${fmt(world.coins)}</strong><span>COINS</span></div>
-   <div><strong>${world.kills}</strong><span>ENEMIES</span></div></div>
-   <p>Personal best (${world.mode.name}): <b>${fmt(best)}m</b></p>`;
-  const recap=document.createElement('section');recap.className='mission-recap';
-  const heading=document.createElement('h2');heading.textContent='MISSION PROGRESS';recap.append(heading);
-  const rows=missionDisplayRows(missions,save);
-  if(rows.length)for(const row of rows)recap.append(missionEntry(row,true));
-  else{const msg=document.createElement('p');msg.className='note';msg.textContent='All missions completed!';recap.append(msg);}
-  const tally=document.createElement('p');tally.className='mission-recap-count';
-  tally.textContent=pendingMission.length
-   ?`${pendingMission.length} completed this run · ${save.completed.length}/${missions.length} overall`
-   :`${save.completed.length}/${missions.length} missions completed`;
-  recap.append(tally);c.append(recap);
-  const share=artButton('Share score',async()=>{
-   const message=`I ran ${fmt(world.distance)}m in Sketchman!`;
-   try{if(navigator.share)await navigator.share({title:'Sketchman',text:message,url:location.href});
-    else{await navigator.clipboard.writeText(`${message} ${location.href}`);toast('Score and link copied.');}}
-   catch{toast(message);}
-  });c.append(share);
-  const a=document.createElement('div');a.className='actions';
-  a.append(artButton('Menu',menu),artButton('Weapons',playSelect),artButton('Retry',()=>startRun()));s.append(a);
+  gameOverView.best=Math.floor(best);gameOverView.newBest=!tutorial&&world.distance>=1&&Math.floor(world.distance)>=Math.floor(best);
+  gameOverControls();
  }
+function gameOverControls(){
+ ui.innerHTML='';
+ const panel=document.createElement('section');panel.className='screen-game-over';panel.setAttribute('aria-label','Game Over');
+ const note=document.createElement('p');note.className='selection-status';note.setAttribute('role','status');
+ note.textContent=`Game over. ${fmt(world.distance)} metres, ${fmt(world.coins)} coins, ${world.kills} enemies. Personal best (${world.mode.name}): ${fmt(gameOverView.best)} metres.`;
+ panel.append(note);ui.append(panel);
+ const hit=(label,key,fn)=>{const b=document.createElement('button');b.type='button';b.className='game-over-hit';b.setAttribute('aria-label',label);
+  const [x,y,w,h]=GAME_OVER_HITS[key];b.style.cssText=`left:${x/9.6}%;top:${y/6.4}%;width:${w/9.6}%;height:${h/6.4}%`;
+  b.onpointerenter=b.onfocus=b.onpointerdown=()=>{gameOverView.hover=key;};b.onpointerleave=b.onblur=()=>{if(gameOverView.hover===key)gameOverView.hover=null;};
+  b.onclick=()=>{sfx('click');fn();};panel.append(b);};
+ const page=name=>{gameOverView.page=name;gameOverView.hover=null;gameOverControls();};
+ if(gameOverView.page==='missions'){hit('Next','next',()=>page('result'));return;}
+ hit('Menu','menu',menu);hit('Retry','retry',()=>startRun());hit('Shop','shop',()=>shop('over'));
+ const row=(label,fn,left)=>{const b=artButton(label,fn,'hit');b.style.cssText=`left:${left}%;top:88.5%;width:21%;height:9.5%`;panel.append(b);};
+ row('Weapons',()=>playSelect(),15);
+ row('Missions',()=>page('missions'),39.5);
+ row('Share score',async()=>{
+  const message=`I ran ${fmt(world.distance)}m in Sketchman!`;
+  try{if(navigator.share)await navigator.share({title:'Sketchman',text:message,url:location.href});
+   else{await navigator.clipboard.writeText(`${message} ${location.href}`);toast('Score and link copied.');}}
+  catch{toast(message);}
+ },64);
+}
+function renderGameOver(){
+ renderWorld();ctx.fillStyle='#10233a66';ctx.fillRect(0,0,WIDTH,HEIGHT);
+ if(gameOverView.page==='missions'){
+  drawMissionRecap({ctx,draw:drawFrame,rows:missionDisplayRows(missions,save),
+   tally:pendingMission.length?`${pendingMission.length} completed this run · ${save.completed.length}/${missions.length} overall`:`${save.completed.length}/${missions.length} missions completed`});
+ }else drawGameOver({ctx,draw:drawFrame,hover:gameOverView.hover,
+  stats:{total:Math.floor(save.coins),coins:Math.floor(world.coins),distance:Math.floor(world.distance),kills:world.kills,best:gameOverView.best,newBest:gameOverView.newBest}});
+}
 function pause(){if(state!=='playing')return;state='paused';resetInput();muteForPause=true;updateMusic();const overlay=document.createElement('div');overlay.className='paused';ui.append(overlay);const panel=document.createElement('section');panel.className='screen center sketch-pause';panel.innerHTML='<h1>PAUSED</h1>';const a=document.createElement('div');a.className='actions';a.append(artButton('Resume',resume),artButton('Shop',()=>shop('paused')),artButton('Controls',()=>controlsScreen(()=>{state='playing';attachHud();pause();})),artButton('Restart',()=>{finishRun(true);startRun();}),artButton('Menu',()=>{finishRun(true);menu();}));panel.append(a);overlay.append(panel);}
 function resume(){if(!world||world.dead)return;state='playing';resetInput();attachHud();muteForPause=false;updateMusic();last=performance.now();}
 const ITEMS=[
@@ -839,7 +849,7 @@ const ITEMS=[
 ];
 function shop(from=returnState){
  returnState=from;state='shop';resetInput();
- const back=()=>{if(from==='paused'){state='playing';attachHud();pause();}else if(from==='select')playSelect(SELECTION_ORDER[selectionIndex]);else menu();};
+ const back=()=>{if(from==='over'&&world){gameOver();}else if(from==='paused'){state='playing';attachHud();pause();}else if(from==='select')playSelect(SELECTION_ORDER[selectionIndex]);else menu();};
  renderMobileShop({root:ui,save,weapons:WEAPONS,items:ITEMS,onBack:back,onSound:()=>sfx('click'),
   onWeapon:id=>{if(id===BOOMERANG.id)loadBoomerangArt();if(!buyWeapon(save,id)){toast(`You need ${fmt(WEAPONS[id].cost-save.coins)} more coins.`);return false;}persist();return true;},
   onBuy:item=>{if(save.coins<item.cost){toast(`You need ${fmt(item.cost-save.coins)} more coins.`);return false;}save.coins-=item.cost;if(item.permanent)save.permanent[item.id]=true;else{save.stock[item.id]=(save.stock[item.id]||0)+item.qty;if(!save.equipped.includes(item.id))equip(item.id);}persist();return true;},
@@ -1033,7 +1043,7 @@ scheduleLoadingFullscreenChecks();
 let simulationRemainder=0;
 function frame(now){const dt=Math.max(0,Math.min((now-last)/1000||0,.1));last=now;anim+=dt;
  if(state==='playing'&&world){simulationRemainder+=dt;while(simulationRemainder>=1/60-1e-9&&state==='playing'){world.update(1/60);emberTrail.step(world,selectedSkin==='obsidian_ember',1/60,PLAYER_X);tipTime+=1/60;simulationRemainder-=1/60;if(world.dead&&world.deathTime>1.25)finishRun();}}else simulationRemainder=0;
- if(world&&['playing','paused','over'].includes(state))renderWorld();else if(state==='menu')renderMenu();else if(state==='settings')renderOriginalOptions();else if(state==='select'){selectionMotion.advance(dt);renderWeaponSelection();}else if(state==='game-modes'){modeCarousel.motion.advance(dt);updateModeCarousel();renderModeSelection();}else if(state==='skins')updateSkinPreview();requestAnimationFrame(frame);
+ if(world&&state==='over')renderGameOver();else if(world&&['playing','paused'].includes(state))renderWorld();else if(state==='menu')renderMenu();else if(state==='settings')renderOriginalOptions();else if(state==='select'){selectionMotion.advance(dt);renderWeaponSelection();}else if(state==='game-modes'){modeCarousel.motion.advance(dt);updateModeCarousel();renderModeSelection();}else if(state==='skins')updateSkinPreview();requestAnimationFrame(frame);
 }
 async function boot(){try{fullscreenCheckDuringLoading();const menuPortraitsReady=preloadMenuPortraits();const skinThumbsReady=preloadSkinThumbnails().catch(e=>{console.error('Skin thumbnails failed:',e);return 0;});const bossAudioReady=soundPlayer.preload([BOSS_SHOT_SOUND,BOSS_COCK_SOUND]);let atlasProgress=0,uiProgress=0;const progress=()=>{$('#progress').value=atlasProgress*.7+uiProgress*.3;};$('#loadStatus').textContent='Loading artwork and menu textures';const uiReady=preloadUiImages(UI_IMAGE_URLS,{onProgress:(done,total)=>{uiProgress=done/total*100;progress();}});uiReady.catch(()=>{});warmMenuMusic();const intro=playLoadingIntro($('#loading'));intro.catch(()=>{});[sprites,missions,normalData]=await Promise.all([fetch('assets/sprites.json?v=boomerang-02').then(r=>r.json()),fetch('assets/missions.json').then(r=>r.json()),fetch('assets/normal-patterns.json').then(r=>r.json())]);const sheets=new Map();for(const [n,s]of Object.entries(sprites)){const key=s.atlas+'_'+s.v[0];if(!sheets.has(key))sheets.set(key,{atlas:s.atlas,index:s.v[0],names:[]});sheets.get(key).names.push(n);}let loaded=0;const queue=[...sheets.values()];
  await Promise.all(Array.from({length:2},async()=>{while(queue.length){const sheet=queue.shift();await new Promise((resolve,reject)=>{

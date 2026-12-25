@@ -1,3 +1,5 @@
+import {BULLET_DAMAGE} from '../dist/engine.js';
+import {burstLayout} from '../dist/coin-burst.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {World,FLOOR,PLAYER_X,WEAPONS,normalizeSave,freshSave,buyWeapon} from '../dist/engine.js';
@@ -6,7 +8,17 @@ function tick(w,seconds){for(let i=0;i<Math.ceil(seconds*120);i++)w.update(1/120
 test('double jump and a held third press glide, then reset on landing',()=>{const w=new World({seed:1});w.spawnTimer=100;w.jump();assert.equal(w.jumps,1);tick(w,.2);w.jump();assert.equal(w.jumps,2);tick(w,.3);w.jump();w.jumpHeld=true;tick(w,.7);assert.equal(w.gliding,true);assert.ok(w.vy<180);w.releaseJump();tick(w,2);assert.equal(w.y,FLOOR);assert.equal(w.jumps,0);});
 test('simultaneous jump and held fire produce airborne shots',()=>{const w=new World({seed:1});w.jump();w.fireHeld=true;tick(w,.7);assert.ok(w.shots>=2);assert.ok(w.bullets.length>0);assert.ok(w.y<FLOOR);});
 test('pistol bullets destroy a crate and emit combat event',()=>{const events=[];const w=new World({seed:2,onEvent:(...e)=>events.push(e)});w.spawnTimer=100;w.coinTimer=100;w.spawn('hazard',0,700);w.fireHeld=true;tick(w,1);assert.ok(events.some(e=>e[0]==='DestroyedStaticHazard'));});
-test('damage has an invulnerability window and death ends motion',()=>{const w=new World();w.hurt(30);w.hurt(30);assert.equal(w.hp,70);tick(w,1.3);w.hurt(100);assert.equal(w.dead,true);const d=w.distance;tick(w,1);assert.equal(w.distance,d);});
+test('every hit lands, as in the APK, and death ends motion',()=>{const w=new World();w.hurt(30);w.hurt(30);assert.equal(w.hp,40);w.hurt(100);assert.equal(w.dead,true);const d=w.distance;tick(w,1);assert.equal(w.distance,d);});
+test('damage matches the APK 30-health scale: six bullets, two knives or two jet rams',()=>{
+ const shots=new World();for(let i=0;i<5;i++)shots.hurt(BULLET_DAMAGE);assert.equal(shots.dead,false);shots.hurt(BULLET_DAMAGE);assert.equal(shots.dead,true);
+ const w=new World();w.spawn('enemy',0,900);w.spawn('enemy',1,900);assert.deepEqual(w.entities.map(e=>[e.hp,Math.round(e.damage*30/100)]),[[50,20],[50,25]]);
+});
+test('enemy coin drops use the APK counts and ring, centred on the enemy',()=>{
+ const w=new World({effects:{blood:true}});w.spawnTimer=w.coinTimer=1e9;w.spawn('enemy',0,700);const e=w.entities[0];w.destroy(e);
+ const coins=w.entities.filter(c=>c.type==='coin');assert.equal(coins.length,4);
+ for(const c of coins){assert.equal(c.x,700);assert.equal(c.y-c.h/2,e.y-e.h/2);assert.ok(c.burst.speed>=.37&&c.burst.speed<.46);}
+ const ring=burstLayout(8,()=>0);assert.equal(ring.length,8);assert.ok(ring[6].speed>ring[0].speed+.17);
+});
 test('extra life revives only once',()=>{const w=new World({effects:{life:true}});w.hurt(200);assert.equal(w.dead,false);assert.equal(w.hp,100);assert.equal(w.reviveUsed,true);w.invincible=0;w.hurt(200);assert.equal(w.dead,true);});
 test('coins collect once and double coins increases wallet',()=>{const w=new World({seed:1,effects:{doubleCoins:true}});w.spawn('coin',0,PLAYER_X+2,FLOOR-35);w.update(1/120);assert.equal(w.coins,2);w.update(1/120);assert.equal(w.coins,2);});
 test('boss spawns at 750m and death grants bonus',()=>{const w=new World({effects:{headstart:749.99}});w.update(1/120);assert.ok(w.boss);tick(w,12);w.damageBoss(10000);assert.equal(w.boss,null);assert.equal(w.coins,100);assert.equal(w.bossCount,1);});

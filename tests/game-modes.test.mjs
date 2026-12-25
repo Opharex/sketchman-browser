@@ -203,7 +203,7 @@ test('Actual UI Play flow has mode selector and Retry keeps mode while Classic r
  assert.match(game,/new CarouselMotion\(m.index,GAME_MODES.length\)/);
  assert.match(game,/activeGameMode=mode.id;\s*playSelect\(\)/);
  assert.match(game,/mode:isTutorial\?CLASSIC_MODE:activeGameMode/);
- assert.match(game,/artButton\('Retry',\(\)=>startRun\(\)\)/);
+ assert.match(game,/hit\('Retry','retry',\(\)=>startRun\(\)\)/);
  assert.match(game,/if\(world.mode.id===CLASSIC_MODE\)/);
 });
 

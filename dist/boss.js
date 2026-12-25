@@ -1,9 +1,9 @@
-import {bossShotTiming} from './boss-shot-animation.js?v=boss-rig-sync-01';
+import {bossShotTiming} from './boss-shot-animation.js?v=apk-01';
 // Recovered from dragon.and / and$re and TWeaponDispenser (Sketchman 1.0.5).
 export function createBoss(index=0){const hp=800+index*300,interval=Math.max(.25,1.75-index*.25);return {x:-200,y:382,hp,maxHp:hp,t:0,phase:'pass',vulnerable:false,remainder:0,interval,shoot:0,flash:0,healthShown:false,fightTime:0,pressure:0,shotAge:Infinity,pumpPlayed:false};}
 export function bossVolley(b,playerY){
  const slopes=playerY<202?[-.4,-.3,-.2]:playerY>358?[.4,.3,.2]:[-.15,0,.15];
- return slopes.map((vy,i)=>({x:b.x-160,y:b.y-100,vx:-2000*(i===1?.4:.35),vy:2000*vy*(i===1?.4:.35),life:4,w:32,h:32,damage:5,sprite:'BUL_HeliBullet_01',source:'boss'}));
+ return slopes.map((vy,i)=>({x:b.x-160,y:b.y-100,vx:-2000*(i===1?.4:.35),vy:2000*vy*(i===1?.4:.35),life:4,w:32,h:32,damage:100*5/30,sprite:'BUL_HeliBullet_01',source:'boss'}));
 }
 export function advanceBoss(b,dt,playerY,fire,cue=()=>{}){
  b.t+=dt;b.flash=Math.max(0,b.flash-dt);b.remainder+=dt;

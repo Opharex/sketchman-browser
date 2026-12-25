@@ -12,10 +12,12 @@ test('Weapon selection exposes Missions and keeps selected weapon when returning
  assert.match(game,/const backToWeapons=\(\)=>playSelect\(SELECTION_ORDER\[selectionIndex\]\)/);
  assert.match(css,/\.weapon-selection \.selection-missions/);
 });
-test('Game over displays missions in a scrollable recap without changing progress',()=>{
- assert.match(game,/s\.classList\.add\('center','game-over-screen'\)/);
- assert.match(game,/recap\.append\(missionEntry\(row,true\)\)/);
- assert.match(css,/\.game-over-screen \.content/);
+test('Game over uses the original APK panel and shows missions without changing progress',()=>{
+ const view=fs.readFileSync(new URL('../dist/game-over.js',import.meta.url),'utf8');
+ assert.match(view,/draw\('IMM_GameOver_01'/);
+ assert.match(view,/draw\('MSN_MissionsDisplay_01'/);
+ assert.match(game,/drawMissionRecap\(\{ctx,draw:drawFrame,rows:missionDisplayRows\(missions,save\)/);
+ for(const label of ['Menu','Retry','Shop','Weapons','Missions','Share score'])assert.ok(game.includes("'"+label+"'"),label);
 });
 test('Mission snapshot honors incomplete counts and completed rows',()=>{
  const s=freshSave();s.missionProgress={'0':15,'40':8,'80':1};s.completed=[40];
