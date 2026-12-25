@@ -44,6 +44,7 @@ export const UI_IMAGE_URLS=[
  "shop-art/STR_ICO_WeaponE_01.png",
  "shop-art/STR_ICO_WeaponI_01.png",
  "shop-art/STR_ICO_WeaponJ_01.png",
+ "shop-art/STR_ICO_WeaponK_01.png",
  "shop-art/STR_Purchased_01.png",
  "shop-art/STR_Splitter_01.png"
 ];

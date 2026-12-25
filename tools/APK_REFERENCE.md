@@ -165,3 +165,5 @@ From `com.blitpop.dragon.the` (stats, firing) and `dragon.That` (projectiles). N
 
 Damage power-ups multiply bullet, arrow, beam and clone damage, not rockets, shockwaves or shards.
 Not reproduced: the Super beam, shockwave muzzle and shadow trail particle emitters. Homing picks the first on-screen target rather than following the source's object-pool order.
+
+The Boomerang (weapon ID 10) is not in the APK. It is an original addition: 20,000 coins, 200 damage per pass, one in the air at a time, about 0.8 s per throw. Its rules live in `dist/boomerang-flight.js`.

@@ -5,7 +5,8 @@ export const frameName=(prefix,frame)=>`${prefix}${String(frame).padStart(2,'0')
 export function playerFrame(w){
  if(w.dead){if(w.y>=w.floor&&w.deathTime>=.512)return 'CHR_DeadFloor_01';if(w.y>=w.floor&&w.deathTime>=.448)return 'CHR_Death_07';if(w.y>=w.floor&&w.deathTime>=.384)return 'CHR_Death_08';return frameName('CHR_Death_',frameOf('death',w.deathTime));}
  if(w.weapon.id===8)return frameName('CHR_SuperSketchman_',frameOf('glide',w.t));
- const armed=w.poseTimer>0&&w.weapon.skin!=='Clone';
+ // The boomerang arm is drawn live (boomerang-art.js) over the plain run.
+ const armed=w.poseTimer>0&&w.weapon.skin!=='Clone'&&w.weapon.skin!=='Boomerang';
  if(!w.grounded){if(armed)return `CHR_JumpN${w.weapon.skin}_01`;if(w.gliding)return frameName('CHR_Glide_',frameOf('glide',w.actionTime));if(w.jumps>=2||w.rollAfterShot)return frameName('CHR_Roll_',frameOf('roll',w.actionTime));return frameName('CHR_Jump_',frameOf('jump',w.actionTime));}
  return frameName(armed?`CHR_RunN${w.weapon.skin}_`:'CHR_Run_',frameOf('run',w.t));
 }
