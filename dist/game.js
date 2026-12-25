@@ -21,6 +21,8 @@ import {frameOf,frameName,playerFrame,framePlacement,enemyFrame} from './animati
 import {BOOMERANG,showcase} from './boomerang-flight.js';
 import {ensureBoomerangArt,boomerangReady,drawThrower,drawTucked,drawFlight,worldFlightPath} from './boomerang-art.js?v=boomerang-02';
 import {sceneryTile} from './normal-run.js';
+import {optionsScreen,resetScreen,aboutScreen} from './options-screen.js?v=sketch-01';
+import {skinsScreen as skinsPage} from './skins-screen.js?v=sketch-01';
 import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=bound-skins-02';
 import {MENU_PORTRAIT_FRAME,choosePortrait,preloadMenuPortraits} from './menu-portraits.js?v=bound-skins-02';
 
@@ -128,7 +130,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'FLIP OUT!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'STUCK ON YOU!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -280,34 +282,8 @@ function renderMenu(){
  }
  ctx.restore();drawVersionSplash();notebook();
 }
-let optionsHover=null,optionsPanels=[],optionsPainted=-1;
-function prepareOptionsPanels(){
- const make=()=>{const c=document.createElement('canvas');c.width=520;c.height=344;return c;};
- const panel=make(),p=panel.getContext('2d'),base=assets.IMM_Options_01;
- p.drawImage(base,2,2,516,340);
- const rects=[[66,230,154,63,'IMM_Options_MusicON_01'],[280,230,175,66,'IMM_Options_SoundON_01']];
- // Separate the two labels from the panel, so ON never draws over a baked OFF label.
- const off=rects.map(([x,y,w,h])=>p.getImageData(x,y,w,h));
- const clean=p.getImageData(0,0,520,344),data=clean.data;
- for(const [x,y,w,h]of rects)for(let row=y;row<y+h;row++)for(let col=x;col<x+w;col++){
-  const dest=(row*520+col)*4,source=(row*520+244)*4;
-  for(let ch=0;ch<4;ch++)data[dest+ch]=data[source+ch];
- }
- p.putImageData(clean,0,0);
- for(let state=0;state<4;state++){
-  const frame=make(),c=frame.getContext('2d');c.drawImage(panel,0,0);
-  rects.forEach(([x,y,w,h,name],i)=>{if(state&(1<<i))c.drawImage(assets[name],x+2,y+2,w-4,h-4);else c.putImageData(off[i],x,y);});
-  optionsPanels.push(frame);
- }
- panel.width=panel.height=0;
-}
-function renderOriginalOptions(force=false){
- const state=(save.settings.music||optionsHover==='music'?1:0)|(save.settings.sound||optionsHover==='sound'?2:0);
- if(!force&&optionsPainted===state)return;optionsPainted=state;paper();
- ctx.drawImage(optionsPanels[state],220,64);notebook();
-}
 function prepareMenus(){
- prepareOptionsPanels();getMainMenuPaint();versionSplashImage=menuLettering(VERSION_SPLASH);
+ getMainMenuPaint();versionSplashImage=menuLettering(VERSION_SPLASH);
  for(const label of ['CLASSIC','OOPS ALL BOMBS','Choose a Mode','Select Mode','More Settings','Controls','About','Codes','Reset all','Export save','Import save','Back','Reset','Resume','Restart','Menu','Weapons','Missions','Retry','Share score','Jump','Fire','Pause','Choose a key to change it','Press a key','Skins','Original Sketchman','Shadow',...SKINS.map(s=>s.name)])menuLettering(label);
  for(const code of [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>'Key'+c).concat([...'0123456789'].flatMap(c=>['Digit'+c,'Numpad'+c]),['Space','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Backspace',...Object.values(save.settings.controls)]))menuLettering(keyLabel(code));
  // These source layers are now retired; the renderer only keeps finished artwork.
@@ -550,7 +526,7 @@ function gameModesScreen(){
  updateModeCarousel();panel.focus({preventScroll:true});
 }
 
-let skinPreviewCanvas=null,skinPreviewStatus=null;
+let skinsView=null;
 const iconCanvasFor=n=>{
  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
  const ic=canvas.getContext('2d');
@@ -566,81 +542,26 @@ function skinIcon(id){
  }
  return STATIC_SKIN_ICONS.get(id);
 }
-function updateSkinPreview(){
- if(state!=='skins'||!skinPreviewCanvas)return;
- const pc=skinPreviewCanvas.getContext('2d');
- pc.setTransform(2,0,0,2,0,0);pc.clearRect(0,0,132,143);
- const frameName='CHR_Run_'+String(frameOf('run',anim)).padStart(2,'0');
- drawSprite(pc,cosmeticFrame(frameName,selectedSkin),66,71,1);
- if(selectedSkin==='frost_runner')drawFrostParticles(pc,66,71,anim,.72);
- if(selectedSkin==='obsidian_ember')drawEmberPreview(pc,66,71,anim);
-}
+// Sounds shared by the Options and Skins pages.
+const UI_SOUNDS={page:['S_0055_PageFlipA.wav',.5],toggleOn:['S_0060_ToggleOn.wav',.6],toggleOff:['S_0061_ToggleOff.wav',.6],tick:['S_0062_Tick.wav',.5],scribble:['S_0063_Scribble.wav',.6],sticker:['S_0064_StickerSlap.wav',.7],erase:['S_0065_Eraser.wav',.7],jump:['S_0011_Jump.wav',.4],glide:['S_0013_Glide.wav',.4],shot:['S_0002_GunFire.wav',.28],step:['S_0001_Click.wav',.4]};
+const UI_SOUND_URLS=Object.values(UI_SOUNDS).map(([file])=>'assets/Sounds/Sfx/'+file);
+// `force` lets the Sound switch be heard as it goes off.
+function uiSound(name,force=false,rate=1){const [file,volume]=UI_SOUNDS[name];if(save.settings.sound||force)soundPlayer.play('assets/Sounds/Sfx/'+file,save.settings.volume*volume,{rate});}
+function pageBackdrop(){paper();notebook();ui.innerHTML='';soundPlayer.preload(UI_SOUND_URLS);}
 function skinsScreen(){
- state='skins';resetInput();
- const {s,c}=screen('Skins',{close:menu});s.classList.add('skins-screen');
- const intro=document.createElement('p');intro.className='skin-intro';
- intro.textContent='Original Sketchman plus '+(SKINS.length-1)+' skins. Skins change appearance only.';
- c.append(intro);
- const layout=document.createElement('div');layout.className='skin-layout';c.append(layout);
- const feature=document.createElement('div');feature.className='skin-feature';layout.append(feature);
- skinPreviewCanvas=document.createElement('canvas');
- skinPreviewCanvas.className='skin-preview-canvas';skinPreviewCanvas.width=264;skinPreviewCanvas.height=286;
- const featureInfo=document.createElement('div');
- feature.append(skinPreviewCanvas,featureInfo);
- const featureName=document.createElement('div');featureName.className='skin-feature-name';
- const featureState=document.createElement('div');featureState.className='skin-feature-state';
- featureInfo.append(featureName,featureState);
- const collection=document.createElement('div');collection.className='skin-collection';layout.append(collection);
- const heading=document.createElement('div');heading.className='skin-collection-heading';
- heading.textContent='Choose your look';
- const counter=document.createElement('span');counter.textContent=SKINS.length+' skins';heading.append(counter);
- collection.append(heading);
- const scroller=document.createElement('div');scroller.className='skin-scroll';
- scroller.tabIndex=0;scroller.setAttribute('role','region');scroller.setAttribute('aria-label','Scrollable skin collection');collection.append(scroller);
- const grid=document.createElement('div');grid.className='skin-grid';scroller.append(grid);
- const info=document.createElement('p');info.className='skin-menu-status';info.setAttribute('role','status');c.append(info);
- skinPreviewStatus=info;
- const cards=new Map();
- const update=()=>{
-  for(const [id,b]of cards){const equipped=id===selectedSkin;
-   b.setAttribute('aria-pressed',String(equipped));
-   b.querySelector('.skin-card-status').textContent=equipped?'Equipped':'';
-  }
-  featureName.textContent=getSkin(selectedSkin).name;featureState.textContent='Equipped · visual only';
-  updateSkinPreview();
- };
- let pending=false,scrollStartY=0,dragScroll=false;
- scroller.addEventListener('pointerdown',e=>{scrollStartY=localPoint(e.clientX,e.clientY).y;dragScroll=false;},{passive:true});
- scroller.addEventListener('pointermove',e=>{if(Math.abs(localPoint(e.clientX,e.clientY).y-scrollStartY)>8)dragScroll=true;},{passive:true});
- scroller.addEventListener('pointerup',()=>{requestAnimationFrame(()=>dragScroll=false)},{passive:true});
- const select=async id=>{
-  if(pending||dragScroll||id===selectedSkin)return;
-  pending=true;info.textContent='Preparing '+getSkin(id).name+'…';
-  for(const b of cards.values())b.disabled=true;
-  try{
+ state='skins';resetInput();pageBackdrop();uiSound('page');
+ skinsView=skinsPage({ui,skins:SKINS,current:()=>getSkin(selectedSkin),icon:skinIcon,play:uiSound,back:menu,
+  draw:(target,frame,x,y,scale)=>drawSprite(target,cosmeticFrame(frame,selectedSkin),x,y,scale),
+  effects:(target,x,y,t,scale)=>{
+   if(selectedSkin==='frost_runner')drawFrostParticles(target,x,y,t,.72*scale);
+   if(selectedSkin==='obsidian_ember'){target.save();target.translate(x,y);target.scale(scale,scale);drawEmberPreview(target,0,0,t);target.restore();}
+  },
+  equip:async id=>{
    if(isAtlasSkin(id)){await ensureSkinAtlas(id);validateSkinMetadata(sprites);}
    equipSkin(id);releaseInactiveAtlases(id);if(save.selected===BOOMERANG.id)loadBoomerangArt();
-   update();info.textContent=getSkin(id).name+' equipped';
-  }catch(error){
-   console.error('Unable to equip skin',id,error);
-   info.textContent='Skin could not load: '+error.message;
-  }finally{pending=false;for(const b of cards.values())b.disabled=false;}
- };
- for(const skin of SKINS){
-  const b=document.createElement('button');b.type='button';b.className='skin-card';
-  b.setAttribute('aria-label','Equip '+skin.name);
-  b.setAttribute('aria-pressed',String(skin.id===selectedSkin));
-  const image=document.createElement('img');image.className='skin-thumb';
-  image.src=skinIcon(skin.id);image.alt='';image.draggable=false;
-  const label=document.createElement('span');label.className='skin-card-name';label.textContent=skin.name;
-  const badge=document.createElement('span');badge.className='skin-card-status';
-  b.append(image,label,badge);
-  b.addEventListener('click',()=>select(skin.id));
-  cards.set(skin.id,b);grid.append(b);
- }
- update();
- if(!skinThumbnail('crimson_bolt'))info.textContent='Skin assets unavailable. Select Original, or reload after deployment.';
- else info.textContent='Swipe or scroll the grid to browse all '+SKINS.length+' skins.';
+  }
+ });
+ skinsView.tick(anim);
 }
 
 function menu(){
@@ -687,11 +608,8 @@ function codesScreen(){
  c.append(display,pad);show();s.focus({preventScroll:true});
 }
 function resetProgressScreen(){
- const {s,c}=screen('Start Fresh?',{close:settings});state='reset';s.classList.add('center','reset-screen');
- const note=document.createElement('p');note.textContent='This erases your coins, weapons, powerups, missions, scores, codes and chosen skin. Your sound and control settings stay. It cannot be undone.';
- const actions=document.createElement('div');actions.className='actions';
- actions.append(button('Cancel',settings,'ink'),button('Yes, reset everything',resetProgress,'ink primary'));
- c.append(note,actions);
+ state='reset';resetInput();pageBackdrop();
+ resetScreen({ui,play:uiSound,cancel:settings,confirm:resetProgress});
 }
 function resetProgress(){
  const settingsKept=save.settings;
@@ -1012,33 +930,19 @@ function controlsScreen(back=controlsReturn){
  const footer=document.createElement('div');footer.className='controls-actions';footer.append(artButton('Back',()=>{captureControl=null;back();}),artButton('Reset',()=>{save.settings.controls={...DEFAULT_CONTROLS};persist();updateControlHint();controlsScreen(back);}));panel.append(footer);
 }
 function settings(){
- state='settings';resetInput();optionsHover=null;renderOriginalOptions(true);ui.innerHTML='';
- const pane=document.createElement('section');pane.className='original-options';pane.setAttribute('aria-label','Options');ui.append(pane);
- // Original game's red curved back arrow, in the upper-right corner.
- const back=button('',menu,'original-options-back');back.setAttribute('aria-label','Back to main menu');back.innerHTML='<img src="shop-art/IMM_BackButton_01.png" alt="">';pane.append(back);
- // Transparent hitboxes follow the two large icons in the recovered APK panel.
- for(const [id,label,cls]of [['music','Music','options-music'],['sound','Sound','options-sound']]){
-  const b=button('',()=>{const was=save.settings[id];save.settings[id]=!was;persist();updateMusic();b.setAttribute('aria-pressed',String(save.settings[id]));b.setAttribute('aria-label',label+' '+(save.settings[id]?'on':'off'));if(id==='sound'&&!was)sfx('click');},'original-option-hit '+cls);
-  b.setAttribute('aria-label',label+' '+(save.settings[id]?'on':'off'));b.setAttribute('aria-pressed',String(save.settings[id]));b.title=label;
-  b.onpointerenter=()=>{optionsHover=id;};b.onpointerleave=()=>{optionsHover=null;};
-  pane.append(b);
- }
- // Browser-specific extras live below the original panel instead of replacing it.
- const extra=document.createElement('div');extra.className='original-options-extra';
- const title=document.createElement('div');title.className='original-options-extra-title';title.append(letterImage('More Settings'));extra.append(title);
- const controls=document.createElement('div');controls.className='original-options-extras-controls';
- const shake=document.createElement('label');const shakeInput=document.createElement('input');shakeInput.type='checkbox';shakeInput.checked=save.settings.shake;shakeInput.onchange=()=>{save.settings.shake=shakeInput.checked;persist();sfx('click');};shake.append(shakeInput,document.createTextNode('Screen shake'));controls.append(shake);
- const volume=document.createElement('label');const slider=document.createElement('input');slider.type='range';slider.min=0;slider.max=1;slider.step=.05;slider.value=save.settings.volume;slider.oninput=()=>{save.settings.volume=+slider.value;persist();updateMusic();};volume.append(document.createTextNode('Volume'),slider);controls.append(volume);extra.append(controls);
- const actions=document.createElement('div');actions.className='original-options-extras-actions';
- actions.append(artButton('Controls',()=>controlsScreen(settings)),artButton('About',about),artButton('Export save',exportSave),artButton('Import save',importSave),artButton('Reset all',resetProgressScreen));
- extra.append(actions);pane.append(extra);
+ state='settings';resetInput();pageBackdrop();
+ optionsScreen({ui,settings:save.settings,play:uiSound,back:menu,controls:()=>controlsScreen(settings),about,exportSave,importSave,reset:resetProgressScreen,
+  change:(id,value)=>{save.settings[id]=value;persist();if(id==='music'||id==='volume')updateMusic();}});
 }
 function exportSave(){const blob=new Blob([JSON.stringify(save,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sketchman-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 function importSave(){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const raw=JSON.parse(await input.files[0].text());if(raw.version!==1||!Array.isArray(raw.unlocked))throw Error();save=normalizeSave(raw);persist();updateControlHint();settings();toast('Progress imported.');}catch{toast('That is not a valid Sketchman save file.');}};input.click();}
-function about(){state='about';const {c}=screen('A notebook full of trouble',{close:settings});c.innerHTML=`<div class="how"><div><img src="${ICON('CHR_Jump_05')}" alt=""><b>Jump & double jump</b><br>Tap JUMP or press ${keyLabel(save.settings.controls.jump)}. Press again while airborne.</div><div><img src="${ICON('CHR_Glide_01')}" alt=""><b>Glide</b><br>After two jumps, press a third time and hold to slow your fall.</div><div><img src="${ICON('CHR_RunNGun_01')}" alt=""><b>Fire</b><br>Hold FIRE or ${keyLabel(save.settings.controls.fire)}. Shoot red obstacles, enemies, and their bullets.</div><div><img src="${ICON('CON_Coin_01')}" alt=""><b>Upgrade</b><br>Collect coins. Complete missions. Unlock ten weapons and stock up on powerups.</div></div><p class="note">Super Sketchman: hold Jump to fly up, release to descend. P or Esc pauses. Touch controls support jumping and shooting together.</p><p class="note">Browser recreation of Sketchman 1.0.5, based on the supplied Android APK. Original artwork, animation and audio belong to their original creators, Miniclip / BlitPop. Gameplay is reimplemented for modern browsers; normal obstacle patterns and animation timings are recovered from the APK; remaining behavior is reimplemented. Purchases use earned game coins.</p>`;c.append(button('Try the tutorial →',()=>startRun(true),'ink primary'));}
+function about(){
+ state='about';resetInput();pageBackdrop();
+ aboutScreen({ui,play:uiSound,back:settings,icons:frame=>ICON(frame),jumpKey:keyLabel(save.settings.controls.jump),fireKey:keyLabel(save.settings.controls.fire)});
+}
 window.addEventListener('keydown',e=>{const k=e.code;
  if(state==='controls'&&captureControl){e.preventDefault();if(e.repeat)return;if(k==='Escape'){captureControl=null;controlsScreen(controlsReturn);return;}const next=bindControl(save.settings.controls,captureControl,k);if(next){save.settings.controls=next;captureControl=null;persist();updateControlHint();sfx('click');controlsScreen(controlsReturn);}return;}
- if(e.repeat){if(state==='playing'&&Object.values(save.settings.controls).includes(k))e.preventDefault();return;}if(k==='Escape'||k===save.settings.controls.pause){if(state==='game-modes'&&k==='Escape'){e.preventDefault();menu();}else if(state==='playing'){e.preventDefault();pause();}else if(state==='paused'){e.preventDefault();resume();}return;}
+ if(e.repeat){if(state==='playing'&&Object.values(save.settings.controls).includes(k))e.preventDefault();return;}if(k==='Escape'||k===save.settings.controls.pause){if(k==='Escape'&&['game-modes','settings','skins'].includes(state)){e.preventDefault();menu();}else if(k==='Escape'&&['about','reset'].includes(state)){e.preventDefault();settings();}else if(state==='playing'){e.preventDefault();pause();}else if(state==='paused'){e.preventDefault();resume();}return;}
  if(state==='game-modes'){
   if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(k)){e.preventDefault();browseMode(k==='ArrowLeft'||k==='KeyA'?-1:1);return;}
   if(k==='Enter'&&!e.target.closest?.('button')){e.preventDefault();confirmGameMode();return;}
@@ -1095,7 +999,7 @@ scheduleLoadingFullscreenChecks();
 let simulationRemainder=0;
 function frame(now){const dt=Math.max(0,Math.min((now-last)/1000||0,.1));last=now;anim+=dt;
  if(state==='playing'&&world){simulationRemainder+=dt;while(simulationRemainder>=1/60-1e-9&&state==='playing'){world.update(1/60);emberTrail.step(world,selectedSkin==='obsidian_ember',1/60,PLAYER_X);tipTime+=1/60;simulationRemainder-=1/60;if(world.dead&&world.deathTime>1.25)finishRun();}}else simulationRemainder=0;
- if(world&&state==='over')renderGameOver();else if(world&&['playing','paused'].includes(state))renderWorld();else if(state==='menu')renderMenu();else if(state==='settings')renderOriginalOptions();else if(state==='select'){selectionMotion.advance(dt);renderWeaponSelection();}else if(state==='game-modes'){modeCarousel.motion.advance(dt);updateModeCarousel();renderModeSelection();}else if(state==='skins')updateSkinPreview();requestAnimationFrame(frame);
+ if(world&&state==='over')renderGameOver();else if(world&&['playing','paused'].includes(state))renderWorld();else if(state==='menu')renderMenu();else if(state==='select'){selectionMotion.advance(dt);renderWeaponSelection();}else if(state==='game-modes'){modeCarousel.motion.advance(dt);updateModeCarousel();renderModeSelection();}else if(state==='skins')skinsView?.tick(anim);requestAnimationFrame(frame);
 }
 async function boot(){try{fullscreenCheckDuringLoading();const menuPortraitsReady=preloadMenuPortraits();const skinThumbsReady=preloadSkinThumbnails().catch(e=>{console.error('Skin thumbnails failed:',e);return 0;});const bossAudioReady=soundPlayer.preload([BOSS_SHOT_SOUND,BOSS_COCK_SOUND]);let atlasProgress=0,uiProgress=0;let intro=null;const introReady=loadIntroArt().then(images=>{intro=createNotebookIntro({canvas:$('#game'),images,kit:introKit});intro.wait();$('#loading').classList.add('on-desk');progress();}).catch(e=>console.error('Intro art unavailable:',e));const progress=()=>{const v=atlasProgress*.7+uiProgress*.3;$('#progress').value=v;intro?.setProgress(v/100);};$('#loadStatus').textContent='Loading artwork and menu textures';const uiReady=preloadUiImages(UI_IMAGE_URLS,{onProgress:(done,total)=>{uiProgress=done/total*100;progress();}});uiReady.catch(()=>{});warmMenuMusic();[sprites,missions,normalData]=await Promise.all([fetch('assets/sprites.json?v=boomerang-02').then(r=>r.json()),fetch('assets/missions.json').then(r=>r.json()),fetch('assets/normal-patterns.json').then(r=>r.json())]);const sheets=new Map();for(const [n,s]of Object.entries(sprites)){const key=s.atlas+'_'+s.v[0];if(!sheets.has(key))sheets.set(key,{atlas:s.atlas,index:s.v[0],names:[]});sheets.get(key).names.push(n);}let loaded=0;const queue=[...sheets.values()];
  await Promise.all(Array.from({length:2},async()=>{while(queue.length){const sheet=queue.shift();await new Promise((resolve,reject)=>{
