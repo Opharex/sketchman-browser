@@ -1,5 +1,5 @@
 // The Options page, with its "start fresh?" and "how to play" cards.
-import {INK,RED,ICONS,art,inkButton,backArrow,sheet,place,painting,sticker,tape,words,ink,cross,tick,seeded} from './sketch-ui.js?v=sketch-01';
+import {INK,RED,ICONS,art,inkButton,backArrow,sheet,place,painting,sticker,tape,words,ink,cross,tick,seeded} from './sketch-ui.js?v=sketch-02';
 
 const BLUE={fill:'#1c8fe6',stroke:'#63cbf8'},PALE={fill:'#cfeafb',stroke:'#ffffff'},NOTE={fill:'#ffe27a',stroke:'#fff3bd'},
  SKY={fill:'#2aa4ee',stroke:'#7ad6fb'},GREY={fill:'#a9b7c2',stroke:'#cbd5dc'},CORAL={fill:'#e8584c',stroke:'#f9948a'},CREAM={fill:'#fbf7e8',stroke:'#efe8cf'};

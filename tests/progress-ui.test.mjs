@@ -12,12 +12,11 @@ test('Weapon selection exposes Missions and keeps selected weapon when returning
  assert.match(game,/const backToWeapons=\(\)=>playSelect\(SELECTION_ORDER\[selectionIndex\]\)/);
  assert.match(css,/\.weapon-selection \.selection-missions/);
 });
-test('Game over uses the original APK panel and shows missions without changing progress',()=>{
+test('Game over and its mission recap keep every action without changing progress',()=>{
  const view=fs.readFileSync(new URL('../dist/game-over.js',import.meta.url),'utf8');
- assert.match(view,/draw\('IMM_GameOver_01'/);
- assert.match(view,/draw\('MSN_MissionsDisplay_01'/);
- assert.match(game,/drawMissionRecap\(\{ctx,draw:drawFrame,rows:missionDisplayRows\(missions,save\)/);
- for(const label of ['Menu','Retry','Shop','Weapons','Missions','Share score'])assert.ok(game.includes("'"+label+"'"),label);
+ for(const label of ['Menu','Retry','Shop','Weapons','Missions','Share score','Next'])assert.ok(view.includes("'"+label+"'"),label);
+ assert.doesNotMatch(view,/save\./);
+ assert.match(game,/missionRecap\(\{ui,rows:missionDisplayRows\(missions,save\)/);
 });
 test('Mission snapshot honors incomplete counts and completed rows',()=>{
  const s=freshSave();s.missionProgress={'0':15,'40':8,'80':1};s.completed=[40];
@@ -41,9 +40,9 @@ test('Separate leaderboard records persist without cross-mode leakage',()=>{
  assert.deepEqual(scoreboardForMode(freshSave(),BOMB_MODE).scores,[]);
 });
 test('Scores screen supports separate selectable modes and empty records',()=>{
- assert.match(game,/tabs\.setAttribute\('role','tablist'\)/);
- assert.match(game,/scoreboardForMode\(save,modeId\)/);
- assert.match(game,/panel\.replaceChildren\(\)/);
- assert.match(game,/if\(!records\.length\)/);
- assert.match(css,/\.score-mode-tabs/);
+ const view=fs.readFileSync(new URL('../dist/menu-pages.js',import.meta.url),'utf8');
+ assert.match(view,/tabs\.setAttribute\('role','tablist'\)/);
+ assert.match(game,/boardFor:id=>scoreboardForMode\(save,id\)/);
+ assert.match(view,/panel\.replaceChildren\(\)/);
+ assert.match(view,/if\(!records\.length\)/);
 });

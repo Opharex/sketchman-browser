@@ -85,13 +85,8 @@
 #loading{background:#efefdd;gap:12px;justify-content:center}#loading .loading-film{width:100%;height:auto;aspect-ratio:1536/793;object-fit:contain}#loading progress{width:35%;height:5px}#loading #loadStatus{font-size:clamp(10px,1.4vw,16px)}#frame:has(#loading) #mobileFullscreen{display:none}
 /* Pause styling retained from the GitHub version. */
 /* Pause screen: the same ink-blue, notebook-paper visual language as the main game. */
-.paused .sketch-pause{inset:12% 23%;border:3px solid #285b87;border-radius:13px 9px 15px 10px;background:#efefdc url('shop-art/IMM_MenuBack_01.png') center/100% 100%;box-shadow:5px 6px 0 #143b5a66;padding:4%;font-family:'Comic Sans MS','Trebuchet MS',sans-serif;color:#164875}
-.paused .sketch-pause h1{font-family:inherit;font-style:italic;font-weight:900;color:#17588c;text-shadow:2px 2px 0 #d5e9ee;letter-spacing:1px}
-.paused .sketch-pause .actions{width:90%;gap:8px}
-.paused .sketch-pause .ink{width:100%;background:#72c9ed;border:2px solid #24567f;border-radius:13px 8px 14px 9px;color:#123f66;box-shadow:2px 3px 0 #234c7055;font-family:inherit;font-style:italic;font-weight:bold;text-shadow:none}
-.paused .sketch-pause .ink.primary{background:#159adb;color:#fff;text-shadow:1px 1px #1d5077}
 .weapon-selection{touch-action:none}
-@media(max-width:600px){.paused .sketch-pause{inset:7% 15%;padding:3%}.paused .sketch-pause .actions{gap:5px}}
+
 
 /* Shared interaction language for the recreated sketchbook UI. */
 :root{--sketch-ink:#173f66;--sketch-blue:#2078b8;--sketch-paper:#f4f2df;--sketch-focus:#d0473b}
@@ -176,12 +171,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 
 /* Mobile pause OVERLAY sizing. Do not change the in-game pause HUD button. */
-.paused .sketch-pause{inset:14% 29%;padding:2.5%;gap:4px;min-height:0}
-.paused .sketch-pause h1{font-size:clamp(14px,2.4vw,25px);margin:0}
-.paused .sketch-pause .actions{width:94%;gap:4px;flex:1;min-height:0;justify-content:space-evenly}
-.paused .sketch-pause .menu-art-button{width:100%;min-width:0;min-height:0;height:auto;flex:1 1 0;max-height:45px}
-.paused .sketch-pause .menu-art-button>:is(img,.menu-lettering){height:70%;max-height:28px}
-@media(max-width:600px),(max-height:550px){.paused .sketch-pause{inset:9% 25%;padding:2%}.paused .sketch-pause .actions{gap:3px}}
+
 
    Scroll belongs to the card grid, never the game's viewport or overlay. */
 
@@ -199,17 +189,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
  height:70%;max-height:85%;max-width:88%
 }
 /* Independent Classic / Oops All Bombs boards. */
-.score-mode-tabs{display:flex;gap:8px;margin:0 0 8px;width:100%;flex-shrink:0}
-.score-mode-tab{flex:1;min-width:0;padding:7px 10px;border:2px solid #38698d;
  border-radius:10px;background:#d5e8ee;color:#174268;
  font:italic 800 clamp(11px,1.5vw,18px) 'Trebuchet MS',sans-serif;
  cursor:pointer;box-shadow:2px 3px 0 #2040602b}
-.score-mode-tab.active{background:#187bb5;color:#fff;text-shadow:1px 1px #13436b}
-.score-mode-tab:focus-visible{outline:3px solid #d0473b;outline-offset:2px}
-.score-mode-panel{min-height:0;overflow:auto;padding:0 3px}
-.score-mode-panel .stats{margin:1.8% 0 2.8%}
-.score-mode-panel .empty{padding:4% 2%}
-.score-mode-panel .ink{display:block;margin:5px auto 12px}
 /* The 3 live objectives sit in the scrollable result area, not over navigation. */
 .mission-recap{text-align:left;background:#f6f4e8cc;border:1px solid #7ba2b9aa;
  border-radius:8px;padding:6px 11px;margin-top:8px}
@@ -223,8 +205,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .mission-recap-count{font-size:clamp(10px,1.2vw,14px);text-align:center;margin:5px 0 0}
 .mission-completed .reward{color:#2c7657}
 @media(max-width:600px),(max-height:420px){
- .score-mode-tabs{gap:4px;margin-bottom:4px}
- .score-mode-tab{padding:5px 3px;border-width:1px;font-size:clamp(10px,2.2vw,13px)}
  .mission-recap{padding:4px 7px}
  .mission-recap .mission{padding:3px 2px;gap:5px}
  .mission-recap .mission img{width:20px;height:20px}
@@ -269,12 +249,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .reset-screen p{max-width:34em;margin:0;color:#173f68}
 
 /* Game Over is painted on the canvas; these are its hit areas. */
-.screen-game-over{position:absolute;inset:0}
-.screen-game-over .game-over-hit{position:absolute;background:transparent;border:0;box-shadow:none;padding:0;border-radius:18px;touch-action:manipulation;cursor:pointer}
-.screen-game-over .game-over-hit:focus-visible{outline:3px solid #fff}
-#frame:has(.screen-game-over) #mobileFullscreen{display:none}
-.screen-game-over .menu-art-button{position:absolute;min-width:0;min-height:0}
-.screen-game-over .menu-art-button>:is(img,.menu-lettering){width:88%;height:80%;max-height:none}
+
 
 html.turned #app,html.turned #app.app-expanded{position:fixed;inset:auto;top:0;left:0;width:var(--viewport-width);height:var(--viewport-height);max-width:none;transform-origin:0 0;transform:translateX(var(--viewport-height)) rotate(90deg);display:flex;flex-direction:column;align-items:center;justify-content:center;background:#152534;padding:env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top)}
 html.turned #app #frame,html.turned #app.app-expanded #frame{width:min(calc(var(--viewport-width) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),calc((var(--viewport-height) - env(safe-area-inset-left) - env(safe-area-inset-right))*1.5));height:auto;aspect-ratio:3/2;flex:none;box-shadow:none}
@@ -312,3 +287,14 @@ html.turned .weapon-selection{touch-action:none}
 @keyframes sk-wiggle{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
 @keyframes sk-slap{0%{transform:scale(1.18) rotate(-4deg)}60%{transform:scale(.95)}}
 @media (prefers-reduced-motion:reduce){.sk-page,#ui .sk-button.sk-slap,#ui .sk-button.sk-rattle,#ui .sk-button.sk-loading{animation:none}}
+.sk-group{position:absolute;pointer-events:none}.sk-group>*{pointer-events:auto}
+.sk-over{animation:sk-drop .3s ease-out}
+.sk-pause{background:#10233a80}
+.sk-stamp{animation:sk-slap .3s ease-out}
+.sk-shake{animation:sk-wiggle .1s linear 4}
+.sk-fly{position:absolute;pointer-events:none;object-fit:contain;z-index:3}
+#ui .sk-button.sk-pulse{animation:sk-pulse .9s ease-in-out infinite}
+#ui .sk-button.sk-spent{animation:none;opacity:.45}
+@keyframes sk-drop{from{opacity:0;transform:translateY(-5%) rotate(-1deg)}}
+@keyframes sk-pulse{50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.sk-over,.sk-stamp,.sk-shake,#ui .sk-button.sk-pulse{animation:none}}

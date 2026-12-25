@@ -12,6 +12,6 @@ test('every try-on pose uses real frames and hands back to running',()=>{
 test('menu sounds all ship with the game',()=>{
  const game=readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');
  const table=game.match(/const UI_SOUNDS=\{(.*?)\};/)[1],files=[...table.matchAll(/'(S_[^']+\.wav)'/g)].map(m=>m[1]);
- assert.equal(files.length,11);
+ assert.equal(files.length,12);
  for(const f of files)assert.ok(existsSync(new URL('../dist/assets/Sounds/Sfx/'+f,import.meta.url)),f);
 });

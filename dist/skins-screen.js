@@ -1,5 +1,5 @@
 // The Skins page: a taped-up practice sheet on the left, a sticker album on the right.
-import {INK,art,inkButton,backArrow,sheet,place,sticker,tape,words,ink,tick,seeded} from './sketch-ui.js?v=sketch-01';
+import {INK,art,inkButton,backArrow,sheet,place,sticker,tape,words,ink,tick,seeded} from './sketch-ui.js?v=sketch-02';
 import {frameOf,frameName} from './animation.js?v=boomerang-02';
 
 export const POSES=Object.freeze([['run','Run'],['jump','Jump'],['glide','Glide'],['fire','Fire']]);

@@ -79,6 +79,17 @@ export const ICONS={
  help(c){c.save();c.beginPath();c.arc(0,0,30,0,7);c.fillStyle='#fff';c.fill();c.strokeStyle=INK;c.lineWidth=4;c.stroke();c.restore();words(c,'?',0,1,54);},
  save(c){ink(c,[[-32,6],[-32,30],[32,30],[32,6]],6);ink(c,[[-9,-30],[9,-30],[9,-6],[21,-6],[0,18],[-21,-6],[-9,-6]],4,INK,true,'#fff');},
  load(c){ink(c,[[-32,6],[-32,30],[32,30],[32,6]],6);ink(c,[[-9,18],[9,18],[9,-6],[21,-6],[0,-30],[-21,-6],[-9,-6]],4,INK,true,'#fff');},
+ home(c){ink(c,[[-27,-2],[-27,30],[27,30],[27,-2]],4,INK,true,'#fff');ink(c,[[-38,2],[0,-32],[38,2]],11);ink(c,[[-38,2],[0,-32],[38,2]],5,'#fff');ink(c,[[-8,30],[-8,10],[8,10],[8,30]],4);},
+ replay(c){
+  for(const [w,color]of [[19,INK],[11,'#fff']]){c.save();c.lineCap='round';c.beginPath();c.arc(0,2,27,-.5,4.5);c.strokeStyle=color;c.lineWidth=w;c.stroke();c.restore();}
+  ink(c,[[-22,-40],[6,-27],[-15,-6]],4,INK,true,'#fff');
+ },
+ play(c){ink(c,[[-20,-30],[30,0],[-20,30]],5,INK,true,'#fff');},
+ cart(c){ink(c,[[-40,-26],[-27,-23],[-18,14],[24,14]],6);ink(c,[[-23,-15],[36,-15],[27,6],[-17,6]],4,INK,true,'#fff');for(const x of [-12,19]){c.save();c.beginPath();c.arc(x,27,7,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=4;c.strokeStyle=INK;c.stroke();c.restore();}},
+ gun(c){ink(c,[[-34,-18],[34,-18],[34,-2],[2,-2],[-3,26],[-22,26],[-18,-2],[-34,-2]],4,INK,true,'#fff');ink(c,[[2,-2],[8,11],[-1,11]],3);},
+ list(c){ink(c,[[-26,-32],[26,-32],[26,32],[-26,32]],4,INK,true,'#fff');for(const y of [-17,1,19]){tick(c,-13,y,7);ink(c,[[0,y+2],[17,y]],3);}},
+ share(c){ink(c,[[-20,0],[20,-22]],6);ink(c,[[-20,0],[20,22]],6);for(const [x,y]of [[-22,0],[22,-24],[22,24]]){c.save();c.beginPath();c.arc(x,y,11,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=4;c.strokeStyle=INK;c.stroke();c.restore();}},
+ menu(c){for(const y of [-18,0,18]){ink(c,[[-26,y],[26,y-1]],12);ink(c,[[-26,y],[26,y-1]],5,'#fff');}},
  eraser(c){
   c.save();c.rotate(-.55);ink(c,[[-32,-15],[8,-15],[8,15],[-32,15]],4,INK,true,'#f58f9a');ink(c,[[8,-15],[32,-15],[32,15],[8,15]],4,INK,true,'#fff');c.restore();
   ink(c,[[-22,31],[24,31]],3);ink(c,[[-8,24],[2,24]],3);
@@ -110,3 +121,33 @@ export function backArrow(parent,onPress){
  const im=document.createElement('img');im.src='shop-art/IMM_BackButton_01.png';im.alt='';b.append(im);b.onclick=onPress;parent.append(b);return b;
 }
 export function sheet(ui,label){const s=document.createElement('section');s.className='sk-page';s.setAttribute('aria-label',label);ui.append(s);return s;}
+
+export const BLUE={fill:'#1c8fe6',stroke:'#63cbf8'},SKY={fill:'#2aa4ee',stroke:'#7ad6fb'},PALE={fill:'#cfeafb',stroke:'#ffffff'},NOTE={fill:'#ffe27a',stroke:'#fff3bd'},
+ CREAM={fill:'#fbf7e8',stroke:'#efe8cf'},CORAL={fill:'#e8584c',stroke:'#f9948a'},GREEN={fill:'#2fae57',stroke:'#7edc96'},GOLD={fill:'#ffc62e',stroke:'#ffe48a'};
+export function icon(c,name,x,y,scale=1){c.save();c.translate(x,y);c.scale(scale,scale);ICONS[name](c);c.restore();}
+// Handwriting for body text and changing numbers.
+export function say(c,value,x,y,size=22,{color=INK,align='center',max,halo=false}={}){
+ c.save();c.font=`bold ${size}px 'Comic Sans MS','Chalkboard SE','Comic Neue',cursive`;c.textAlign=align;c.textBaseline='middle';
+ if(halo){c.lineJoin='round';c.strokeStyle='#fffdf3';c.lineWidth=size*.22;c.strokeText(String(value),x,y,max);}
+ c.fillStyle=color;c.fillText(String(value),x,y,max);c.restore();
+}
+// Draws a game picture once it has loaded, then repaints the piece that asked.
+const pictures=new Map();
+export function picture(c,src,x,y,w,h){
+ let p=pictures.get(src);
+ if(!p){p={image:new Image(),waiting:new Set()};pictures.set(src,p);p.image.onload=()=>{for(const canvas of p.waiting)canvas.paint?.();p.waiting.clear();};p.image.src=src;}
+ if(p.image.complete&&p.image.naturalWidth){const k=Math.min(w/p.image.naturalWidth,h/p.image.naturalHeight);c.drawImage(p.image,x-p.image.naturalWidth*k/2,y-p.image.naturalHeight*k/2,p.image.naturalWidth*k,p.image.naturalHeight*k);}
+ else p.waiting.add(c.canvas);
+}
+export const coin=(c,x,y,size=36)=>picture(c,'icons/CON_Coin_01.png',x,y,size,size);
+// A sticker button with a doodle, lettering, or both side by side.
+export function chip(parent,x,y,w,h,aria,onPress,{text,glyph,colors=BLUE,seed=5,size}={}){
+ return inkButton(parent,x,y,w,h,aria,onPress,(c,bw,bh)=>{
+  sticker(c,0,0,bw,bh,{...colors,seed,r:18,rim:5});
+  const letter=size||Math.min(46,bh*.6);
+  if(glyph&&text){icon(c,glyph,40,bh/2,Math.min(.72,bh/105));words(c,text,(bw+62)/2,bh/2+1,letter,bw-84);}
+  else if(glyph)icon(c,glyph,bw/2,bh/2,Math.min(1.2,bh/84));
+  else words(c,text,bw/2,bh/2+1,letter,bw-24);
+ });
+}
+export function hidden(parent,tag,text){const n=document.createElement(tag);n.className='sk-sr';n.textContent=text;parent.append(n);return n;}

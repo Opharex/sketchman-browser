@@ -1,4 +1,5 @@
-import {drawGameOver,drawMissionRecap,GAME_OVER_HITS} from './game-over.js?v=apk-01';
+import {gameOverScreen,missionRecap} from './game-over.js?v=sketch-02';
+import {pauseScreen,scoresScreen,missionsScreen,controlsPage,codesPage} from './menu-pages.js?v=sketch-02';
 import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=apk-02';
 import {drawFrostParticles} from './frost-particles.js?v=frost-inked-02';
 import {EmberTrail,drawEmberPreview} from './ember-trail.js?v=obsidian-ember-inked-02';
@@ -21,8 +22,8 @@ import {frameOf,frameName,playerFrame,framePlacement,enemyFrame} from './animati
 import {BOOMERANG,showcase} from './boomerang-flight.js';
 import {ensureBoomerangArt,boomerangReady,drawThrower,drawTucked,drawFlight,worldFlightPath} from './boomerang-art.js?v=boomerang-02';
 import {sceneryTile} from './normal-run.js';
-import {optionsScreen,resetScreen,aboutScreen} from './options-screen.js?v=sketch-01';
-import {skinsScreen as skinsPage} from './skins-screen.js?v=sketch-01';
+import {optionsScreen,resetScreen,aboutScreen} from './options-screen.js?v=sketch-02';
+import {skinsScreen as skinsPage} from './skins-screen.js?v=sketch-02';
 import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=bound-skins-02';
 import {MENU_PORTRAIT_FRAME,choosePortrait,preloadMenuPortraits} from './menu-portraits.js?v=bound-skins-02';
 
@@ -130,7 +131,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'STUCK ON YOU!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'INKED IN!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -443,7 +444,6 @@ function renderWorld(){
 }
 
 function button(label,fn,cls='ink'){const b=document.createElement('button');b.className=cls;b.textContent=label;b.onclick=()=>{sfx('click');fn();};return b;}
-function screen(title,{close=menu,balance=false}={}){if(state==='over'&&world)renderWorld();else{paper();notebook();}ui.innerHTML='';const s=document.createElement('section');s.className='screen';const h=document.createElement('header');const t=document.createElement('h1');t.textContent=title;h.append(t);if(balance){const bal=document.createElement('span');bal.className='balance';bal.textContent=`◉ ${fmt(save.coins)}`;h.append(bal);}const b=button('',close,'screen-back-arrow');b.setAttribute('aria-label','Back');b.innerHTML='<img src="shop-art/IMM_BackButton_01.png" alt="">';h.append(b);s.append(h);const c=document.createElement('div');c.className='content';s.append(c);ui.append(s);return {s,c,h};}
 const MAIN_MENU_BUTTONS=[
  ['Play',gameModesScreen],['Shop',()=>shop('menu')],['Scores',scores],
  ['Tutorial',()=>startRun(true)],['Options',settings],['Skins',skinsScreen],['Controls',()=>controlsScreen(menu)]
@@ -543,7 +543,7 @@ function skinIcon(id){
  return STATIC_SKIN_ICONS.get(id);
 }
 // Sounds shared by the Options and Skins pages.
-const UI_SOUNDS={page:['S_0055_PageFlipA.wav',.5],toggleOn:['S_0060_ToggleOn.wav',.6],toggleOff:['S_0061_ToggleOff.wav',.6],tick:['S_0062_Tick.wav',.5],scribble:['S_0063_Scribble.wav',.6],sticker:['S_0064_StickerSlap.wav',.7],erase:['S_0065_Eraser.wav',.7],jump:['S_0011_Jump.wav',.4],glide:['S_0013_Glide.wav',.4],shot:['S_0002_GunFire.wav',.28],step:['S_0001_Click.wav',.4]};
+const UI_SOUNDS={page:['S_0055_PageFlipA.wav',.5],toggleOn:['S_0060_ToggleOn.wav',.6],toggleOff:['S_0061_ToggleOff.wav',.6],tick:['S_0062_Tick.wav',.5],scribble:['S_0063_Scribble.wav',.6],sticker:['S_0064_StickerSlap.wav',.7],erase:['S_0065_Eraser.wav',.7],coin:['S_0016_Coin2.wav',.45],jump:['S_0011_Jump.wav',.4],glide:['S_0013_Glide.wav',.4],shot:['S_0002_GunFire.wav',.28],step:['S_0001_Click.wav',.4]};
 const UI_SOUND_URLS=Object.values(UI_SOUNDS).map(([file])=>'assets/Sounds/Sfx/'+file);
 // `force` lets the Sound switch be heard as it goes off.
 function uiSound(name,force=false,rate=1){const [file,volume]=UI_SOUNDS[name];if(save.settings.sound||force)soundPlayer.play('assets/Sounds/Sfx/'+file,save.settings.volume*volume,{rate});}
@@ -589,23 +589,11 @@ function menu(){
  if(!storageOK)toast('Browser storage is unavailable. Progress will last for this session.');
 }
 function codesScreen(){
- const {s,c}=screen('Enter Code',{close:menu});state='codes';s.classList.add('center','codes-screen');s.tabIndex=0;
- let entry='';
- const display=document.createElement('div');display.className='code-display';display.setAttribute('role','status');display.setAttribute('aria-live','polite');
- const show=()=>{display.textContent=[0,1,2,3].map(i=>entry[i]??'_').join(' ');};
- const press=key=>{
-  sfx('click');
-  if(key==='Clear'){entry='';show();return;}
-  if(key==='Delete'){entry=entry.slice(0,-1);show();return;}
-  if(entry.length>=4)return;entry+=key;show();
-  if(entry.length<4)return;
-  if(entry===MONEY_CODE){save.unlimited=true;persist();sfx('complete');menu();toast('Code accepted: unlimited coins!');}
-  else{entry='';toast('That code does nothing.');show();}
- };
- const pad=document.createElement('div');pad.className='code-pad';
- for(const key of ['1','2','3','4','5','6','7','8','9','Clear','0','Delete'])pad.append(button(key,()=>press(key),'ink'));
- s.addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key)){e.preventDefault();press(e.key);}else if(e.key==='Backspace'){e.preventDefault();press('Delete');}else if(e.key==='Escape'){e.preventDefault();menu();}});
- c.append(display,pad);show();s.focus({preventScroll:true});
+ state='codes';resetInput();pageBackdrop();uiSound('page');
+ codesPage({ui,play:uiSound,back:menu,submit:entry=>{
+  if(entry!==MONEY_CODE){toast('That code does nothing.');return false;}
+  save.unlimited=true;persist();sfx('complete');menu();toast('Code accepted: unlimited coins!');return true;
+ }});
 }
 function resetProgressScreen(){
  state='reset';resetInput();pageBackdrop();
@@ -758,43 +746,39 @@ function finishRun(abandon=false){if(!world||ended)return;ended=true;if(BOSS_TES
  }
  persist();if(!abandon)gameOver();}
  function gameOver(){
-  state='over';resetInput();gameOverView={page:'result',hover:null,newBest:false};
+  state='over';resetInput();gameOverView={page:'result',newBest:false,fresh:true};
   const best=world.mode.id===CLASSIC_MODE?save.best:save.modeRecords?.[world.mode.id]?.best??0;
   gameOverView.best=Math.floor(best);gameOverView.newBest=!tutorial&&world.distance>=1&&Math.floor(world.distance)>=Math.floor(best);
   gameOverControls();
  }
 function gameOverControls(){
- ui.innerHTML='';
- const panel=document.createElement('section');panel.className='screen-game-over';panel.setAttribute('aria-label','Game Over');
- const note=document.createElement('p');note.className='selection-status';note.setAttribute('role','status');
- note.textContent=`Game over. ${fmt(world.distance)} metres, ${fmt(world.coins)} coins, ${world.kills} enemies. Personal best (${world.mode.name}): ${fmt(gameOverView.best)} metres.`;
- panel.append(note);ui.append(panel);
- const hit=(label,key,fn)=>{const b=document.createElement('button');b.type='button';b.className='game-over-hit';b.setAttribute('aria-label',label);
-  const [x,y,w,h]=GAME_OVER_HITS[key];b.style.cssText=`left:${x/9.6}%;top:${y/6.4}%;width:${w/9.6}%;height:${h/6.4}%`;
-  b.onpointerenter=b.onfocus=b.onpointerdown=()=>{gameOverView.hover=key;};b.onpointerleave=b.onblur=()=>{if(gameOverView.hover===key)gameOverView.hover=null;};
-  b.onclick=()=>{sfx('click');fn();};panel.append(b);};
- const page=name=>{gameOverView.page=name;gameOverView.hover=null;gameOverControls();};
- if(gameOverView.page==='missions'){hit('Next','next',()=>page('result'));return;}
- hit('Menu','menu',menu);hit('Retry','retry',()=>startRun());hit('Shop','shop',()=>shop('over'));
- const row=(label,fn,left)=>{const b=artButton(label,fn,'hit');b.style.cssText=`left:${left}%;top:88.5%;width:21%;height:9.5%`;panel.append(b);};
- row('Weapons',()=>playSelect(),15);
- row('Missions',()=>page('missions'),39.5);
- row('Share score',async()=>{
-  const message=`I ran ${fmt(world.distance)}m in Sketchman!`;
-  try{if(navigator.share)await navigator.share({title:'Sketchman',text:message,url:location.href});
-   else{await navigator.clipboard.writeText(`${message} ${location.href}`);toast('Score and link copied.');}}
-  catch{toast(message);}
- },64);
-}
-function renderGameOver(){
- renderWorld();ctx.fillStyle='#10233a66';ctx.fillRect(0,0,WIDTH,HEIGHT);
+ ui.innerHTML='';soundPlayer.preload(UI_SOUND_URLS);
+ const page=name=>{gameOverView.page=name;uiSound('page');gameOverControls();};
+ const go=fn=>()=>{uiSound('scribble');fn();};
  if(gameOverView.page==='missions'){
-  drawMissionRecap({ctx,draw:drawFrame,rows:missionDisplayRows(missions,save),
+  missionRecap({ui,rows:missionDisplayRows(missions,save),next:()=>page('result'),
    tally:pendingMission.length?`${pendingMission.length} completed this run · ${save.completed.length}/${missions.length} overall`:`${save.completed.length}/${missions.length} missions completed`});
- }else drawGameOver({ctx,draw:drawFrame,hover:gameOverView.hover,
-  stats:{total:Math.floor(save.coins),coins:Math.floor(world.coins),distance:Math.floor(world.distance),kills:world.kills,best:gameOverView.best,newBest:gameOverView.newBest}});
+  return;
+ }
+ const fresh=gameOverView.fresh;gameOverView.fresh=false;
+ if(fresh)uiSound('page');
+ gameOverScreen({ui,fresh,play:uiSound,
+  stats:{total:Math.floor(save.coins),coins:Math.floor(world.coins),distance:Math.floor(world.distance),kills:world.kills,best:gameOverView.best,newBest:gameOverView.newBest,mode:world.mode.name},
+  actions:{menu:go(menu),retry:go(()=>startRun()),shop:go(()=>shop('over')),weapons:go(()=>playSelect()),missions:()=>page('missions'),share:go(async()=>{
+   const message=`I ran ${fmt(world.distance)}m in Sketchman!`;
+   try{if(navigator.share)await navigator.share({title:'Sketchman',text:message,url:location.href});
+    else{await navigator.clipboard.writeText(`${message} ${location.href}`);toast('Score and link copied.');}}
+   catch{toast(message);}
+  })}
+ });
 }
-function pause(){if(state!=='playing')return;state='paused';resetInput();muteForPause=true;updateMusic();const overlay=document.createElement('div');overlay.className='paused';ui.append(overlay);const panel=document.createElement('section');panel.className='screen center sketch-pause';panel.innerHTML='<h1>PAUSED</h1>';const a=document.createElement('div');a.className='actions';a.append(artButton('Resume',resume),artButton('Shop',()=>shop('paused')),artButton('Controls',()=>controlsScreen(()=>{state='playing';attachHud();pause();})),artButton('Restart',()=>{finishRun(true);startRun();}),artButton('Menu',()=>{finishRun(true);menu();}));panel.append(a);overlay.append(panel);}
+function renderGameOver(){renderWorld();ctx.fillStyle='#10233a80';ctx.fillRect(0,0,WIDTH,HEIGHT);}
+function pause(){
+ if(state!=='playing')return;state='paused';resetInput();muteForPause=true;updateMusic();soundPlayer.preload(UI_SOUND_URLS);uiSound('page');
+ pauseScreen({ui,distance:world.distance,coins:world.coins,play:uiSound,actions:{resume,shop:()=>shop('paused'),
+  controls:()=>controlsScreen(()=>{state='playing';attachHud();pause();}),
+  restart:()=>{finishRun(true);startRun();},menu:()=>{finishRun(true);menu();}}});
+}
 function resume(){if(!world||world.dead)return;state='playing';resetInput();attachHud();muteForPause=false;updateMusic();last=performance.now();}
 const ITEMS=[
  {id:'double',name:'Double Coins',category:'Profit',cost:500,qty:10,icon:'STR_ICO_CoinsX2_01',desc:'Each collected coin is worth double.'},
@@ -820,114 +804,32 @@ function shop(from=returnState){
  });
 }
 function equip(id){const group=id.startsWith('head')?'head':id.toLowerCase().includes('armor')?'armor':id.toLowerCase().includes('power')?'power':null;if(group)save.equipped=save.equipped.filter(x=>!(group==='head'?x.startsWith('head'):group==='armor'?x.toLowerCase().includes('armor'):x.toLowerCase().includes('power')));save.equipped.push(id);}
- // Shared objective display for Missions and post-run results.
- function missionEntry(row,compact=false){
-  const item=document.createElement('div');
-  item.className='mission'+(compact?' mission-compact':'')+(row.completed?' mission-completed':'');
-  const icon=document.createElement('img');
-  icon.src=ICON(row.group===0?'CON_Coin_01':row.group===1?'CHR_Run_01':'STR_ICO_WeaponA_01');icon.alt='';
-  const detail=document.createElement('div'),title=document.createElement('b'),count=document.createElement('small');
-  title.textContent=row.text;
-  count.textContent=row.completed?'Complete!':`${fmt(row.progress)} / ${fmt(row.target)}${compact?'':row.cumulative?' · Across runs':' · In one run'}`;
-  const progress=document.createElement('progress');progress.value=row.progress;progress.max=row.target;
-  progress.setAttribute('aria-label',row.text+' progress');
-  detail.append(title,count,progress);
-  const reward=document.createElement('span');reward.className='reward';
-  reward.textContent=row.completed?'READY +'+fmt(row.reward):'+'+fmt(row.reward)+' ◉';
-  item.append(icon,detail,reward);if(row.completed&&!compact){const claim=button('Collect',()=>claimMission(row.id,claim),'ink primary mission-claim');item.append(claim);}return item;
- }
- function claimMission(id,source){
+ function claimMission(id){
   const mission=missions[id];
-  if(!mission||!save.completed.includes(id)||save.missionClaimed?.includes(id))return;
+  if(!mission||!save.completed.includes(id)||save.missionClaimed?.includes(id))return false;
   save.missionClaimed??=[];save.missionClaimed.push(id);
-  save.coins+=mission.reward;persist();sfx('coin');
-  const target=ui.querySelector('.screen .balance');
-  if(source&&target){
-   const from=localRect(source),to=localRect(target);
-   for(let i=0;i<9;i++){
-    const coin=document.createElement('span');coin.className='mission-flying-coin';
-    coin.textContent='◉';coin.style.left=(from.left+from.width/2)+'px';
-    coin.style.top=(from.top+from.height/2)+'px';
-    coin.style.setProperty('--fly-x',(to.left+to.width/2-from.left-from.width/2)+'px');
-    coin.style.setProperty('--fly-y',(to.top+to.height/2-from.top-from.height/2)+'px');
-    coin.style.animationDelay=(i*55)+'ms';document.body.append(coin);
-    coin.addEventListener('animationend',()=>coin.remove(),{once:true});
-   }
-  }
-  setTimeout(()=>{if(state==='missions')missionScreen();},1050);
-  source.disabled=true;source.textContent='Collected!';
-  if(target)target.textContent='◉ '+fmt(save.coins);
+  save.coins+=mission.reward;persist();sfx('coin');return {balance:Math.floor(save.coins)};
  }
- function missionScreen(){
-  state='missions';advanceMissions();persist();
+ function missionScreen(quiet){
+  state='missions';resetInput();advanceMissions();persist();pageBackdrop();if(quiet!==true)uiSound('page');
   const backToWeapons=()=>playSelect(SELECTION_ORDER[selectionIndex]);
-  const {s,c}=screen('Your missions',{close:backToWeapons,balance:true});
-  const rows=missionDisplayRows(missions,save);
-  if(rows.length)for(const row of rows)c.append(missionEntry(row));
-  else{const end=document.createElement('div');end.className='empty';end.textContent='All missions completed!';c.append(end);}
-  const note=document.createElement('p');note.className='note';
-  note.textContent=`${save.missionClaimed?.length||0} / ${missions.length} missions claimed. Collect completed rewards to unlock the next objective.`;
-  c.append(note);const actions=document.createElement('div');actions.className='actions';
-  actions.append(button('Back to weapons',backToWeapons,'ink primary'));s.append(actions);
+  missionsScreen({ui,rows:missionDisplayRows(missions,save),balance:Math.floor(save.coins),claimed:save.missionClaimed?.length||0,total:missions.length,
+   play:uiSound,back:backToWeapons,claim:claimMission,done:()=>{if(state==='missions'&&ui.querySelector('[aria-label="Your missions"]'))missionScreen(true);}});
  }
  function scores(initialMode=CLASSIC_MODE){
-  state='scores';const {c}=screen('Personal bests');
-  const tabs=document.createElement('div');tabs.className='score-mode-tabs';
-  tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Game mode records');
-  const tabButtons=new Map(),panel=document.createElement('div');
-  panel.className='score-mode-panel';panel.id='score-mode-panel';panel.setAttribute('role','tabpanel');
-  for(const mode of GAME_MODES){
-   const tab=button(mode.name,()=>showBoard(mode.id),'score-mode-tab');
-   tab.setAttribute('role','tab');tab.setAttribute('aria-controls',panel.id);
-   tab.dataset.mode=mode.id;tabs.append(tab);tabButtons.set(mode.id,tab);
-  }c.append(tabs,panel);
-  function showBoard(modeId){
-   const board=scoreboardForMode(save,modeId),records=board.scores;
-   for(const [id,tab]of tabButtons){const active=id===board.mode.id;
-    tab.classList.toggle('active',active);tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;}
-   panel.setAttribute('aria-label',board.mode.name+' records');
-   panel.replaceChildren();
-   const stats=document.createElement('div');stats.className='stats';
-   stats.innerHTML=`<div><strong>${fmt(board.best)}m</strong><span>BEST DISTANCE</span></div>
-    <div><strong>${records.length}</strong><span>TOP RECORDS</span></div>
-    <div><strong>${save.completed.length}</strong><span>MISSIONS COMPLETED</span></div>`;
-   panel.append(stats);
-   if(!records.length){
-    const empty=document.createElement('div');empty.className='empty';
-    empty.textContent=`No ${board.mode.name} runs recorded yet.`;
-    panel.append(empty,button('Choose a mode →',gameModesScreen,'ink primary'));
-   }else{
-    const table=document.createElement('table');table.className='scores';
-    table.innerHTML=`<thead><tr><th>#</th><th>Distance</th><th>Coins</th><th>Weapon</th><th>Date</th></tr></thead>
-    <tbody>${records.map((s,i)=>`<tr><td>${i+1}</td><td><b>${fmt(s.distance)}m</b></td>
-     <td>${fmt(s.coins)}</td><td>${WEAPONS[s.weapon]?.name||'Pistol'}</td>
-     <td>${new Date(s.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</td></tr>`).join('')}</tbody>`;
-    panel.append(table);
-   }
-   const note=document.createElement('p');note.className='note';
-   note.textContent='Each mode has its own leaderboard. Records are saved on this device.';
-   panel.append(note);
-  }
-  tabs.addEventListener('keydown',e=>{
-   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
-   e.preventDefault();const index=GAME_MODES.findIndex(m=>tabButtons.get(m.id)===document.activeElement);
-   const next=e.key==='Home'?0:e.key==='End'?GAME_MODES.length-1:
-    (index+(e.key==='ArrowRight'?1:-1)+GAME_MODES.length)%GAME_MODES.length;
-   const target=GAME_MODES[next];showBoard(target.id);tabButtons.get(target.id).focus();
-  });
-  showBoard(initialMode);
+  state='scores';resetInput();pageBackdrop();uiSound('page');
+  scoresScreen({ui,modes:GAME_MODES,initialMode,boardFor:id=>scoreboardForMode(save,id),missionsDone:save.completed.length,
+   weaponName:id=>WEAPONS[id]?.name||'Pistol',play:uiSound,back:menu,chooseMode:gameModesScreen});
  }
 function letterImage(label){const source=menuLettering(label),c=document.createElement('canvas');c.className='menu-lettering';c.width=source.width;c.height=source.height;c.getContext('2d').drawImage(source,0,0);c.setAttribute('aria-hidden','true');return c;}
 function artButton(label,fn,cls=''){const b=button('',fn,'menu-art-button '+cls);b.setAttribute('aria-label',label);b.append(letterImage(label));return b;}
 function updateControlHint(){const c=save.settings.controls;$('#hint').textContent=`${keyLabel(c.jump)} jump · ${keyLabel(c.fire)} fire · ${keyLabel(c.pause)} / Esc pause`;canvas.setAttribute('aria-label',`Sketchman game, use ${keyLabel(c.jump)} to jump and ${keyLabel(c.fire)} to fire`);}
 function controlsScreen(back=controlsReturn){
- controlsReturn=back;state='controls';captureControl=null;resetInput();paper();notebook();ui.innerHTML='';const panel=document.createElement('section');panel.className='controls-screen';panel.setAttribute('aria-label','Controls');ui.append(panel);
- const heading=document.createElement('h1');heading.append(letterImage('Controls'));panel.append(heading);
- const instructions=document.createElement('p');instructions.className='controls-help';instructions.append(letterImage('Choose a key to change it'));panel.append(instructions);
- const rows=document.createElement('div');rows.className='control-rows';panel.append(rows);
- for(const [action,title]of [['jump','Jump'],['fire','Fire'],['pause','Pause']]){const row=document.createElement('div');row.className='control-row';const name=document.createElement('span');name.className='control-action';name.append(letterImage(title));row.append(name);const key=artButton(keyLabel(save.settings.controls[action]),()=>{captureControl=action;for(const b of rows.querySelectorAll('button'))b.classList.remove('binding-listening');key.classList.add('binding-listening');key.replaceChildren(letterImage('Press a key'));message.textContent=`Press a key for ${title}. Escape cancels.`;},'control-key');key.setAttribute('aria-label',`Change ${title} key: ${keyLabel(save.settings.controls[action])}`);row.append(key);rows.append(row);}
- const message=document.createElement('p');message.className='control-message';message.setAttribute('role','status');message.textContent='Escape always pauses. Touch controls stay the same.';panel.append(message);
- const footer=document.createElement('div');footer.className='controls-actions';footer.append(artButton('Back',()=>{captureControl=null;back();}),artButton('Reset',()=>{save.settings.controls={...DEFAULT_CONTROLS};persist();updateControlHint();controlsScreen(back);}));panel.append(footer);
+ controlsReturn=back;state='controls';captureControl=null;resetInput();pageBackdrop();
+ const c=save.settings.controls;
+ controlsPage({ui,keys:{jump:keyLabel(c.jump),fire:keyLabel(c.fire),pause:keyLabel(c.pause)},play:uiSound,
+  back:()=>{captureControl=null;back();},rebind:action=>{captureControl=action;},
+  reset:()=>{save.settings.controls={...DEFAULT_CONTROLS};persist();updateControlHint();controlsScreen(back);}});
 }
 function settings(){
  state='settings';resetInput();pageBackdrop();
@@ -942,7 +844,7 @@ function about(){
 }
 window.addEventListener('keydown',e=>{const k=e.code;
  if(state==='controls'&&captureControl){e.preventDefault();if(e.repeat)return;if(k==='Escape'){captureControl=null;controlsScreen(controlsReturn);return;}const next=bindControl(save.settings.controls,captureControl,k);if(next){save.settings.controls=next;captureControl=null;persist();updateControlHint();sfx('click');controlsScreen(controlsReturn);}return;}
- if(e.repeat){if(state==='playing'&&Object.values(save.settings.controls).includes(k))e.preventDefault();return;}if(k==='Escape'||k===save.settings.controls.pause){if(k==='Escape'&&['game-modes','settings','skins'].includes(state)){e.preventDefault();menu();}else if(k==='Escape'&&['about','reset'].includes(state)){e.preventDefault();settings();}else if(state==='playing'){e.preventDefault();pause();}else if(state==='paused'){e.preventDefault();resume();}return;}
+ if(e.repeat){if(state==='playing'&&Object.values(save.settings.controls).includes(k))e.preventDefault();return;}if(k==='Escape'||k===save.settings.controls.pause){if(k==='Escape'&&['game-modes','settings','skins','scores'].includes(state)){e.preventDefault();menu();}else if(k==='Escape'&&state==='missions'){e.preventDefault();playSelect(SELECTION_ORDER[selectionIndex]);}else if(k==='Escape'&&['about','reset'].includes(state)){e.preventDefault();settings();}else if(state==='playing'){e.preventDefault();pause();}else if(state==='paused'){e.preventDefault();resume();}return;}
  if(state==='game-modes'){
   if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(k)){e.preventDefault();browseMode(k==='ArrowLeft'||k==='KeyA'?-1:1);return;}
   if(k==='Enter'&&!e.target.closest?.('button')){e.preventDefault();confirmGameMode();return;}
