@@ -6,7 +6,7 @@ import {createBossRig} from './boss-rig.js?v=apk-01';
 import {bossShotPose,bossRigPlacement,bossRigMuzzle,BOSS_SHOT_SOUND,BOSS_COCK_SOUND,bossShotTiming} from './boss-shot-animation.js?v=apk-01';
 import {UI_IMAGE_URLS} from './ui-assets.js?v=boomerang-02';
 import {preloadUiImages} from './ui-preload.js';
-import {playLoadingIntro} from './loading-intro.js?v=two-second-cut';
+import {createNotebookIntro,loadIntroArt,INTRO_SOUNDS} from './notebook-intro.js?v=notebook-01';
 import {fitViewport,bindTouchControls,localPoint,localRect,allowTurn} from './mobile.js?v=apk-07';
 import {createSoundPlayer} from './sound-player.js?v=apk-01';
 import {DEFAULT_CONTROLS,bindControl,keyLabel} from './controls.js';
@@ -128,14 +128,14 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'TAP IN!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'FLIP OUT!';
 let versionSplashImage=null;
-function drawVersionSplash(){
+function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
  if(!versionSplashImage?.width)return;
  // Pulse at a relaxed pace without ever covering the main-menu buttons.
  const pulse=1+.11*Math.sin(anim*3.3);
- const width=Math.min(280,versionSplashImage.width*.56)*pulse;
+ const width=Math.min(280,versionSplashImage.width*.56)*pulse*pop;
  const height=width*versionSplashImage.height/versionSplashImage.width;
  ctx.save();ctx.translate(295,178);ctx.rotate(-.13);ctx.drawImage(versionSplashImage,-width/2,-height/2,width,height);ctx.restore();
 }
@@ -222,6 +222,48 @@ function chooseNextMenuPortrait(){
  previousMenuPortrait=choosePortrait(previousMenuPortrait);
  menuPortrait=menuPortraitImages.get(previousMenuPortrait)||null;
 }
+// The finished menu art without paper, for the intro to assemble piece by piece.
+function introMenuArt(){
+ const canvas=document.createElement('canvas');canvas.width=960;canvas.height=640;const c=canvas.getContext('2d'),paint=getMainMenuPaint(),sx=MENU_SPRITE_SCALE_X,sy=MENU_SPRITE_SCALE_Y;
+ c.drawImage(paint.canvas,MENU_SPRITE_X,MENU_SPRITE_Y,paint.canvas.width*sx,paint.canvas.height*sy);
+ if(menuPortrait){const f=MENU_PORTRAIT_FRAME;c.drawImage(menuPortrait,MENU_SPRITE_X+f.x*sx,MENU_SPRITE_Y+f.y*sy,f.width*sx,f.height*sy);}
+ return {canvas,muzzle:{ox:MENU_SPRITE_X,oy:MENU_SPRITE_Y,sx,sy},buttons:Object.entries(MAIN_MENU_ART_RECTS).map(([name,rect])=>({name,rect}))};
+}
+// What the intro borrows from the game: art, the equipped skin and the mixer.
+const introKit={
+ paper:()=>assets.IMM_MenuBack_01,
+ sprite:(target,name,x,y,scale=1,alpha=1)=>drawSprite(target,name,x,y,scale,false,alpha),
+ skin:name=>cosmeticFrame(name,selectedSkin),
+ frameEdges:()=>notebook(),
+ splash:pop=>drawVersionSplash(pop),
+ menuArt:introMenuArt,
+ sound:(url,volume,rate)=>{if(save.settings.sound)soundPlayer.play(url,save.settings.volume*volume*.75,{rate});}
+};
+// Waits for the tap that browsers require before sound, then plays. A second tap skips.
+async function openNotebook(intro){
+ menuPortrait=menuPortraitImages.get(selectedSkin)||null;previousMenuPortrait=menuPortrait?selectedSkin:null;
+ const cover=$('#openNotebook');intro.ready(menuLettering('Tap to open'));cover.setAttribute('aria-label','Open the sketchbook');cover.disabled=false;
+ await soundPlayer.preload(INTRO_SOUNDS);
+ await new Promise(resolve=>{
+  let opened=false;
+  const act=()=>{
+   if(opened){intro.skip();return;}
+   opened=true;soundPlayer.unlock();primeMenuMusic();cover.setAttribute('aria-label','Skip the intro');
+   if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){finish();return;}
+   intro.play().then(finish);
+  };
+  const key=e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.key==='Tab'||e.key==='Shift')return;e.preventDefault();e.stopPropagation();soundPlayer.unlock();act();};
+  const finish=()=>{document.removeEventListener('keydown',key,true);cover.onclick=null;resolve();};
+  cover.onclick=act;document.addEventListener('keydown',key,true);
+ });
+ intro.stop();keepMenuPortrait=true;
+}
+// iPhones only let music start inside a tap, so claim it silently for later.
+function primeMenuMusic(){
+ if(!save.settings.music)return;const track=musicTrack('M_0001_Menu.mp3');track.muted=true;
+ track.play()?.then(()=>{if(music!==track)track.pause();track.muted=false;}).catch(()=>{track.muted=false;});
+}
+let keepMenuPortrait=false;
 function renderMenu(){
  paper();
  ctx.save();
@@ -603,7 +645,7 @@ function skinsScreen(){
 
 function menu(){
  if(world&&!ended)finishRun(true);
- state='menu';world=null;muteForPause=false;hoveredMainMenuButton=null;resetInput();chooseNextMenuPortrait();renderMenu();
+ state='menu';world=null;muteForPause=false;hoveredMainMenuButton=null;resetInput();if(keepMenuPortrait)keepMenuPortrait=false;else chooseNextMenuPortrait();renderMenu();
  ui.innerHTML='';setMusic('M_0001_Menu.mp3');
  for(const [label,fn]of MAIN_MENU_BUTTONS){
   const b=button(label,fn,'hit');b.setAttribute('aria-label',label);
@@ -1055,7 +1097,7 @@ function frame(now){const dt=Math.max(0,Math.min((now-last)/1000||0,.1));last=no
  if(state==='playing'&&world){simulationRemainder+=dt;while(simulationRemainder>=1/60-1e-9&&state==='playing'){world.update(1/60);emberTrail.step(world,selectedSkin==='obsidian_ember',1/60,PLAYER_X);tipTime+=1/60;simulationRemainder-=1/60;if(world.dead&&world.deathTime>1.25)finishRun();}}else simulationRemainder=0;
  if(world&&state==='over')renderGameOver();else if(world&&['playing','paused'].includes(state))renderWorld();else if(state==='menu')renderMenu();else if(state==='settings')renderOriginalOptions();else if(state==='select'){selectionMotion.advance(dt);renderWeaponSelection();}else if(state==='game-modes'){modeCarousel.motion.advance(dt);updateModeCarousel();renderModeSelection();}else if(state==='skins')updateSkinPreview();requestAnimationFrame(frame);
 }
-async function boot(){try{fullscreenCheckDuringLoading();const menuPortraitsReady=preloadMenuPortraits();const skinThumbsReady=preloadSkinThumbnails().catch(e=>{console.error('Skin thumbnails failed:',e);return 0;});const bossAudioReady=soundPlayer.preload([BOSS_SHOT_SOUND,BOSS_COCK_SOUND]);let atlasProgress=0,uiProgress=0;const progress=()=>{$('#progress').value=atlasProgress*.7+uiProgress*.3;};$('#loadStatus').textContent='Loading artwork and menu textures';const uiReady=preloadUiImages(UI_IMAGE_URLS,{onProgress:(done,total)=>{uiProgress=done/total*100;progress();}});uiReady.catch(()=>{});warmMenuMusic();const intro=playLoadingIntro($('#loading'));intro.catch(()=>{});[sprites,missions,normalData]=await Promise.all([fetch('assets/sprites.json?v=boomerang-02').then(r=>r.json()),fetch('assets/missions.json').then(r=>r.json()),fetch('assets/normal-patterns.json').then(r=>r.json())]);const sheets=new Map();for(const [n,s]of Object.entries(sprites)){const key=s.atlas+'_'+s.v[0];if(!sheets.has(key))sheets.set(key,{atlas:s.atlas,index:s.v[0],names:[]});sheets.get(key).names.push(n);}let loaded=0;const queue=[...sheets.values()];
+async function boot(){try{fullscreenCheckDuringLoading();const menuPortraitsReady=preloadMenuPortraits();const skinThumbsReady=preloadSkinThumbnails().catch(e=>{console.error('Skin thumbnails failed:',e);return 0;});const bossAudioReady=soundPlayer.preload([BOSS_SHOT_SOUND,BOSS_COCK_SOUND]);let atlasProgress=0,uiProgress=0;let intro=null;const introReady=loadIntroArt().then(images=>{intro=createNotebookIntro({canvas:$('#game'),images,kit:introKit});intro.wait();$('#loading').classList.add('on-desk');progress();}).catch(e=>console.error('Intro art unavailable:',e));const progress=()=>{const v=atlasProgress*.7+uiProgress*.3;$('#progress').value=v;intro?.setProgress(v/100);};$('#loadStatus').textContent='Loading artwork and menu textures';const uiReady=preloadUiImages(UI_IMAGE_URLS,{onProgress:(done,total)=>{uiProgress=done/total*100;progress();}});uiReady.catch(()=>{});warmMenuMusic();[sprites,missions,normalData]=await Promise.all([fetch('assets/sprites.json?v=boomerang-02').then(r=>r.json()),fetch('assets/missions.json').then(r=>r.json()),fetch('assets/normal-patterns.json').then(r=>r.json())]);const sheets=new Map();for(const [n,s]of Object.entries(sprites)){const key=s.atlas+'_'+s.v[0];if(!sheets.has(key))sheets.set(key,{atlas:s.atlas,index:s.v[0],names:[]});sheets.get(key).names.push(n);}let loaded=0;const queue=[...sheets.values()];
  await Promise.all(Array.from({length:2},async()=>{while(queue.length){const sheet=queue.shift();await new Promise((resolve,reject)=>{
   const im=new Image();im.onload=()=>{try{for(const n of sheet.names){const v=sprites[n].v,c=document.createElement('canvas');c.width=v[7];c.height=v[8];const context=c.getContext('2d');if(!context)throw new Error('Graphics memory unavailable');context.drawImage(im,v[1],v[2],v[7],v[8],0,0,v[7],v[8]);assets[n]=c;}loaded++;atlasProgress=loaded/sheets.size*100;progress();resolve();}catch(error){reject(error);}finally{im.onload=null;im.onerror=null;im.removeAttribute('src');}};
   im.onerror=()=>reject(new Error('Missing atlas: '+sheet.atlas));im.src=`assets/Graphics/${sheet.atlas}/${sheet.atlas}_${sheet.index+1}.png`;
@@ -1065,7 +1107,7 @@ async function boot(){try{fullscreenCheckDuringLoading();const menuPortraitsRead
  uiImages=await uiReady;await bossAudioReady;await skinThumbsReady;menuPortraitImages=await menuPortraitsReady;
  if(isAtlasSkin(selectedSkin))try{await ensureSkinAtlas(selectedSkin);validateSkinMetadata(sprites);}catch(error){console.error('Saved skin atlas unavailable:',error);selectedSkin=DEFAULT_SKIN;}
 
- const menuFont=uiImages.get('assets/Graphics/Fonts/S1_Dialogs22_1.png');setMenuFont(menuFont);prepareMenus();updateControlHint();$('#progress').value=100;$('#loadStatus').textContent='Ready';await intro;fullscreenCheckDuringLoading();$('#loading').remove();menu();last=performance.now();requestAnimationFrame(frame);}catch(e){$('#loadStatus').textContent='Could not load the game. Reload to try again.';console.error(e);}}
+ const menuFont=uiImages.get('assets/Graphics/Fonts/S1_Dialogs22_1.png');setMenuFont(menuFont);prepareMenus();updateControlHint();$('#progress').value=100;$('#loadStatus').textContent='Ready';await introReady;fullscreenCheckDuringLoading();if(intro)await openNotebook(intro);$('#loading').remove();menu();last=performance.now();requestAnimationFrame(frame);}catch(e){$('#loading').classList.remove('on-desk');$('#loadStatus').textContent='Could not load the game. Reload to try again.';console.error(e);}}
 // Read-only diagnostic surface for verifying the running game.
 window.sketchman={get state(){return state;},get world(){return world;},get save(){return JSON.parse(JSON.stringify(save));}};
 boot();
