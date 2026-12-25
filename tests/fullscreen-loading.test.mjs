@@ -9,6 +9,5 @@ test('loading has five staggered fullscreen checks',()=>{
 });
 test('fullscreen fallback expands even if browser blocks request',()=>{
  assert.match(game,/classList\.add\('app-expanded'\)/);
- assert.match(game,/document\.addEventListener\('pointerdown',retryFullscreenOnGesture/);
- assert.match(game,/document\.addEventListener\('keydown',retryFullscreenOnGesture/);
+ assert.match(game,/document\.addEventListener\(type,fullscreenOnGesture/);
 });

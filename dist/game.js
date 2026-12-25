@@ -7,7 +7,7 @@ import {bossShotPose,bossRigPlacement,bossRigMuzzle,BOSS_SHOT_SOUND,BOSS_COCK_SO
 import {UI_IMAGE_URLS} from './ui-assets.js?v=boomerang-02';
 import {preloadUiImages} from './ui-preload.js';
 import {playLoadingIntro} from './loading-intro.js?v=two-second-cut';
-import {fitViewport,bindTouchControls} from './mobile.js?v=apk-03';
+import {fitViewport,bindTouchControls,localPoint,localRect} from './mobile.js?v=apk-06';
 import {createSoundPlayer} from './sound-player.js?v=apk-01';
 import {DEFAULT_CONTROLS,bindControl,keyLabel} from './controls.js';
 import {setMenuFont,menuLettering} from './menu-lettering.js?v=preloaded-menus';
@@ -128,7 +128,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'SUITED UP!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'SIDEWAYS!';
 let versionSplashImage=null;
 function drawVersionSplash(){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -484,15 +484,15 @@ function gameModesScreen(){
  let drag=null;
  panel.addEventListener('pointerdown',e=>{
   if(e.target.closest('button')||(e.pointerType==='mouse'&&e.button!==0))return;
-  drag={id:e.pointerId,x:e.clientX,position:m.motion.position,width:Math.max(1,panel.getBoundingClientRect().width),lastX:e.clientX,lastAt:e.timeStamp,velocity:0};
+  drag={id:e.pointerId,x:localPoint(e.clientX,e.clientY).x,position:m.motion.position,width:Math.max(1,localRect(panel).width),lastX:localPoint(e.clientX,e.clientY).x,lastAt:e.timeStamp,velocity:0};
   m.motion.drag(m.motion.position);panel.setPointerCapture(e.pointerId);
  });
  panel.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   const scale=960/drag.width,elapsed=Math.max(1,e.timeStamp-drag.lastAt);
-  drag.velocity=-(e.clientX-drag.lastX)*scale/(elapsed*.06);
-  drag.lastX=e.clientX;drag.lastAt=e.timeStamp;
-  m.motion.drag(drag.position-(e.clientX-drag.x)*scale/450);
+  drag.velocity=-(localPoint(e.clientX,e.clientY).x-drag.lastX)*scale/(elapsed*.06);
+  drag.lastX=localPoint(e.clientX,e.clientY).x;drag.lastAt=e.timeStamp;
+  m.motion.drag(drag.position-(localPoint(e.clientX,e.clientY).x-drag.x)*scale/450);
  });
  panel.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
@@ -568,8 +568,8 @@ function skinsScreen(){
   updateSkinPreview();
  };
  let pending=false,scrollStartY=0,dragScroll=false;
- scroller.addEventListener('pointerdown',e=>{scrollStartY=e.clientY;dragScroll=false;},{passive:true});
- scroller.addEventListener('pointermove',e=>{if(Math.abs(e.clientY-scrollStartY)>8)dragScroll=true;},{passive:true});
+ scroller.addEventListener('pointerdown',e=>{scrollStartY=localPoint(e.clientX,e.clientY).y;dragScroll=false;},{passive:true});
+ scroller.addEventListener('pointermove',e=>{if(Math.abs(localPoint(e.clientX,e.clientY).y-scrollStartY)>8)dragScroll=true;},{passive:true});
  scroller.addEventListener('pointerup',()=>{requestAnimationFrame(()=>dragScroll=false)},{passive:true});
  const select=async id=>{
   if(pending||dragScroll||id===selectedSkin)return;
@@ -674,8 +674,8 @@ function playSelect(initial=save.selected){
  const missionsButton=artButton('Missions',missionScreen,'selection-missions');
  panel.append(missionsButton);
  panel.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','a','A','d','D'].includes(e.key)){e.preventDefault();if(e.repeat)return;browse(['ArrowLeft','a','A'].includes(e.key)?-1:1);}});
- let drag=null;panel.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const width=panel.getBoundingClientRect().width;drag={x:e.clientX,y:e.clientY,position:selectionMotion.position,lastX:e.clientX,lastAt:e.timeStamp,velocity:0,width};selectionMotion.drag(selectionMotion.position);panel.setPointerCapture(e.pointerId);});
- panel.addEventListener('pointermove',e=>{if(!drag)return;const scale=960/drag.width,elapsed=Math.max(1,e.timeStamp-drag.lastAt);drag.velocity=-(e.clientX-drag.lastX)*scale/(elapsed*.06);drag.lastX=e.clientX;drag.lastAt=e.timeStamp;selectionMotion.drag(drag.position-(e.clientX-drag.x)*scale/450);});
+ let drag=null;panel.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const width=localRect(panel).width;drag={x:localPoint(e.clientX,e.clientY).x,y:localPoint(e.clientX,e.clientY).y,position:selectionMotion.position,lastX:localPoint(e.clientX,e.clientY).x,lastAt:e.timeStamp,velocity:0,width};selectionMotion.drag(selectionMotion.position);panel.setPointerCapture(e.pointerId);});
+ panel.addEventListener('pointermove',e=>{if(!drag)return;const scale=960/drag.width,elapsed=Math.max(1,e.timeStamp-drag.lastAt);drag.velocity=-(localPoint(e.clientX,e.clientY).x-drag.lastX)*scale/(elapsed*.06);drag.lastX=localPoint(e.clientX,e.clientY).x;drag.lastAt=e.timeStamp;selectionMotion.drag(drag.position-(localPoint(e.clientX,e.clientY).x-drag.x)*scale/450);});
  panel.addEventListener('pointerup',e=>{if(!drag)return;const velocity=e.timeStamp-drag.lastAt>100?0:drag.velocity;selectionIndex=selectionMotion.release(velocity);drag=null;update();});panel.addEventListener('pointercancel',()=>{if(drag){selectionIndex=selectionMotion.release();drag=null;update();}});
 
  update();panel.focus({preventScroll:true});
@@ -724,7 +724,7 @@ function attachHud(){
  p.onclick=()=>{sfx('click');pause();};j.tabIndex=-1;f.tabIndex=-1;
   mountRunPowerupHud();
  const surface=$('#frame'),indicators=()=>{j.classList.toggle('lit',pointerJump.size>0);f.classList.toggle('lit',pointerFire.size>0);};
- const gameY=clientY=>{const r=surface.getBoundingClientRect();return (clientY-r.top)/r.height*640;};
+ const gameY=clientY=>{const r=localRect(surface);return (clientY-r.top)/r.height*640;};
  const move=(id,clientY)=>{if(state==='playing'&&world&&pointerJump.has(id))world.steer(gameY(clientY));};
  const press=(id,left,clientY)=>{if(left){pointerJump.add(id);if(world.weapon.id===8)move(id,clientY);else{world.jump();world.jumpHeld=true;}}else{pointerFire.add(id);if(world.cooldown<=0)world.shoot();}syncInput();indicators();};
  const releaseId=id=>{if(pointerJump.delete(id)&&!pointerJump.size)world?.stopSteer();pointerFire.delete(id);syncInput();indicators();};
@@ -734,12 +734,12 @@ function attachHud(){
   if(state!=='playing'||!world||e.target.closest('.pause,#mobileFullscreen'))return;
   if(e.pointerType==='mouse'&&e.button!==0)return;
   e.preventDefault();
-  const r=surface.getBoundingClientRect(),left=e.clientX<r.left+r.width/2;
+  const r=localRect(surface),at=localPoint(e.clientX,e.clientY),left=at.x<r.left+r.width/2;
   try{surface.setPointerCapture(e.pointerId);}catch{}
-  press(e.pointerId,left,e.clientY);
+  press(e.pointerId,left,at.y);
  };
  const release=e=>releaseId(e.pointerId);
- surface.onpointermove=e=>{if(e.pointerType!=='touch')move(e.pointerId,e.clientY);};
+ surface.onpointermove=e=>{if(e.pointerType!=='touch')move(e.pointerId,localPoint(e.clientX,e.clientY).y);};
  surface.onpointerup=release;surface.onpointercancel=release;surface.onlostpointercapture=release;
 }
 
@@ -883,7 +883,7 @@ function equip(id){const group=id.startsWith('head')?'head':id.toLowerCase().inc
   save.coins+=mission.reward;persist();sfx('coin');
   const target=ui.querySelector('.screen .balance');
   if(source&&target){
-   const from=source.getBoundingClientRect(),to=target.getBoundingClientRect();
+   const from=localRect(source),to=localRect(target);
    for(let i=0;i<9;i++){
     const coin=document.createElement('span');coin.className='mission-flying-coin';
     coin.textContent='◉';coin.style.left=(from.left+from.width/2)+'px';
@@ -1020,26 +1020,31 @@ function scheduleLoadingFullscreenChecks(){
  for(const delay of [0,350,900,1600,2600])
   setTimeout(fullscreenCheckDuringLoading,delay);
 }
+// The whole page goes full screen so the turned game keeps its rotation.
 async function enterGameFullscreen(){
- const app=$('#app');
+ const app=$('#app'),page=document.documentElement;
+ app.classList.add('app-expanded');
  if(document.fullscreenElement)return true;
  try{
-  if(!app.requestFullscreen)throw Error('Fullscreen unavailable');
-  await app.requestFullscreen();
+  if(!page.requestFullscreen)throw Error('Fullscreen unavailable');
+  await page.requestFullscreen({navigationUI:'hide'});
   if(window.screen.orientation?.lock)await window.screen.orientation.lock('landscape').catch(()=>{});
-  app.classList.remove('app-expanded');resizeViewport();return true;
- }catch{app.classList.add('app-expanded');resizeViewport();return false;}
+  resizeViewport();return true;
+ }catch{resizeViewport();return false;}
 }
-async function retryFullscreenOnGesture(){
- if(!fullscreenRetryArmed)return;
- fullscreenRetryArmed=false;
- if(!document.fullscreenElement)await enterGameFullscreen();
+// Phones re-enter on the next tap (after a call or app switch, say) unless the
+// player left full screen with the button. Desktops are asked once.
+let leftFullscreen=false,askedFullscreen=false;
+function fullscreenOnGesture(e){
+ if(e.target.closest?.('#fullscreen,#mobileFullscreen'))return;
+ const touch=window.matchMedia('(pointer:coarse)').matches;
+ if(document.fullscreenElement||leftFullscreen||(!touch&&askedFullscreen))return;
+ askedFullscreen=true;void enterGameFullscreen();
 }
-document.addEventListener('pointerdown',retryFullscreenOnGesture,{capture:true,once:true});
-document.addEventListener('keydown',retryFullscreenOnGesture,{capture:true,once:true});
+for(const type of ['pointerup','touchend','keydown'])document.addEventListener(type,fullscreenOnGesture,{capture:true});
 const toggleFullscreen=async()=>{
- sfx('click');if(document.fullscreenElement){await document.exitFullscreen();resizeViewport();}
- else await enterGameFullscreen();
+ sfx('click');if(document.fullscreenElement){leftFullscreen=true;await document.exitFullscreen();resizeViewport();}
+ else{leftFullscreen=false;await enterGameFullscreen();}
 };
 $('#fullscreen').onclick=toggleFullscreen;$('#mobileFullscreen').onclick=toggleFullscreen;
 scheduleLoadingFullscreenChecks();

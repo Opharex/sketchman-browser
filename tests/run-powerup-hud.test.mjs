@@ -42,6 +42,5 @@ test('Launch-only icon display fades after five seconds',()=>{
 });
 test('Fullscreen attempts at launch and retries on first user interaction',()=>{
  assert.match(game,/void enterGameFullscreen\(\)/);
- assert.match(game,/pointerdown',retryFullscreenOnGesture/);
- assert.match(game,/keydown',retryFullscreenOnGesture/);
+ assert.match(game,/'pointerup','touchend','keydown'/);
 });
