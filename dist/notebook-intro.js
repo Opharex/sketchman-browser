@@ -154,7 +154,7 @@ export function createNotebookIntro({canvas,images,kit}){
  }
  function camera(t){
   const push=t<0?0:smooth((t-.25)/(LANDED-.35)),idle=t<0?1:1-smooth(t/.5),press=t<0?0:Math.sin(clamp(t/.16)*Math.PI)*.012;
-  return {push,z:mix(.655,1,push)-press,rot:mix(-.052,0,push)+Math.sin(started*.7)*.0025*idle,y:mix(-14,0,push)};
+  return {push,z:mix(.655,1,push)-press,rot:mix(-.052,0,push)+Math.sin(Math.max(0,started)*.7)*.0025*idle,y:mix(-14,0,push)};
  }
  function boxShadow(alpha){ctx.save();ctx.shadowColor=`rgba(30,8,0,${alpha})`;ctx.shadowBlur=34*ctx.getTransform().a;ctx.shadowOffsetX=12;ctx.shadowOffsetY=18;ctx.fillStyle='#e9e6d8';ctx.fillRect(PAGE.x+4,PAGE.y+2,PAGE.w-8,PAGE.h);ctx.restore();}
  function render(t){
@@ -181,14 +181,13 @@ export function createNotebookIntro({canvas,images,kit}){
    for(const f of flying.filter(f=>f.p<.5).reverse())drawSheet(ctx,page(f.k),pageBack(),f.p);
   }
   // the board: stiff, with a visible thickness
-  if(!open){const peek=t<0?.055*(.5+.5*Math.sin(started*2.1-1.2))*clamp(started-.4):0,p=t<0?peek:Math.max(lift,0);
+  if(!open){const p=Math.max(lift,0);
    const e=drawSheet(ctx,images.cover,images.coverBack,p,{bend:.10,shade:p>.02?1:.0,whole:true});if(p>.02&&p<.98){ctx.fillStyle='#0a2a66';ctx.fillRect(e.left+12,e.tip-(p<.5?0:5),e.width-24,5);}}
   ctx.globalAlpha=1;
   if(cam.push<1){ctx.save();ctx.globalAlpha=1-smooth((cam.push-.9)/.1);ctx.drawImage(images.rings,0,-13);ctx.restore();}
   if(land>-.4){ctx.save();ctx.globalAlpha=smooth((cam.push-.9)/.1);kit.frameEdges(ctx);ctx.restore();}
   if(land>0)title(land);
   ctx.restore();
-  if(t<0)prompt();
  }
  // ---- Title assembly on the last page -------------------------------------
  function buildMenu(){
@@ -227,10 +226,21 @@ export function createNotebookIntro({canvas,images,kit}){
   ctx.save();ctx.translate(300,562);ctx.rotate(-.012);ctx.shadowColor='rgba(30,8,0,.5)';ctx.shadowBlur=10;ctx.shadowOffsetY=5;ctx.fillStyle='#f7f4e4';ctx.beginPath();ctx.moveTo(-6,2);ctx.lineTo(366,-3);ctx.lineTo(369,37);ctx.lineTo(-3,41);ctx.closePath();ctx.fill();ctx.shadowColor='transparent';ctx.strokeStyle='#13265c';ctx.lineWidth=3;ctx.stroke();
   ctx.lineCap=ctx.lineJoin='round';const end=8+344*clamp(shownProgress);for(const [w,col,o]of[[6,'#1670d6',0],[2.4,'#0c3f96',2]]){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();for(let x=8,i=0;x<=end;x+=5.5,i++){const y=(i%2?31:8)+o+3*(hash(i+o)-.5);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}ctx.restore();
  }
- let hintAge=0,previous=0;
+ let hintAge=0,previous=0,still=null,stripShown=-1,frames=0;
+ // While the game loads, the desk is painted once and only the strip of paper under
+ // the notebook is touched up, which leaves the phone free to get on with loading.
+ const STRIP=[220,528,520,112];
+ function waiting(){
+  const k=canvas.width/960;
+  if(!still||still.width!==canvas.width){started=0;render(-1);still=make(canvas.width,canvas.height);still.getContext('2d').drawImage(canvas,0,0);stripShown=-1;}
+  if(!hint&&stripShown>=0&&progress-shownProgress<.004&&frames++%60)return;
+  const whole=stripShown<0||frames%60===0,[x,y,w,h]=whole?[0,0,960,640]:STRIP;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.drawImage(still,x*k,y*k,w*k,h*k,x*k,y*k,w*k,h*k);
+  ctx.setTransform(k,0,0,k,0,0);prompt();ctx.restore();stripShown=shownProgress;if(hint)frames++;
+ }
  function tick(now){
   const dt=previous?Math.min(.05,(now-previous)/1000):0;previous=now;started+=dt;
-  if(startAt===null)render(-1);
+  if(startAt===null)waiting();
   else{startAt+=dt;for(;lastCue<INTRO_CUES.length&&INTRO_CUES[lastCue][0]<=startAt;lastCue++){const [,file,volume,rate]=INTRO_CUES[lastCue];kit.sound(SFX+file,volume,rate);}
    if(startAt>=INTRO_SECONDS){finish();return;}render(Math.max(0,startAt));}
   raf=requestAnimationFrame(tick);
@@ -242,7 +252,7 @@ export function createNotebookIntro({canvas,images,kit}){
   stop(){cancelAnimationFrame(raf);},
   ready(label){hint=label;progress=1;},
   // A short settle lets the screen finish turning before the cover lifts.
-  play(settle=.4){return new Promise(resolve=>{done=resolve;startAt=-settle;previous=0;page(0);page(1);buildMenu();});},
+  play(settle=.4){return new Promise(resolve=>{done=resolve;startAt=-settle;previous=started=0;still=null;page(0);page(1);buildMenu();});},
   skip:finish,
   get playing(){return !!done;},
   renderAt:render // still frames, for checking the artwork

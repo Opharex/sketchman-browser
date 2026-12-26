@@ -193,3 +193,9 @@ Test link: `?bossTest=1&bossKind=smg|boomerang|shotgun&bossSkin=<id>`.
 `pencil-swing.js` holds the pencil's rules and poses, `engine.js` the outlines ("echoes") and barrel drops,
 and `pencil-art.js` the drawing. Art comes from `tools/skin-art/make_pencil.py`, sounds from `tools/make-pencil-sfx.py`.
 The Shockwave overheat (`HEAT`) is also new; the APK weapon has no such limit.
+
+## Packed artwork (browser build only)
+
+The game loads `dist/packed/` rather than the APK sheets. After changing `dist/assets/Graphics`, `sprites.json`,
+`dist/skins/generated` or the menu portraits, run `python3 tools/pack-art.py`; after changing any import or `?v=` string,
+run `node tools/build-preload.mjs`. The tests fail if either is out of date.

@@ -192,7 +192,7 @@ test('Alternate scores can be recorded without modifying classic scores',()=>{
 
 test('Actual UI Play flow has mode selector and Retry keeps mode while Classic records remain unchanged',()=>{
  const game=fs.readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');
- assert.match(game,/\['Play',gameModesScreen\]/);
+ assert.match(game,/\['Play',whenDrawn\(gameModesScreen\)\]/);
  assert.match(game,/function gameModesScreen\(\)/);
  assert.match(game,/new CarouselMotion\(m.index,GAME_MODES.length\)/);
  assert.match(game,/activeGameMode=mode.id;\s*playSelect\(\)/);

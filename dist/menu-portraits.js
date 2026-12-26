@@ -1,3 +1,5 @@
+import {PORTRAIT_FILES,PACKED} from './art-packs.js?v=64bfcee4';
+import {loadImage} from './art-loader.js?v=quick-01';
 // Eleven baked original-title-pose assets, independent of equipped gameplay skin.
 // These transparent images are drawn directly at the exact original coordinates.
 export const MENU_PORTRAIT_IDS=Object.freeze([
@@ -13,19 +15,10 @@ export function choosePortrait(previous=null,random=Math.random,ids=MENU_PORTRAI
  const n=Math.min(candidates.length-1,Math.max(0,Math.floor(random()*candidates.length)));
  return candidates[n];
 }
-export async function preloadMenuPortraits(factory=()=>new Image()){
- const entries=await Promise.all(MENU_PORTRAIT_IDS.map(async id=>{
-  const img=factory();
-  const loaded=new Promise((resolve,reject)=>{
-   img.onload=()=>resolve();img.onerror=()=>reject(new Error('Missing menu portrait '+id));
-  });
-  img.src=portraitUrl(id);
-  if(img.decode)await img.decode().catch(()=>loaded);
-  else await loaded;
-  if((img.naturalWidth||img.width)!==MENU_PORTRAIT_FRAME.width*MENU_PORTRAIT_FRAME.scale||
-     (img.naturalHeight||img.height)!==MENU_PORTRAIT_FRAME.height*MENU_PORTRAIT_FRAME.scale)
-   throw new Error('Unexpected dimensions for '+id);
-  img.onload=null;img.onerror=null;return [id,img];
- }));
- return new Map(entries);
+// The game loads the packed copy of each picture; the equipped skin's comes first.
+export async function loadMenuPortrait(id,load=loadImage){
+ if(!PORTRAIT_FILES[id])return null;
+ const img=await load(PACKED+PORTRAIT_FILES[id]),{width,height,scale}=MENU_PORTRAIT_FRAME;
+ if((img.naturalWidth||img.width)!==width*scale||(img.naturalHeight||img.height)!==height*scale)throw new Error('Unexpected dimensions for '+id);
+ return img;
 }

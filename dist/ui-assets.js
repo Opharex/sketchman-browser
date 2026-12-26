@@ -1,6 +1,5 @@
 // Complete UI image manifest; regenerate with node tools/build-ui-preload.mjs.
 export const UI_IMAGE_URLS=[
- "assets/Graphics/Fonts/S1_Dialogs22_1.png",
  "assets/Graphics/Store/STR_Categories_Back_01.jpg",
  "icons/CHR_Glide_01.png",
  "icons/CHR_Jump_05.png",
@@ -12,7 +11,7 @@ export const UI_IMAGE_URLS=[
  "icons/HUD_PauseBtn_01.png",
  "icons/STR_ICO_WeaponA_01.png",
  "shop-art/IMM_BackButton_01.png",
- "shop-art/IMM_MenuBack_01.png",
+ "shop-art/IMM_MenuBack_01.webp",
  "shop-art/STR_BuyBtnON_01.png",
  "shop-art/STR_BuyBtn_01.png",
  "shop-art/STR_Buy_01.png",
@@ -45,6 +44,7 @@ export const UI_IMAGE_URLS=[
  "shop-art/STR_ICO_WeaponI_01.png",
  "shop-art/STR_ICO_WeaponJ_01.png",
  "shop-art/STR_ICO_WeaponK_01.png",
+ "shop-art/STR_ICO_WeaponL_01.png",
  "shop-art/STR_Purchased_01.png",
  "shop-art/STR_Splitter_01.png"
 ];

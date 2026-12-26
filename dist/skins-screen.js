@@ -14,7 +14,7 @@ export function poseAt(pose,t){
  return run();
 }
 
-export function skinsScreen({ui,skins,current,icon,draw,effects,equip,play,back}){
+export function skinsScreen({ui,skins,current,icon,thumbnail=()=>null,prefetch=()=>{},draw,effects,equip,play,back}){
  const page=sheet(ui,'Skins');page.classList.add('skins-screen');
  art(page,280,22,400,78,(c,w)=>words(c,'SKINS',w/2,40,104,w));
  backArrow(page,()=>{play('page');back();});
@@ -46,29 +46,31 @@ export function skinsScreen({ui,skins,current,icon,draw,effects,equip,play,back}
  const COLS=4,CW=126,CH=152,rows=Math.ceil(skins.length/COLS),height=rows*(CH+14)+8;
  const grid=document.createElement('div');grid.className='sk-grid';grid.style.height=(height/510*100)+'%';scroller.append(grid);
  const status=document.createElement('p');status.className='skin-menu-status sk-sr';status.setAttribute('role','status');page.append(status);
- const cards=new Map();let busy=false,dragged=false,startY=0;
+ const cards=new Map();let dragged=false,startY=0;
  scroller.addEventListener('pointerdown',e=>{startY=scroller.scrollTop;dragged=false;},{passive:true});
  scroller.addEventListener('scroll',()=>{if(Math.abs(scroller.scrollTop-startY)>8)dragged=true;},{passive:true});
 
+ // The tapped sticker lights up at once; the figure changes as soon as his art arrives.
+ // Tapping another one meanwhile simply wins.
+ let wanted=current().id;
  const select=async skin=>{
-  if(busy||dragged||skin.id===current().id)return;
-  busy=true;status.textContent='Preparing '+skin.name+'…';cards.get(skin.id).classList.add('sk-loading');
+  if(dragged||skin.id===wanted)return;
+  wanted=skin.id;play('sticker');status.textContent='Preparing '+skin.name+'…';
+  const card=cards.get(skin.id);refresh();card.classList.remove('sk-slap');void card.offsetWidth;card.classList.add('sk-slap','sk-loading');
   try{
-   await equip(skin.id);
-   play('sticker');burst=now;status.textContent=skin.name+' equipped';
+   if(!await equip(skin.id,()=>wanted===skin.id&&stage.isConnected))return;
+   burst=now;status.textContent=skin.name+' equipped';label();
   }catch(error){
-   console.error('Unable to equip skin',skin.id,error);play('toggleOff');status.textContent='Skin could not load: '+error.message;
-  }finally{
-   busy=false;cards.get(skin.id)?.classList.remove('sk-loading');refresh();
-   const card=cards.get(current().id);if(card){card.classList.remove('sk-slap');void card.offsetWidth;card.classList.add('sk-slap');}
-  }
+   if(wanted!==skin.id)return;
+   console.error('Unable to equip skin',skin.id,error);play('toggleOff');wanted=current().id;refresh();status.textContent='Skin could not load: '+error.message;
+  }finally{card.classList.remove('sk-loading');}
  };
  skins.forEach((skin,i)=>{
   const col=i%COLS,row=Math.floor(i/COLS),tilt=(seeded(i*13+5)()-.5)*3.4;
-  const image=new Image();
+  const image=thumbnail(skin.id)||new Image();
   const holder=place(document.createElement('div'),14+col*(CW+10),12+row*(CH+14),CW,CH,564,height);holder.className='sk-slot';holder.style.transform=`rotate(${tilt}deg)`;grid.append(holder);
   const b=inkButton(holder,0,0,CW,CH,'Equip '+skin.name,()=>select(skin),(c,w,h)=>{
-   const on=skin.id===current().id;
+   const on=skin.id===wanted;
    sticker(c,0,0,w,h,{fill:on?'#ffe27a':'#fbf8ea',stroke:on?'#fff3bd':'#dcebf2',seed:201+i*3,r:14,rim:5,hatch:.7});
    if(image.complete&&image.naturalWidth){const k=Math.min(104/image.naturalWidth,100/image.naturalHeight);c.drawImage(image,(w-image.naturalWidth*k)/2,(106-image.naturalHeight*k)/2+4,image.naturalWidth*k,image.naturalHeight*k);}
    const parts=skin.name.split(' ');
@@ -76,14 +78,16 @@ export function skinsScreen({ui,skins,current,icon,draw,effects,equip,play,back}
    if(on){ink(c,[[w-22,-4],[w-21,-4]],36,'#fffdf3');tick(c,w-21,-3,15);}
   });
   Object.assign(b.style,{left:'0',top:'0',width:'100%',height:'100%'});b.classList.add('skin-card');
-  image.onload=()=>b.repaint();image.src=icon(skin.id);
-  cards.set(skin.id,b);
+  if(!image.src){image.onload=()=>b.repaint();image.src=icon(skin.id);}
+  b.addEventListener('pointerdown',()=>prefetch(skin.id),{passive:true});b.setAttribute('aria-pressed',String(skin.id===wanted));cards.set(skin.id,b);
  });
+ // Only the sticker coming off and the one going on need repainting.
+ let shown=wanted;
  function refresh(){
-  for(const [id,b]of cards){b.repaint();b.setAttribute('aria-pressed',String(id===current().id));}
-  name.firstChild.paint();
+  for(const id of new Set([shown,wanted])){const b=cards.get(id);b.repaint();b.setAttribute('aria-pressed',String(id===wanted));}
+  shown=wanted;
  }
- refresh();
+ function label(){name.firstChild.paint();}
 
  const sc=stage.getContext('2d');
  return {

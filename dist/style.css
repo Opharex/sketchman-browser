@@ -15,7 +15,7 @@
 #frame{touch-action:none}
 
 /* APK shop: illustrated category chooser and 150px scrolling catalog rows. */
-.mobile-shop{position:absolute;inset:0;overflow:hidden;container-type:inline-size;background:#efefdc url('shop-art/IMM_MenuBack_01.png') center/100% 100%;color:#133f68;font-family:'Comic Sans MS','Trebuchet MS',sans-serif;touch-action:pan-y}
+.mobile-shop{position:absolute;inset:0;overflow:hidden;container-type:inline-size;background:#efefdc url('shop-art/IMM_MenuBack_01.webp') center/100% 100%;color:#133f68;font-family:'Comic Sans MS','Trebuchet MS',sans-serif;touch-action:pan-y}
 .shop-categories-art{position:absolute;left:0;top:0;width:106.666667%;height:160%;max-width:none;pointer-events:none}
 .mobile-shop button{border:0;box-shadow:none;background:transparent;padding:0;touch-action:manipulation}
 .shop-category-hit,.shop-category-back{position:absolute;border-radius:4%!important;color:transparent}
@@ -64,7 +64,7 @@
 .menu-art-button>:is(img,.menu-lettering){display:block;max-width:88%;width:auto;height:80%;max-height:56px;pointer-events:none;object-fit:contain}
 .menu-art-button:hover{filter:brightness(1.12)}.menu-art-button:active{transform:translateY(2px)}
 #ui>.hit.menu-art-button{position:absolute;min-width:0;min-height:0}.hit.menu-art-button>:is(img,.menu-lettering){width:90%;height:85%;max-height:none}
-.controls-screen{position:absolute;inset:4% 12%;display:flex;flex-direction:column;align-items:center;padding:2% 5%;background:#edf0db url('shop-art/IMM_MenuBack_01.png') center/cover;border:7px solid #2078b8;border-radius:22px 15px 26px 18px;box-shadow:0 0 0 3px #fffde9,0 0 0 6px #153e69,7px 8px 0 #173f6940;container-type:inline-size;overflow:auto}
+.controls-screen{position:absolute;inset:4% 12%;display:flex;flex-direction:column;align-items:center;padding:2% 5%;background:#edf0db url('shop-art/IMM_MenuBack_01.webp') center/cover;border:7px solid #2078b8;border-radius:22px 15px 26px 18px;box-shadow:0 0 0 3px #fffde9,0 0 0 6px #153e69,7px 8px 0 #173f6940;container-type:inline-size;overflow:auto}
 .controls-screen h1{margin:0;height:12%;min-height:48px;display:flex;justify-content:center;align-items:center}.controls-screen h1 :is(img,.menu-lettering){height:100%;max-width:100%;object-fit:contain}
 .controls-help{height:8%;margin:0 0 2%;display:flex;justify-content:center}.controls-help :is(img,.menu-lettering){height:100%;max-width:100%;object-fit:contain}
 .control-rows{width:100%;display:flex;flex-direction:column;gap:8px;flex:1;justify-content:center}
