@@ -11,7 +11,7 @@ import {PENCIL,HEAT,swingBox,orbitAt,flightTime,huntAt,airRing,ringHits} from '.
 import {Death,causeOf} from './death.js?v=modes-01';
 import {inReach,catchCoin,pullCoin} from './coin-magnet.js?v=death-01';
 import {DeskTools,isDeskTool} from './desk-tools.js?v=modes-01';
-import {launchClones,moveClone,cloneTouches} from './shadow-clone.js?v=clone-01';
+import {launchClones,moveClone} from './shadow-clone.js?v=clone-02';
 import {NormalRunDirector} from './normal-run.js?v=modes-01';
 import {CLASSIC_MODE,getGameMode,substituteHazard} from './game-modes.js?v=modes-01';
 import {createRules} from './mode-rules.js?v=modes-01';
@@ -41,7 +41,7 @@ export const WEAPONS=[
  {id:6,name:'Homing Missiles',cost:75000,rate:1,damage:400,speed:1000,skin:'RPG',icon:'STR_ICO_WeaponD_01',title:'PLS_HomingTitle_01',desc:'Guided missiles hunt down the nearest threat.'},
  {id:7,name:'Shockwaves',cost:35000,rate:.9,damage:200,speed:1500,skin:'Shotgun',icon:'STR_ICO_WeaponB_01',title:'PLS_ShockwaveTitle_01',desc:'A sonic blast that hits every foe on screen.'},
  {id:8,name:'Super Sketchman',cost:60000,rate:1.2,damage:200,speed:1500,skin:'Super',icon:'STR_ICO_WeaponI_01',title:'PLS_SuperTitle_01',desc:'Drag to fly. Fire powerful energy beams.'},
- {id:9,name:'Shadow Clone',cost:70000,rate:.9,damage:50,speed:1500,skin:'Clone',icon:'STR_ICO_WeaponJ_01',title:'PLS_CloneTitle_01',desc:'Three clones rush ahead. Two of them hunt down your foes.'},
+ {id:9,name:'Shadow Clone',cost:70000,rate:.9,damage:50,speed:1500,skin:'Clone',icon:'STR_ICO_WeaponJ_01',title:'PLS_CloneTitle_01',desc:'Send deadly shadow clones tearing through your foes.'},
  // Not from the APK: an original addition, priced between the Shotgun and the Bow.
  {id:10,name:'Boomerang',cost:20000,rate:.8,damage:100,speed:1800,skin:'Boomerang',icon:'STR_ICO_WeaponK_01',title:'PLS_BoomerangTitle_01',desc:'Hits on the way out and again on the way back.'},
  {id:11,name:'Giant Pencil',cost:45000,rate:PENCIL.rate,damage:200,speed:0,skin:'Pencil',icon:'STR_ICO_WeaponL_01',title:'PLS_PencilTitle_01',desc:'Whack things into outlines that hunt down the next target.'},
@@ -130,7 +130,8 @@ export class World{
   if(box&&!this.dead&&this.invincible<=0){const p=playerBox(this);
    if(box.right>p.left&&box.left<p.right&&box.bottom>p.top&&box.top<p.bottom){this.hurt(SWIPE_DAMAGE,'erase');if(!this.dead)this.invincible=Math.max(this.invincible,MERCY);}}
  }
- shoot(){const w=this.weapon;if(this.tools){this.tools.press();return;}if(w.id===PENCIL.id){this.swingQueued=PENCIL.buffer;return;}if(w.id===BOOMERANG.id&&this.throwState!=='held'){const b=this.boomerang();this.throwQueued=!!b&&b.phase==='fly'&&BOOMERANG.out+BOOMERANG.back-b.age<BOOMERANG.buffer;return;}if(this.recharge>0)return;if(this.rules&&!this.rules.spend(w.id)){this.cooldown=.12;return;}const soaring=this.gliding&&!this.grounded;if(!this.grounded)this.airShot=true;if(!this.grounded&&w.id!==8)this.gliding=false;this.poseTimer=[.4,.5,.4,.5,.52,.4,.6,.5,.5,.008,.3,.32][w.id];this.cooldown=w.rate;this.shots++;if(SHOT_COUNT[w.id])this.event('FireWeapon',SHOT_COUNT[w.id],w.id);
+ shoot(){const w=this.weapon;if(this.tools){this.tools.press();return;}if(w.id===PENCIL.id){this.swingQueued=PENCIL.buffer;return;}if(w.id===BOOMERANG.id&&this.throwState!=='held'){const b=this.boomerang();this.throwQueued=!!b&&b.phase==='fly'&&BOOMERANG.out+BOOMERANG.back-b.age<BOOMERANG.buffer;return;}if(this.recharge>0)return;if(this.rules&&!this.rules.spend(w.id)){this.cooldown=.12;return;}// A clone leaves without disturbing him: he goes on with the same jump, flip or glide.
+ if(w.id!==9){if(!this.grounded){this.airShot=true;if(w.id!==8)this.gliding=false;}this.poseTimer=[.4,.5,.4,.5,.52,.4,.6,.5,.5,0,.3,.32][w.id];}this.cooldown=w.rate;this.shots++;if(SHOT_COUNT[w.id])this.event('FireWeapon',SHOT_COUNT[w.id],w.id);
  const x=PLAYER_X+MUZZLE[w.id][0],y=this.y-64+MUZZLE[w.id][1],power=this.effects.power||1;
  const add=(extra={})=>{const b={id:w.id,x,y,vx:w.speed,vy:0,life:1.6,damage:w.damage*power,hit:new Set(),...extra};this.bullets.push(b);return b;};
  switch(w.id){
@@ -143,7 +144,7 @@ export class World{
   // The wave itself never collides; it bursts after 150 ms and hits the whole screen.
   case 7:add({kind:'shock',age:0,damage:w.damage,vy:(this.y-64<=320?.2:-.3)*w.speed,life:.4});this.heat+=HEAT.shot;if(this.heat>=HEAT.max){this.heat=0;this.recharge=HEAT.recharge;this.event('overheat');}break;
   case 8:for(const offset of [0,-30,30])add({kind:'beam',y:y+offset,side:offset!==0});break;
-  case 9:for(const c of launchClones(this,soaring))add(c);this.cloneBlast={t:0,x:PLAYER_X,y:this.y-64};break;
+  case 9:for(const c of launchClones(this))add(c);this.cloneBlast={t:0,x:PLAYER_X,y:this.y-64};break;
   case 10:this.throwFrom={t:this.throwTime,fresh:this.caught};this.throwState='throw';this.throwTime=0;this.throwQueued=false;add({kind:'boomerang',phase:'wind',age:0,life:9,sweep:0});break;
   default:add();
  }
@@ -312,14 +313,14 @@ export class World{
   if(b.kind==='boomerang'){if(b.life>0)this.updateBoomerang(b,dt);continue;}
   if(b.life<=0)continue;b.life-=dt;this.steerShot(b,dt);const x0=b.x,y0=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;
   if(b.kind==='shock'){b.age+=dt;if(!b.burst&&b.age>=.15-1e-9){b.burst=true;this.shockBurst(b.damage);}continue;}
-  const hits=(left,top,right,bottom,pad=6)=>b.kind==='clone'?cloneTouches(b,x0,y0,left,top,right,bottom,segmentHitsBox):segmentHitsBox(x0,y0,b.x,b.y,left-pad,top-pad,right+pad,bottom+pad);
+  const hits=(left,top,right,bottom,pad=6)=>segmentHitsBox(x0,y0,b.x,b.y,left-pad,top-pad,right+pad,bottom+pad);
   // Contact point for explosions: where the path first reaches the target.
   const contact=(left,right)=>{if(b.kind==='clone'||b.x<=left)return;const x=Math.max(left,Math.min(x0,right));if(b.x!==x0)b.y=y0+(b.y-y0)*Math.max(0,Math.min(1,(x-x0)/(b.x-x0)));b.x=x;};
   const touched=this.targets().filter(e=>{const o=entityBox(e);return hits(o.left,o.top,o.right,o.bottom,e.type==='hazard'?0:6);}).sort((p,q)=>entityBox(p).left-entityBox(q).left);
   if(b.kind==='clone')for(const e of touched)this.impact(b,e,shards);
   else if(touched.length){const e=touched[0],o=entityBox(e);contact(o.left,o.right);this.impact(b,e,shards);}
   if(b.life>0&&this.boss?.vulnerable){const t=bossTarget(this.boss),left=t.x-t.w/2,right=t.x+t.w/2;if(hits(left,t.y-t.h/2,right,t.y+t.h/2)){contact(left,right);this.impact(b,this.boss,shards);}}
-  for(const eb of this.enemyBullets){if(eb.life>0&&b.life>0&&(b.kind==='clone'?hits(eb.x-12,eb.y-8,eb.x+12,eb.y+8):segmentHitsBox(x0,y0,b.x,b.y,eb.x-18,eb.y-16,eb.x+18,eb.y+16))){eb.life=0;this.particle(eb.x,eb.y,'#d38b31',5);this.event('DuarteCompanhia');if(b.kind!=='clone'){b.life=0;if(b.kind==='arrow')this.explodeArrow(b,shards);}}}
+  for(const eb of this.enemyBullets){if(eb.life>0&&b.life>0&&segmentHitsBox(x0,y0,b.x,b.y,eb.x-18,eb.y-16,eb.x+18,eb.y+16)){eb.life=0;this.particle(eb.x,eb.y,'#d38b31',5);this.event('DuarteCompanhia');if(b.kind!=='clone'){b.life=0;if(b.kind==='arrow')this.explodeArrow(b,shards);}}}
   if(b.kind==='arrow'&&!b.done&&(b.life<=0||b.y>525)){this.explodeArrow(b,shards);}
  }
  this.bullets.push(...shards);}

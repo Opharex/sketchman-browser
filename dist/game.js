@@ -7,7 +7,7 @@ import {BOSS_SHOT_SOUND,BOSS_COCK_SOUND} from './boss-shot-animation.js?v=boss-0
 import {ensureBossArt,bossArtReady,drawBoss,drawBossDeath,drawBossBoomerang} from './boss-figure.js?v=health-01';
 import {ensureEraserArt,withoutRubbed,drawRubbed,drawRubbingEraser,drawSwipe,drawEraserCard} from './eraser-art.js?v=boss-02';
 import {drawModeUnder,drawModeOver,drawModeHud,drawTurn,drawSketch,drawInked,inkedPop,warmModeArt,loadModeArt,MODE_PICTURES} from './mode-art.js?v=modes-01';
-import {drawClone,drawCloneBlast} from './clone-art.js?v=clone-01';
+import {drawClone,drawCloneBlast} from './clone-art.js?v=clone-02';
 import {UI_IMAGE_URLS} from './ui-assets.js?v=desk-01';
 import {preloadUiImages} from './ui-preload.js';
 import {createNotebookIntro,loadIntroArt,INTRO_SOUNDS} from './notebook-intro.js?v=quick-01';
@@ -38,7 +38,7 @@ import {MENU_PORTRAIT_FRAME,MENU_PORTRAIT_IDS,choosePortrait,loadMenuPortrait} f
 import {loadPack,loadImage,missingArt,breathe} from './art-loader.js?v=quick-01';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,loadWeaponPoses,prefetchSkin,releaseInactiveAtlases,getAtlasFrame} from './skin-atlas.js?v=quick-01';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=air-01';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=clone-02';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord,runScore,scoreText} from './game-modes.js?v=modes-01';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=modes-01';
@@ -201,7 +201,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'OLD SCHOOL!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'GHOST GLIDE!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -484,7 +484,7 @@ function renderWorld(){
   else if(b.kind==='boomerang'){if(b.phase==='fly')drawFlight(ctx,selectedSkin,b,{path:b.loose?null:worldFlightPath(b,w.handAt(BOOMERANG.grab),FLOOR),floor:FLOOR});}
   else if(b.kind==='shock'){const alpha=b.age<.15?.78:Math.max(0,.78-(b.age-.15)*3.5);drawFrame(frameName('PROP_Shield_',1+Math.floor(b.age/.064)%3),b.x,b.y,1+b.age*6,false,alpha,angle);}
   else if(b.kind==='beam')drawFrame('PROP_RedBeam_01',b.x,b.y,b.side?.25:.5,false,b.side?.6:1,angle);
-  else if(b.kind==='clone')drawClone(ctx,b,w.t,(n,x,y,a,turn)=>drawFrame(cosmeticFrame(n,selectedSkin),x,y,1,false,a,turn));
+  else if(b.kind==='clone')drawClone(ctx,b,w.t,(n,x,y)=>drawFrame(selectedSkin==='shadow'?n:cosmeticFrame(n,selectedSkin),x,y));
   else drawFrame('BUL_SantaBullet_01',b.x,b.y,b.kind==='homing'?1.4:1,false,1,angle);
  }
  for(const b of w.enemyBullets)if(b.kind==='boomerang'){if(bossArtReady(bossSkin))drawBossBoomerang(ctx,b,bossSkin,FLOOR);else drawFrame('HAZ_Saw_01',b.x,b.y,.6,false,1,b.age*20);}else drawFrame(b.sprite||'BUL_HeliBullet_01',b.x,b.y,1,false,1,enemyBulletRotation(b));

@@ -172,9 +172,9 @@ Not reproduced: the Super beam, shockwave muzzle and shadow trail particle emitt
 
 The Boomerang (weapon ID 10) is not in the APK. It is an original addition: 20,000 coins, 100 damage per pass, one in the air at a time, about 0.8 s per throw. Its rules live in `dist/boomerang-flight.js`.
 
-The Shadow Clone row above is the APK's. At the owner's request this port goes further (`shadow-clone.js`, `clone-art.js`): all three clones are
-drawn, each keeps the glide, flip or run it left with, and the outer two chase what the leader would miss. The trail and blast use the timing, size
-and spread of `S_ShadowTrail.par` / `S_ShadowBlast.par`, in dark ink because the APK's additive glow does not show on this paper.
+Clone details (`shadow-clone.js`, `clone-art.js`): one is drawn, additively, as pale light; types 14 are unseen. Launched in the air it plays Glide and eases to the
+player's height each update; it becomes Run when he lands, and Roll only when he leaves the ground while it is running. Trail and blast are the two .par emitters.
+One deliberate change: firing it does not end his glide or start a roll, and does not cost him his remaining jumps.
 
 Jumping was compared step by step with `the.a(float)` / `the.b(int)`: heights, air times and glides match. The APK's air rules are
 kept for its own guns: no further jump or glide after a mid-air shot until landing (`bf`), jumping drops a held trigger until landing or a new press,
