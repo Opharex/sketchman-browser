@@ -172,6 +172,13 @@ Not reproduced: the Super beam, shockwave muzzle and shadow trail particle emitt
 
 The Boomerang (weapon ID 10) is not in the APK. It is an original addition: 20,000 coins, 100 damage per pass, one in the air at a time, about 0.8 s per throw. Its rules live in `dist/boomerang-flight.js`.
 
+The Shadow Clone row above is the APK's. At the owner's request this port goes further (`shadow-clone.js`, `clone-art.js`): all three clones are
+drawn, each keeps the glide, flip or run it left with, and the outer two chase what the leader would miss. The trail and blast use the timing, size
+and spread of `S_ShadowTrail.par` / `S_ShadowBlast.par`, in dark ink because the APK's additive glow does not show on this paper.
+
+Jumping was compared step by step with `the.a(float)` / `the.b(int)`: heights, air times and glides match. Two rules differ here on purpose: the APK
+allows no further jump or glide after a mid-air shot until landing (`bf`), and does not clear the built-up fall speed (`bd`) on a second jump.
+
 ## Damage, coin drops and Game Over
 
 The APK player has 30 health (`the$re.e`; Armor items double or triple it). This port shows 100, so incoming damage is scaled by 100/30. Obstacles (`through.u`): crate 10, barrel 20, junk 25, all others lethal. Knife enemy 20, jetpack enemy contact 25, every enemy or boss bullet 5 (`What.A[1].c`). `the.e(int)` has no invulnerability window after a hit. Knife and jet enemies both have 50 health.

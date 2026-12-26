@@ -12,3 +12,12 @@ test('shockwave waits 150 ms then hits every foe on screen for 200',()=>{const w
 test('Super fires three beams that stop on impact',()=>{const w=world(8),e=target(w,500,460);w.shoot();run(w,.5);assert.equal(e.hp,600);assert.equal(w.bullets.filter(b=>b.x<600).length,0);});
 test('shadow clones pierce and damage every frame of contact',()=>{const w=world(9),a=target(w,400,500,5000),b=target(w,600,500,5000);w.shoot();run(w,.6);assert.ok(a.hp<=4800);assert.ok(b.hp<=4800);});
 test('mission shot counts per trigger pull',()=>{assert.deepEqual(WEAPONS.map(weapon=>{const w=world(weapon.id);w.shoot();if(weapon.id>10)w.update(1/60);return w.counts.FireWeapon||0;}),[1,3,1,1,1,1,1,1,0,0,1,1,1,1,1]);});
+// ---- Shadow Clone ----
+const {clonePose,CLONE}=await import('../dist/shadow-clone.js');
+const flying=w=>w.bullets.filter(b=>b.kind==='clone');
+test('three clones leave together, and on the ground they run without ever running on air',()=>{const w=world(9);w.shoot();assert.equal(flying(w).length,3);for(let i=0;i<30;i++){w.update(1/60);for(const b of flying(w)){assert.ok(b.y<=CLONE.ground);assert.equal(clonePose(b)==='run',b.y>=CLONE.ground-3);}if(i===4)w.jump();}
+ assert.ok(w.y<492-60);assert.ok(flying(w).every(b=>b.role||b.y===CLONE.ground),'the leader ignores his jump');});
+test('a clone sent from a glide glides on level after he stops',()=>{const w=world(9);w.jump();run(w,.35);w.jump();run(w,.3);w.jump();w.jumpHeld=true;run(w,.05);assert.ok(w.gliding);w.shoot();assert.ok(!w.gliding);const lead=flying(w)[0],y=lead.y;for(let i=0;i<30;i++){w.update(1/60);assert.equal(clonePose(lead),'glide');assert.equal(lead.y,y);}assert.ok(w.y>y+64+40);});
+test('a clone sent from a flip flips until it touches down',()=>{const w=world(9);w.jump();run(w,.35);w.jump();run(w,.1);w.shoot();for(let i=0;i<25;i++){w.update(1/60);for(const b of flying(w))assert.equal(clonePose(b),b.y>=CLONE.ground-3?'run':'roll');}});
+test('the outer two hunt what the leader would miss, one each',()=>{const w=world(9),a=target(w,500,200,50),b=target(w,700,300,50);w.shoot();run(w,.6);assert.ok(a.hp<=0&&b.hp<=0);});
+test('the glide and the flip out of it are announced for sound',()=>{const w=world(0);w.jump();run(w,.3);w.jump();run(w,.3);w.jump();w.jumpHeld=true;run(w,.1);w.releaseJump();assert.equal(w.counts.glide,1);assert.equal(w.counts.glideEnd,1);});

@@ -7,6 +7,7 @@ import {BOSS_SHOT_SOUND,BOSS_COCK_SOUND} from './boss-shot-animation.js?v=boss-0
 import {ensureBossArt,bossArtReady,drawBoss,drawBossDeath,drawBossBoomerang} from './boss-figure.js?v=health-01';
 import {ensureEraserArt,withoutRubbed,drawRubbed,drawRubbingEraser,drawSwipe,drawEraserCard} from './eraser-art.js?v=boss-02';
 import {drawModeUnder,drawModeOver,drawModeHud,drawTurn,drawSketch,drawInked,inkedPop,warmModeArt,loadModeArt,MODE_PICTURES} from './mode-art.js?v=modes-01';
+import {drawClone,drawCloneBlast} from './clone-art.js?v=clone-01';
 import {UI_IMAGE_URLS} from './ui-assets.js?v=desk-01';
 import {preloadUiImages} from './ui-preload.js';
 import {createNotebookIntro,loadIntroArt,INTRO_SOUNDS} from './notebook-intro.js?v=quick-01';
@@ -37,7 +38,7 @@ import {MENU_PORTRAIT_FRAME,MENU_PORTRAIT_IDS,choosePortrait,loadMenuPortrait} f
 import {loadPack,loadImage,missingArt,breathe} from './art-loader.js?v=quick-01';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,loadWeaponPoses,prefetchSkin,releaseInactiveAtlases,getAtlasFrame} from './skin-atlas.js?v=quick-01';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=modes-01';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=clone-01';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord,runScore,scoreText} from './game-modes.js?v=modes-01';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=modes-01';
@@ -200,7 +201,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'FIVE ALIVE!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'CLONE ZONE!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -477,13 +478,13 @@ function renderWorld(){
   const bar=healthBar(e);if(bar)drawHealthBar(bar.x,bar.y,bar.fraction);
  }
  if((w.boss||w.bossDeath)?.phase!=='pass')renderBoss(w);
+ if(w.cloneBlast)drawCloneBlast(ctx,w.cloneBlast);
  for(const b of w.bullets){const angle=Math.atan2(b.vy,b.vx);
   if(b.kind==='arrow'||b.kind==='shard')drawFrame(b.kind==='shard'?'BUL_SantaBullet_01':'BUL_GrenadeArrow_01',b.x,b.y,1,false,1,angle);
   else if(b.kind==='boomerang'){if(b.phase==='fly')drawFlight(ctx,selectedSkin,b,{path:b.loose?null:worldFlightPath(b,w.handAt(BOOMERANG.grab),FLOOR),floor:FLOOR});}
   else if(b.kind==='shock'){const alpha=b.age<.15?.78:Math.max(0,.78-(b.age-.15)*3.5);drawFrame(frameName('PROP_Shield_',1+Math.floor(b.age/.064)%3),b.x,b.y,1+b.age*6,false,alpha,angle);}
   else if(b.kind==='beam')drawFrame('PROP_RedBeam_01',b.x,b.y,b.side?.25:.5,false,b.side?.6:1,angle);
-  // The two outer clone hitboxes are invisible in the APK.
-  else if(b.kind==='clone'){if(!b.side)drawFrame(b.y<w.y-70?frameName('CHR_Roll_',frameOf('roll',w.t%.245)):frameName('CHR_Run_',frameOf('run',w.t)),b.x,b.y,1,false,.6);}
+  else if(b.kind==='clone')drawClone(ctx,b,w.t,(n,x,y,a,turn)=>drawFrame(cosmeticFrame(n,selectedSkin),x,y,1,false,a,turn));
   else drawFrame('BUL_SantaBullet_01',b.x,b.y,b.kind==='homing'?1.4:1,false,1,angle);
  }
  for(const b of w.enemyBullets)if(b.kind==='boomerang'){if(bossArtReady(bossSkin))drawBossBoomerang(ctx,b,bossSkin,FLOOR);else drawFrame('HAZ_Saw_01',b.x,b.y,.6,false,1,b.age*20);}else drawFrame(b.sprite||'BUL_HeliBullet_01',b.x,b.y,1,false,1,enemyBulletRotation(b));
@@ -826,14 +827,20 @@ function attachHud(){
 }
 
 function skipDeath(){if(!world?.dead)return false;if(world.deathTime>.7)finishRun();return true;}
-function resetInput(){soundPlayer.stop('charge');soundPlayer.stop('drum');pointerJump.clear();pointerFire.clear();keys.clear();if(world){world.fireHeld=false;world.releaseJump();world.cancelHold();}}
+function resetInput(){soundPlayer.stop('charge');soundPlayer.stop('glide');soundPlayer.stop('drum');pointerJump.clear();pointerFire.clear();keys.clear();if(world){world.fireHeld=false;world.releaseJump();world.cancelHold();}}
 function syncInput(){if(!world)return;const c=save.settings.controls;world.fireHeld=pointerFire.size>0||keys.has(c.fire);world.jumpHeld=(pointerJump.size>0&&world.weapon.id!==8)||keys.has(c.jump);if(!world.jumpHeld)world.gliding=false;}
 function activeMissions(){return save.missionIndex.map(id=>missions[id]).filter(Boolean);}
 function missionEligible(m,type,sub){if(m.event!==type)return false;const t=m.text.toLowerCase();if(t.includes('without shooting')&&world.shots>0)return false;if(t.includes('without collecting')&&world.coins>0)return false;if(t.includes('magnet')&&!world.effects.magnet)return false;if(type==='Died'){const between=t.match(/between (\d+)m and (\d+)m/);if(between)return world.distance>=+between[1]&&world.distance<=+between[2];if(t.includes('bloody'))return !!world.effects.blood;}
  if(type==='FireWeapon'){const names={pistol:0,shotgun:1,smg:2,rpg:3,'explosive arrows':4};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='DestroyedStaticHazard'||type==='SmashIntoStaticHazard'||type==='NearMissStaticHazard'){const names={crate:0,barrel:1,'spike board':2,'land mine':3,saw:4,'air mine':5,'junk pile':6,'death ray':7};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='KilledMovingEnemy'){if(t.includes('jet')&&sub!==1)return false;if((t.includes('sword')||t.includes('knife'))&&sub!==0)return false;}return true;}
-function event(type,amount=1,sub=0){if(world?.rules)modeEvent(type,sub);if(type==='Died')soundPlayer.stop('drum');if(TOOL_CUES[type])toolSound(type,sub);if(type==='chargeEnd')soundPlayer.stop('charge');if(type==='bossShoot')sfx('shoot',[1,2,10][sub]??1);if(type==='barrelDrop'&&!barrelTipShown){barrelTipShown=true;toast(TOOL_TIPS.barrel[world?.weapon.id]||'Whack the barrels, then hold and let go!');}if(type==='bossCatch'){if(world?.boss)sfx('boomerangCatch');}if(ERASER_SOUNDS[type])eraserSound(type);if(type==='eraserWarn')eraserTip(world.course.swipe.lane);if(type==='eraserRub')eraserTip('gap');if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(type==='coin')coinSound();if(['shoot','jump','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive','boomerangHit','boomerangCatch','pencilHit','echoLaunch','echoBurst','overheat','recharged'].includes(type))sfx(type,sub);if(type==='boomerangSpin'&&save.settings.sound)soundPlayer.play(BOOMERANG_SPIN_SOUND,save.settings.volume*(.5-.3*sub),{rate:1.12-.22*sub});if(type==='bossStart'){if(bossArtReady(nextBossSkin))bossSkin=nextBossSkin;else if(!bossArtReady(bossSkin))bossSkin=nextBossSkin;soundPlayer.preload(BOOMERANG_SOUNDS);setMusic('M_0003_Boss.wav');if(world?.mode.rule!=='bossRush')toast('BOSS INCOMING!');}if(type==='bossEnd'){setTimeout(chooseBossSkin,2500);setMusic('M_0002_InGame.wav');toast(world?.mode.id===BOMB_MODE?`CHALLENGE CLEARED! Grab ${fmt(sub)} coins!`:'Boss defeated! Grab the coins!');}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
+// The APK's own air sounds: a second whoosh for the flip, the glide, the flip out of it, and a soft landing.
+const AIR_SOUNDS={flip:['S_0012_Jump2.wav',.55],glide:['S_0013_Glide.wav',.5],glideEnd:['S_0012_Jump2.wav',.4],land:['S_0009_DryThump.wav',.22]},AIR_SOUND_URLS=Object.values(AIR_SOUNDS).map(([f])=>'assets/Sounds/Sfx/'+f);
+function airSound(type){
+ if(type!=='flip')soundPlayer.stop('glide');if(!save.settings.sound)return;const [file,volume]=AIR_SOUNDS[type];
+ soundPlayer.play('assets/Sounds/Sfx/'+file,save.settings.volume*volume,{key:type==='glide'?'glide':null});
+}
+function event(type,amount=1,sub=0){if(type==='jump'&&sub===2){airSound('flip');type='jump2';}else if(AIR_SOUNDS[type])airSound(type);if(type==='shoot'||type==='Died')soundPlayer.stop('glide');if(world?.rules)modeEvent(type,sub);if(type==='Died')soundPlayer.stop('drum');if(TOOL_CUES[type])toolSound(type,sub);if(type==='chargeEnd')soundPlayer.stop('charge');if(type==='bossShoot')sfx('shoot',[1,2,10][sub]??1);if(type==='barrelDrop'&&!barrelTipShown){barrelTipShown=true;toast(TOOL_TIPS.barrel[world?.weapon.id]||'Whack the barrels, then hold and let go!');}if(type==='bossCatch'){if(world?.boss)sfx('boomerangCatch');}if(ERASER_SOUNDS[type])eraserSound(type);if(type==='eraserWarn')eraserTip(world.course.swipe.lane);if(type==='eraserRub')eraserTip('gap');if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(type==='coin')coinSound();if(['shoot','jump','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive','boomerangHit','boomerangCatch','pencilHit','echoLaunch','echoBurst','overheat','recharged'].includes(type))sfx(type,sub);if(type==='boomerangSpin'&&save.settings.sound)soundPlayer.play(BOOMERANG_SPIN_SOUND,save.settings.volume*(.5-.3*sub),{rate:1.12-.22*sub});if(type==='bossStart'){if(bossArtReady(nextBossSkin))bossSkin=nextBossSkin;else if(!bossArtReady(bossSkin))bossSkin=nextBossSkin;soundPlayer.preload(BOOMERANG_SOUNDS);setMusic('M_0003_Boss.wav');if(world?.mode.rule!=='bossRush')toast('BOSS INCOMING!');}if(type==='bossEnd'){setTimeout(chooseBossSkin,2500);setMusic('M_0002_InGame.wav');toast(world?.mode.id===BOMB_MODE?`CHALLENGE CLEARED! Grab ${fmt(sub)} coins!`:'Boss defeated! Grab the coins!');}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
  if(BOSS_TEST||!missions.length||!world)return;if(['GotCoin','GotHP','Ran1Meter','Glide1Meter','BossKill','FireWeapon','KilledMovingEnemy','DestroyedStaticHazard','PlayGame'].includes(type))save.totals[type]=(save.totals[type]||0)+amount;
  for(const m of activeMissions()){if(save.completed.includes(m.id)||pendingMission.includes(m.id)||!missionEligible(m,type,sub))continue;const key=String(m.id);let inc=amount;if(type==='Died')inc=m.target;save.missionProgress[key]=(save.missionProgress[key]||0)+inc;if(save.missionProgress[key]>=m.target){pendingMission.push(m.id);save.completed.push(m.id);sfx('complete');toast(`Mission complete!\n${m.text}\nClaim +${fmt(m.reward)} coins in Missions`);persist();}}
 }
@@ -871,7 +878,7 @@ function startRun(isTutorial=false){
  world=new World({weapon:save.selected,onEvent:event,effects,patterns:normalData.patterns,
   tutorial:isTutorial,mode:isTutorial?CLASSIC_MODE:activeGameMode});
  emberTrail.reset(world);state='playing';ended=false;
- loadDeathArt();
+ loadDeathArt();soundPlayer.preload(AIR_SOUND_URLS);
  if(!isTutorial){chooseBossSkin();if(world.course){ensureEraserArt().catch(e=>console.error(e));soundPlayer.preload(ERASER_SOUND_URLS);}}
  if(!isTutorial)loadModeKit(world.mode);
  if(!isTutorial){save.runs++;world.event('PlayGame');}
