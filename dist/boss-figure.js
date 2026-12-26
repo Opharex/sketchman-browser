@@ -1,8 +1,9 @@
 // The boss: a jointed figure cut from skin-painted parts, posed every frame.
 // Poses are pure functions of the simulation; nothing here affects combat.
+import {drawScarf,figureTie} from './scarf.js?v=crew-01';
 import {bossShotTiming} from './boss-shot-animation.js?v=boss-02';
 import {SMG,smgPivot,bossHand,boomerangFlight,bossBoomerangAt,BOSS_WINDUP} from './boss.js?v=health-01';
-import {ensureStick,drawStick,drawFlight,stickReady} from './boomerang-art.js?v=desk-01';
+import {ensureStick,drawStick,drawFlight,stickReady} from './boomerang-art.js?v=crew-01';
 export const BONE=Object.freeze({upper:25,fore:24,thigh:33,shin:31,torso:50});
 const PI=Math.PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);},lerp=(a,b,t)=>a+(b-a)*t;
 const mix=(a,b,t)=>{const o={};for(const k in a)o[k]=typeof a[k]==='number'?lerp(a[k],b[k]??a[k],t):a[k];return o;};
@@ -121,11 +122,11 @@ export function figure(b){
  return {s,gun:p,groups:[leg(s.legs[1]),arm(s.far),leg(s.legs[0]),[['torso',s.hip.x,s.hip.y,s.torso]],[['head',s.skull.x,s.skull.y,s.skull.a]],[['shotgun',p.gx,p.gy,p.ga],['pump',fore.x,fore.y,p.ga]],arm(s.near)]};
 }
 function drawFigure(c,skin,f,flash){
- const sheet=sheets.get(skin),at=f.groups.indexOf('stick');
- if(at<0){drawGroups(c,sheet,f.groups,flash);return;}
+ const sheet=sheets.get(skin),at=f.groups.indexOf('stick'),tie=figureTie(skin,f.s.neck,f.s.torso,f.s.skull);drawScarf(c,skin,tie,{scale:1.3});
+ if(at<0){drawGroups(c,sheet,f.groups,flash);drawScarf(c,skin,tie,{scale:1.3,front:true});return;}
  drawGroups(c,sheet,f.groups.filter(g=>g!=='stick').slice(0,at),flash);
  if(f.stick)drawStick(c,skin,f.stick.x,f.stick.y,f.stick.a,60);
- drawGroups(c,sheet,f.groups.slice(at+1),flash);
+ drawGroups(c,sheet,f.groups.slice(at+1),flash);drawScarf(c,skin,tie,{scale:1.3,front:true});
 }
 export function drawBoss(c,b,skin,draw){
  const age=b.shotAge,heavy=b.kind==='shotgun'?1:b.kind==='smg'?.35:0,kick=Number.isFinite(age)?heavy*Math.sin(Math.min(1,age/.09)*PI)*Math.exp(-age/.2):0;
@@ -157,7 +158,8 @@ export function drawBossDeath(c,b,skin,draw,floor){
  const fade=clamp((1.58-u)/.2),flail=Math.sin(u*26)*(p.after?0:1),limp=smooth(p.after/.16);
  const s=skeleton({lean:lerp(-.35,.02,limp),crouch:0,head:lerp(-.3+flail*.2,-.05,limp),near:{x:lerp(26+flail*10,-14,limp),y:lerp(-128-flail*8,-66,limp)},far:{x:lerp(-20-flail*10,22,limp),y:lerp(-130+flail*10,-76,limp)},feet:[[lerp(30+flail*6,12,limp),lerp(-12,2,limp)],[lerp(-8-flail*8,-6,limp),lerp(-4,2,limp)]]});
  c.save();c.globalAlpha=fade;c.translate(p.x,p.y);c.scale(-1,1);c.rotate(p.spin);c.translate(0,62);
- drawGroups(c,sheets.get(skin),[leg(s.legs[1]),arm(s.far),leg(s.legs[0]),[['torso',s.hip.x,s.hip.y,s.torso]],[['head',s.skull.x,s.skull.y,s.skull.a]],arm(s.near)],u<.1?.1:0);c.restore();
+ const tie=figureTie(skin,s.neck,s.torso,s.skull);drawScarf(c,skin,tie,{scale:1.3,heading:.5});
+ drawGroups(c,sheets.get(skin),[leg(s.legs[1]),arm(s.far),leg(s.legs[0]),[['torso',s.hip.x,s.hip.y,s.torso]],[['head',s.skull.x,s.skull.y,s.skull.a]],arm(s.near)],u<.1?.1:0);drawScarf(c,skin,tie,{scale:1.3,heading:.5,front:true});c.restore();
  // his weapon goes its own way
  const wx=(b.deathX??b.x)-130-70*u,wy=b.y-120-560*u+620*u*u;
  if(wy<floor+30){c.save();c.globalAlpha=fade;c.translate(wx,wy);if(b.kind==='boomerang'){if(!b.lost&&b.shotAge>boomerangFlight(b.pace))drawStick(c,skin,0,0,-u*16,60);}else{c.scale(-1,1);c.rotate(-u*13);drawGroups(c,sheets.get(skin),[[[b.kind==='smg'?'smg':'shotgun',0,0,0]]]);}c.restore();}

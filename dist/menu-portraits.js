@@ -1,10 +1,11 @@
-import {PORTRAIT_FILES,PACKED} from './art-packs.js?v=6072ee0f';
+import {PORTRAIT_FILES,PACKED} from './art-packs.js?v=c51ac619';
 import {loadImage} from './art-loader.js?v=quick-01';
-// Eleven baked original-title-pose assets, independent of equipped gameplay skin.
+// Fifteen baked original-title-pose assets, independent of equipped gameplay skin.
 // These transparent images are drawn directly at the exact original coordinates.
 export const MENU_PORTRAIT_IDS=Object.freeze([
  'crimson_bolt','frost_runner','toxic_lime','royal_gold','neon_synthwave',
- 'obsidian_ember','deep_ocean','sunset_blaze','jungle_camo','cosmic_drifter','shadow'
+ 'obsidian_ember','deep_ocean','sunset_blaze','jungle_camo','cosmic_drifter','shadow',
+ 'scrap_reaper','chain_ninja','moon_blade','yellow_jacket'
 ]);
 // Placement on the trimmed (860 x 589) menu sprite. Images are 3x for sharpness.
 export const MENU_PORTRAIT_FRAME=Object.freeze({x:355,y:85,width:155,height:186,scale:3});

@@ -46,7 +46,8 @@ def icon():
 if __name__=='__main__':
     os.makedirs(OUTP,exist_ok=True)
     with Pool(2) as p:
-        for k in p.imap_unordered(make,list(SKETCH)+PAINTED):print(k,os.path.getsize(OUTP+k+'.webp')//1024,'KB')
+        for k in p.imap_unordered(make,sys.argv[1:] or list(SKETCH)+PAINTED):print(k,os.path.getsize(OUTP+k+'.webp')//1024,'KB')
+    if sys.argv[1:]:sys.exit()
     t=title('GIANT PENCIL');ic=icon();w,h=t.size;print(t.size);G=D+'assets/Graphics/BMR_Boomerang/BMR_Boomerang_1.png'
     old=Image.open(G).convert('RGBA').crop((0,0,256,192));A=Image.new('RGBA',(max(256,w),384));A.paste(old,(0,0));A.paste(t,(0,192));A.paste(ic,(0,248));A.save(G)
     f=D+'assets/sprites.json';J=json.load(open(f))

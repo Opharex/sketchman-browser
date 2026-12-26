@@ -1,8 +1,9 @@
 // Draws the Stapler, Steel Ruler and Rubber Band Glove, what they carry and what they throw.
+import {drawScarf,cellTie} from './scarf.js?v=crew-01';
 import {frameOf} from './animation.js?v=desk-01';
 import {STAPLER,RULER,GLOVE,COVER_Y,pieceSize,stackLayout,staplerPose,rulerPose,glovePose,rulerTurn,twangRing,rulerReach,giantAt,clamp,smooth,lerp} from './desk-tools.js?v=modes-01';
-import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=desk-01';
-import {reachArm,ringSmear,part,star,HANDS} from './pencil-art.js?v=launch-01';
+import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=crew-01';
+import {reachArm,ringSmear,part,star,HANDS} from './pencil-art.js?v=crew-01';
 const D=Math.PI/180,V='?v=desk-01',sheets=new Map(),loading=new Map();
 // Mirrors PARTS in tools/skin-art/make_desk.py: width, height, pivot x, pivot y, scale. Shadows sit in the right half.
 export const PARTS=(()=>{let y=0;return Object.freeze(Object.fromEntries([['top',128,48,22,32,3],['base',128,34,22,12,3],['ruler',136,34,24,17,3],['glove',58,50,14,25,6],['giant',196,172,40,90,3]].map(([n,w,h,px,py,q])=>{const r={w,h,px,py,q,y};y+=h*q;return [n,Object.freeze(r)];})));})();
@@ -58,7 +59,7 @@ export function drawDeskRunner(c,skin,id,x,y,s,{run,air=false,scale=1,reach=1,to
  if(id===RULER.id&&s.act==='twang'&&s.kind===2){ringSmear(c,skin,s.t,twangRing(s.power,reach),rulerTurn(s.t)*D);const cx=66-w/2,cy=72-h/2;c.translate(cx,cy);c.rotate(pose.turn*D);c.translate(-cx,-cy);c.translate(-w/2,-h/2);}
  else{c.translate(0,52);c.rotate(pose.lean*D);c.translate(-w/2,-h/2-52);}
  const limb=(layer,dx=0,dy=0)=>{part(c,kit,0,layer,shoulder[0]+dx,shoulder[1]+dy,arm.a);part(c,kit,1,layer,arm.elbow[0]+dx,arm.elbow[1]+dy,arm.b);};
- const body=()=>c.drawImage(sheet,index%rig.columns*w*q,Math.floor(index/rig.columns)*h*q,w*q,h*q,0,0,w,h);
+ const body=()=>{const tie=cellTie(skin,index,w,h);drawScarf(c,skin,tie);c.drawImage(sheet,index%rig.columns*w*q,Math.floor(index/rig.columns)*h*q,w*q,h*q,0,0,w,h);drawScarf(c,skin,tie,{front:true});};
  if(id===STAPLER.id){
   const hx=grip[0]-Math.cos(a)*HINGE,hy=grip[1]-Math.sin(a)*HINGE,up=a-pose.open*.62*D,dn=a+pose.open*.38*D;
   if(s.act==='chomp')swoosh(c,skin,s.t,.03,.1,.2,t=>{const p=staplerPose({...args,t}),g=handOf(shoulder,p.arm),k=p.tool*D,ox=p.dx-pose.dx;return [[g[0]+Math.cos(k-p.open*.62*D)*58+ox,g[1]-20+Math.sin(k-p.open*.62*D)*58],[g[0]+Math.cos(k+p.open*.38*D)*58+ox,g[1]+18+Math.sin(k+p.open*.38*D)*58]];},.06);

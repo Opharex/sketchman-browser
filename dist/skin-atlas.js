@@ -1,11 +1,12 @@
-// Eleven pre-rendered, frame-for-frame Sketchman skin atlases.
+// Fifteen pre-rendered, frame-for-frame Sketchman skin atlases.
 // Packed by tools/pack-art.py; only the skins in use are held in memory.
 // Original game frame metadata is authoritative for positioning and collision.
-import {SKIN_FRAMES,SKIN_FILES,PACKED} from './art-packs.js?v=6072ee0f';
+import {SKIN_FRAMES,SKIN_FILES,PACKED} from './art-packs.js?v=c51ac619';
 import {loadBitmap,loadImage} from './art-loader.js?v=quick-01';
 export const ATLAS_SKINS=Object.freeze([
  'shadow','crimson_bolt','frost_runner','toxic_lime','royal_gold','neon_synthwave',
- 'obsidian_ember','deep_ocean','jungle_camo','sunset_blaze','cosmic_drifter'
+ 'obsidian_ember','deep_ocean','jungle_camo','sunset_blaze','cosmic_drifter',
+ 'scrap_reaper','chain_ninja','moon_blade','yellow_jacket'
 ]);
 const available=new Set(ATLAS_SKINS);
 export const isAtlasSkin=id=>available.has(id);

@@ -8,7 +8,7 @@ import {emitDestruction,advanceDestruction,destructionGroup} from './destruction
 import {configureJet,advanceJet,jetCanFire} from './jet-motion.js';
 import {BOOMERANG,boomerangAt} from './boomerang-flight.js';
 import {PENCIL,HEAT,swingBox,orbitAt,flightTime,huntAt,airRing,ringHits} from './pencil-swing.js?v=launch-01';
-import {Death,causeOf} from './death.js?v=modes-01';
+import {Death,causeOf} from './death.js?v=crew-01';
 import {inReach,catchCoin,pullCoin} from './coin-magnet.js?v=death-01';
 import {DeskTools,isDeskTool} from './desk-tools.js?v=modes-01';
 import {launchClones,moveClone} from './shadow-clone.js?v=clone-02';

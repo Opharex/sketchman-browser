@@ -1,7 +1,8 @@
 // Draws the Giant Pencil: the two-handed swing, its smear, and the blue ink outlines.
+import {drawScarf,cellTie} from './scarf.js?v=crew-01';
 import {frameOf} from './animation.js?v=desk-01';
 import {PENCIL,pencilPose,poseHand,airRing,airTurn} from './pencil-swing.js?v=launch-01';
-import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=desk-01';
+import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=crew-01';
 const V='?v=pencil-01',D=Math.PI/180,CELL=[152,42],PIVOT=[44,21],sprites=new Map(),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);};
 const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s);};
 export async function ensurePencilArt(skin){
@@ -54,7 +55,8 @@ export function drawPencilRunner(c,skin,x,y,{swing=null,run,air=false,scale=1,re
  const behind=s.t==null||s.t>=PENCIL.swing+PENCIL.settle*.55||Math.cos(a)<-.2;     // over the shoulder it sits behind him
  arm(far,sf,0,3.4,4.6);arm(near,sh,0,3.4,4.6);pencil(c,skin,hand[0]+3.6,hand[1]+5,a,{layer:1});arm(far,sf,1);arm(near,sh,1);
  if(behind){pencil(c,skin,...hand,a);arm(far,sf,2);arm(far,sf,3);}
- c.drawImage(sheet,index%rig.columns*w*q,Math.floor(index/rig.columns)*h*q,w*q,h*q,0,0,w,h);
+ const tie=cellTie(skin,index,w,h);drawScarf(c,skin,tie);
+ c.drawImage(sheet,index%rig.columns*w*q,Math.floor(index/rig.columns)*h*q,w*q,h*q,0,0,w,h);drawScarf(c,skin,tie,{front:true});
  if(!behind){arm(far,sf,2);arm(far,sf,3);pencil(c,skin,...hand,a);}
  arm(near,sh,2);arm(near,sh,3);c.restore();return true;
 }

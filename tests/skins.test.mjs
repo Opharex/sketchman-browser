@@ -10,12 +10,12 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const spriteData=JSON.parse(fs.readFileSync(path.join(root,'dist/assets/sprites.json'),'utf8'));
 const originals=Object.keys(spriteData).filter(name=>name.startsWith('CHR_')).sort();
 const generated=path.join(root,'dist/skins/generated');
-test('All twelve skins registered, original and shadow retained, Clay not restored',()=>{
- assert.equal(SKINS.length,12);
- assert.equal(ATLAS_SKINS.length,11);
+test('All sixteen skins registered, original and shadow retained, Clay not restored',()=>{
+ assert.equal(SKINS.length,16);
+ assert.equal(ATLAS_SKINS.length,15);
  assert.deepEqual(SKINS.slice(0,2).map(s=>s.id),['default','shadow']);
  assert.equal(SKINS.some(s=>s.id==='clay'),false);
- assert.equal(new Set(SKINS.map(s=>s.id)).size,12);
+ assert.equal(new Set(SKINS.map(s=>s.id)).size,16);
  for(const id of ATLAS_SKINS)assert.ok(SKINS.some(s=>s.id===id));
  assert.equal(getSkin('unknown').id,DEFAULT_SKIN);
 });
@@ -50,5 +50,5 @@ test('Every Atlas frame is present, trimmed exactly as original',()=>{
   assert.ok(fs.statSync(image).size>1024,'Missing/empty atlas '+id);
   assert.ok(fs.statSync(icon).size>200,'Missing/empty thumbnail '+id);
  }
- assert.equal(ATLAS_SKINS.length*originals.length,1573);
+ assert.equal(ATLAS_SKINS.length*originals.length,2145);
 });

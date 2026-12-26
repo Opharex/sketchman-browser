@@ -1,12 +1,13 @@
 import {gameOverScreen,missionRecap} from './game-over.js?v=modes-01';
 import {pauseScreen,scoresScreen,missionsScreen,controlsPage,codesPage} from './menu-pages.js?v=modes-01';
 import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=modes-01';
+import {drawScarf,hasScarf,frameTie,blow} from './scarf.js?v=crew-01';
 import {drawFrostParticles} from './frost-particles.js?v=frost-inked-02';
 import {EmberTrail,drawEmberPreview} from './ember-trail.js?v=obsidian-ember-inked-02';
 import {BOSS_SHOT_SOUND,BOSS_COCK_SOUND} from './boss-shot-animation.js?v=boss-02';
-import {ensureBossArt,bossArtReady,drawBoss,drawBossDeath,drawBossBoomerang} from './boss-figure.js?v=health-01';
+import {ensureBossArt,bossArtReady,drawBoss,drawBossDeath,drawBossBoomerang} from './boss-figure.js?v=crew-01';
 import {ensureEraserArt,withoutRubbed,drawRubbed,drawRubbingEraser,drawSwipe,drawEraserCard} from './eraser-art.js?v=boss-02';
-import {drawModeUnder,drawModeOver,drawModeHud,drawTurn,drawSketch,drawInked,inkedPop,warmModeArt,loadModeArt,MODE_PICTURES} from './mode-art.js?v=modes-01';
+import {drawModeUnder,drawModeOver,drawModeHud,drawTurn,drawSketch,drawInked,inkedPop,warmModeArt,loadModeArt,MODE_PICTURES} from './mode-art.js?v=crew-01';
 import {drawClone,drawCloneBlast} from './clone-art.js?v=clone-02';
 import {UI_IMAGE_URLS} from './ui-assets.js?v=desk-01';
 import {preloadUiImages} from './ui-preload.js';
@@ -23,22 +24,22 @@ import {effectSound,EFFECT_TEXTURES} from './destruction.js';
 import {drawParticle} from './particle-renderer.js';
 import {frameOf,frameName,playerFrame,framePlacement,enemyFrame} from './animation.js?v=desk-01';
 import {BOOMERANG,showcase} from './boomerang-flight.js';
-import {ensureBoomerangArt,boomerangReady,drawThrower,drawTucked,drawFlight,drawStick,worldFlightPath} from './boomerang-art.js?v=desk-01';
+import {ensureBoomerangArt,boomerangReady,drawThrower,drawTucked,drawFlight,drawStick,worldFlightPath} from './boomerang-art.js?v=crew-01';
 import {PENCIL,HEAT,pencilShowcase} from './pencil-swing.js?v=launch-01';
-import {ensureDeathArt,deathReady,drawDeath} from './death-art.js?v=modes-01';
+import {ensureDeathArt,deathReady,drawDeath} from './death-art.js?v=crew-01';
 import {coinTrail,drawPickup} from './coin-magnet.js?v=death-01';
 import {STAPLER,RULER,GLOVE,isDeskTool,deskShowcase} from './desk-tools.js?v=modes-01';
-import {ensureDeskArt,deskReady,drawDeskRunner,drawDeskTucked,drawFlung,drawToolMark,drawTension,drawPunches} from './desk-art.js?v=modes-01';
-import {ensurePencilArt,pencilReady,drawPencilRunner,drawPencilTucked,outlineOf,drawEcho,drawInkBurst,drawRecharge} from './pencil-art.js?v=launch-01';
+import {ensureDeskArt,deskReady,drawDeskRunner,drawDeskTucked,drawFlung,drawToolMark,drawTension,drawPunches} from './desk-art.js?v=crew-01';
+import {ensurePencilArt,pencilReady,drawPencilRunner,drawPencilTucked,outlineOf,drawEcho,drawInkBurst,drawRecharge} from './pencil-art.js?v=crew-01';
 import {sceneryTile} from './normal-run.js?v=modes-01';
 import {optionsScreen,resetScreen,aboutScreen} from './options-screen.js?v=sketch-02';
 import {skinsScreen as skinsPage} from './skins-screen.js?v=desk-01';
-import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=quick-01';
-import {MENU_PORTRAIT_FRAME,MENU_PORTRAIT_IDS,choosePortrait,loadMenuPortrait} from './menu-portraits.js?v=quick-01';
+import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=crew-01';
+import {MENU_PORTRAIT_FRAME,MENU_PORTRAIT_IDS,choosePortrait,loadMenuPortrait} from './menu-portraits.js?v=crew-01';
 import {loadPack,loadImage,missingArt,breathe} from './art-loader.js?v=quick-01';
 
-import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,loadWeaponPoses,prefetchSkin,releaseInactiveAtlases,getAtlasFrame} from './skin-atlas.js?v=quick-01';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=air-02';
+import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,loadWeaponPoses,prefetchSkin,releaseInactiveAtlases,getAtlasFrame} from './skin-atlas.js?v=crew-01';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=crew-01';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord,runScore,scoreText} from './game-modes.js?v=modes-01';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=modes-01';
@@ -201,7 +202,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'AIR TIME!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'NEW CREW!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -373,7 +374,10 @@ function drawSprite(target,n,x,y,scale=1,flip=false,alpha=1,rotation=0){
  target.globalAlpha=alpha;
  // Obsidian's lava and warm glow are baked into its PNG atlas.
  // Only its moving fire trail is a separate cosmetic effect.
- if(atlas)target.drawImage(im,...atlas.box,p.x,p.y,p.w,p.h);
+ if(atlas){
+  const tie=hasScarf(atlas.id)?frameTie(atlas.id,atlas.frame):null,ghost=target.globalCompositeOperation==='lighter';if(tie){tie.x*=scale;tie.y*=scale;drawScarf(target,atlas.id,tie,{scale,shadow:!ghost});}
+  target.drawImage(im,...atlas.box,p.x,p.y,p.w,p.h);if(tie&&!ghost)drawScarf(target,atlas.id,tie,{scale,front:true});
+ }
  else target.drawImage(im,p.x,p.y,p.w,p.h);
  target.restore();return true;
 }
@@ -439,7 +443,7 @@ function renderBoss(w){
  if(!dying&&b.healthShown)drawHealthBar(b.x-90,b.y-200,Math.max(0,b.hp/b.maxHp));
 }
 function renderWorld(){
- const w=world;
+ const w=world;blow(w.t,w.grounded?0:w.vy);
  if(assets.gamePaper)ctx.drawImage(assets.gamePaper,0,0,960,640,0,0,960,640);else paper();
  // Exact original scenery sequence, parallax, cropped tile offsets, and rear/front ground layers.
  const start=Math.floor((w.backgroundScroll-768)/1024),end=Math.ceil((w.backgroundScroll+1220)/1024);
@@ -1060,6 +1064,7 @@ scheduleLoadingFullscreenChecks();
 let simulationRemainder=0;
 function frame(now){const dt=Math.max(0,Math.min((now-last)/1000||0,.1));last=now;anim+=dt;
  if(state==='playing'&&world){simulationRemainder+=dt;while(simulationRemainder>=1/60-1e-9&&state==='playing'){world.update(1/60);emberTrail.step(world,selectedSkin==='obsidian_ember',1/60,PLAYER_X);tipTime+=1/60;simulationRemainder-=1/60;if(world.dead&&world.deathTime>(world.death?.length??1.25))finishRun();}}else simulationRemainder=0;
+ if(!world||!['playing','paused','over'].includes(state))blow(anim);
  if(world&&state==='over')renderGameOver();else if(world&&['playing','paused'].includes(state))renderWorld();else if(state==='menu')renderMenu();else if(state==='select'){selectionMotion.advance(dt);renderWeaponSelection();}else if(state==='game-modes'){modeCarousel.motion.advance(dt);updateModeCarousel();renderModeSelection();}else if(state==='skins')skinsView?.tick(anim);requestAnimationFrame(frame);
 }
 const json=url=>fetch(url).then(r=>{if(!r.ok)throw new Error('Unable to load '+url);return r.json();});

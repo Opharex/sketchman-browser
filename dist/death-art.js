@@ -1,9 +1,10 @@
 // Draws the endings from death.js with the jointed parts of whichever skin he is wearing.
-import {SCALE} from './death.js?v=modes-01';
-import {bossSheet,ensureBossArt,bossArtReady} from './boss-figure.js?v=health-01';
-import {drawStick,SWOOSH,stickReady} from './boomerang-art.js?v=desk-01';
-import {star,pencilReady,drawPencilItem} from './pencil-art.js?v=launch-01';
-import {deskReady,deskPiece,drawRuler,band} from './desk-art.js?v=modes-01';
+import {drawScarf,figureTie} from './scarf.js?v=crew-01';
+import {SCALE} from './death.js?v=crew-01';
+import {bossSheet,ensureBossArt,bossArtReady} from './boss-figure.js?v=crew-01';
+import {drawStick,SWOOSH,stickReady} from './boomerang-art.js?v=crew-01';
+import {star,pencilReady,drawPencilItem} from './pencil-art.js?v=crew-01';
+import {deskReady,deskPiece,drawRuler,band} from './desk-art.js?v=crew-01';
 const PI=Math.PI,TAU=PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);},lerp=(a,b,t)=>a+(b-a)*t,hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s);};
 export const ensureDeathArt=(skin,keep)=>ensureBossArt(skin,keep);
 export const deathReady=skin=>bossArtReady(skin);
@@ -13,6 +14,13 @@ const HALF=170,Q=2;
 // He is drawn on a small spare page when he has to be scorched, X-rayed or rubbed away.
 function spare(cx,cy){if(!scratch){scratch=document.createElement('canvas');scratch.width=scratch.height=HALF*2*Q;}const g=scratch.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,scratch.width,scratch.height);g.setTransform(Q,0,0,Q,(HALF-cx)*Q,(HALF-cy)*Q);return g;}
 const paste=(c,cx,cy)=>c.drawImage(scratch,cx-HALF,cy-HALF,HALF*2,HALF*2);
+// His scarf goes the other way from him, then hangs, and lies down where the floor is.
+const cloth={d:null,t:0,heading:0,flutter:1,floor:0};
+function settle(d){
+ const n=d.doll?.neck,vx=n?n.vx:0,vy=n?n.vy:0,calm=clamp(d.t/.9),dx=300*(1-calm)+30+vx,dy=190*calm-vy,want=clamp(Math.atan2(dy,Math.max(20,dx)),-1.45,1.45),dt=d.t-cloth.t;
+ if(cloth.d!==d||dt<0){cloth.d=d;cloth.heading=0;}else cloth.heading+=(want-cloth.heading)*(1-Math.exp(-dt*9));
+ cloth.t=d.t;cloth.flutter=.22+.78*Math.min(1,Math.hypot(vx,vy)/420+(1-calm));cloth.floor=d.cause==='pit'?1e6:d.floor+3;
+}
 // ---- The doll ----
 function pieces(f,cut){
  const arm=r=>[['upperArm',r.from.x,r.from.y,r.a],['foreArm',r.mid.x,r.mid.y,r.b]],leg=r=>[['thigh',r.from.x,r.from.y,r.a],['shin',r.mid.x,r.mid.y,r.b],['foot',r.end.x,r.end.y,r.foot]],head=[['head',f.skull.x,f.skull.y,f.skull.a]];
@@ -25,11 +33,13 @@ function drawFigure(c,skin,f,cut=null,{shadow=true}={}){
   if(p[4]){const at=50*cut.k,t=Math.tan(cut.a)*24;c.beginPath();if(p[4]<0){c.moveTo(-30,-30);c.lineTo(at-t,-30);c.lineTo(at+t,30);c.lineTo(-30,30);}else{c.moveTo(90,-30);c.lineTo(at-t,-30);c.lineTo(at+t,30);c.lineTo(90,30);}c.closePath();c.clip();}
   c.drawImage(sheet,layer*r.w*q,r.y*q,r.w*q,r.h*q,-r.px,-r.py,r.w,r.h);
   if(p[4]&&layer===3){const at=50*cut.k,t=Math.tan(cut.a)*12;c.lineCap='round';c.beginPath();c.moveTo(at-t*.8,-9);c.lineTo(at+t*.8,9);c.strokeStyle='#fffdf3';c.lineWidth=5;c.stroke();}c.restore();};
+ const tie=figureTie(skin,f.neck,f.torso,f.skull),hang={scale:1.3,t:cloth.t,heading:cloth.heading,flutter:cloth.flutter,floor:cloth.floor,shadow};drawScarf(c,skin,tie,hang);
  for(const half of pieces(f,cut)){
   if(shadow)for(const g of half)for(const p of g)part(p,0,3.8,5.2);
   for(const g of half)for(const p of g)part(p,1);
   for(const g of half){for(const p of g)part(p,2);for(const p of g)part(p,3);}
  }
+ drawScarf(c,skin,tie,{...hang,front:true});
 }
 function bones(c,f){
  const line=(pts,w)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.lineWidth=w;c.stroke();},knob=(p,r=3)=>{c.beginPath();c.arc(p.x,p.y,r,0,7);c.fill();};
@@ -87,6 +97,7 @@ function drawStars(c,d){
 }
 function shadow(c,d,x,y){if(d.over(d.x+x*SCALE))return;const h=clamp((d.floor-y)/300);c.save();c.globalAlpha=.30*(1-h*.75);c.fillStyle='#27455a';c.beginPath();c.ellipse(x,d.floor+3,44*(1-h*.5),6.5*(1-h*.4),0,0,7);c.fill();c.restore();}
 export function drawDeath(c,d,skin){
+ settle(d);
  c.save();if(d.cause==='pit'){c.beginPath();c.rect(0,-40,960,FLOOR_LINE+40);c.clip();}
  c.translate(d.x,d.y);c.scale(SCALE,SCALE);
  const f=d.figure(),mid={x:(f.hip.x+f.neck.x)/2,y:(f.hip.y+f.neck.y)/2},cause=d.cause,cut=d.cut&&(d.cut.split||d.cut.shut)?d.cut.split?d.cut:null:null;

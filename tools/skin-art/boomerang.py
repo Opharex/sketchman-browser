@@ -9,6 +9,7 @@ PW,PH=48,28;PX,PY=12,14;L=17.              # arm part cell, pivot, bone length
 LAYERS=('shadow','rim','outline','fill')
 SKETCH={'default':None,'crimson_bolt':'crimson_bolt.png','jungle_camo':'jungle_camo.png'}
 PAINTED=['shadow','frost_runner','toxic_lime','royal_gold','neon_synthwave','obsidian_ember','deep_ocean','sunset_blaze','cosmic_drifter']
+CREW_IDS=['scrap_reaper','chain_ninja','moon_blade','yellow_jacket'] # drawn by crew.py; only their gear is painted here
 def armmask(part,r0,r1,fist,s=Z):
     yy,xx=np.mgrid[0:PH*s,0:PW*s].astype(np.float32);x=(xx+.5)/s-PX;y=(yy+.5)/s-PY
     t=np.clip(x/L,0,1);wob=.25*np.sin(x*.9)*(part==0)

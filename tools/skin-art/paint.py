@@ -45,6 +45,9 @@ STYLE={ # outline, outline width, rim [(width,colour)], glow colour, glow streng
  'toxic_lime':('#033007',2.0,[(.7,'#ddff4a')],'#c8ff2e',.8),
  'cosmic_drifter':('#150634',2.0,[(.7,'#b99cff')],'#7d5cff',.75),
 }
+# The crew (crew.py) are drawn as parts; these colour the things they carry.
+GEAR={'scrap_reaper':('#3a2a63','#7450b8','#b79cf0'),'chain_ninja':('#7d1522','#d23848','#ff9aa2'),'moon_blade':('#145e5a','#36b3ab','#a8f2ea'),'yellow_jacket':('#8a6d06','#e6c31c','#fff0a0')}
+for _k in GEAR:STYLE[_k]=('#18151d',1.7,[(1.5,'#fdfcf4')],'#4a5563',.28)
 def limb(m,s):
     """normalised cross-section h (0 edge..1 centre line) and unit gradient"""
     d=dt(m);k=disk(3.4*s);mx=blur(cv2.dilate(d,k),1.2*s);h=np.clip(d/np.maximum(mx,.6*s),0,1)
@@ -56,6 +59,8 @@ def lighting(m,s):
 def material(k,x,y,m,s,big=1.,light=None):
     """x,y in sprite pixels (body coordinates). big scales pattern size (title art is larger)."""
     h,lit,soft_lit=light if light is not None else lighting(m,s);c=big
+    if k in GEAR:
+        a,b,d=GEAR[k];st=ss(.50,.78,noise((x+y*.6)*.32,(y-x*.25)*1.5,1.6*c,5));p=ramp(.48+.46*lit,[(0,C(a)),(.45,C(b)),(1,C(d))]);return mix(p,C(d),st*.38)
     if k=='frost_runner':
         w=(noise(x,y,9*c,0)-.5)*3*c;e,i=voro(x*.95+y*.3+w,y*.9-x*.35,4.3*c,1);e2,i2=voro(x*.6-y*.6+3,y*.8+x*.5,6.5*c,4)
         t=.62*i+.38*i2;p=ramp(t,[(0,C('#1d5fd0')),(.24,C('#3f97ee')),(.42,C('#86c8fb')),(.6,C('#c5e8ff')),(.78,C('#eefaff')),(1,C('#ffffff'))])
