@@ -72,6 +72,7 @@ export async function ensureBossArt(skin,keep=[]){
  }
  for(const id of [...sheets.keys()])if(id!==skin&&!keep.includes(id))sheets.delete(id);
 }
+export const bossSheet=skin=>({rig,sheet:sheets.get(skin)});
 export const bossArtReady=skin=>!!rig&&sheets.has(skin)&&stickReady(skin);
 function part(c,sheet,name,layer,x,y,a){const p=rig.parts[name],q=rig.scale;c.save();c.translate(x,y);c.rotate(a);c.drawImage(sheet,layer*p.w*q,p.y*q,p.w*q,p.h*q,-p.px,-p.py,p.w,p.h);c.restore();}
 const arm=r=>[['upperArm',r.from.x,r.from.y,r.a],['foreArm',r.mid.x,r.mid.y,r.b]];

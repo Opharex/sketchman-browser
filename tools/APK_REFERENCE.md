@@ -202,6 +202,12 @@ A tap swings; holding (`holdStart`, `charge`) winds the circling outlines up and
 draws them. Art: `tools/skin-art/make_desk.py` (then `pack-art.py` for the titles). Sounds: `tools/make-desk-sfx.py`.
 `coin-magnet.js` replaces the old instant pull: caught coins hang, then stream in one by one and always arrive.
 
+## Death scenes (original additions, not from the APK)
+
+`death.js` runs one scene per kind of killer (`DEATHS`, `causeOf`) plus the weapon's own part (`GEAR`); `death-art.js` draws it
+from the jointed parts in `dist/boss/<skin>.webp`. The APK's death frames remain as the fallback while that art loads.
+Sounds: `tools/make-death-sfx.py`. A tap after 0.7 s goes straight to the Game Over card.
+
 ## Packed artwork (browser build only)
 
 The game loads `dist/packed/` rather than the APK sheets. After changing `dist/assets/Graphics`, `sprites.json`,

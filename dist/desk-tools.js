@@ -5,12 +5,12 @@
 export const STAPLER=Object.freeze({id:12,
  active:[.035,.16],swing:.34,rate:.40,chain:.22,   // a tap: chomp; wait after a miss / a hit
  reach:134,above:70,below:6,                       // past the front of the stack
- limit:3,front:98,gap:36,size:72,                  // cover: where the first piece sits, spacing, drawn size
- holdStart:.24,charge:.34,                         // keep holding this long and the spring starts, then is armed
+ limit:3,front:62,tuck:9,size:58,room:50,           // cover: where the jaws grip it, overlap between pieces, drawn size, bite past the end
+ holdStart:.28,charge:.32,                         // keep holding this long and the spring starts, then is armed
  toughness:62,                                     // bullet damage one piece soaks up
  speed:1250,boss:Object.freeze({object:150,barrel:240,shot:95,boomerang:210}),pin:14});
 export const RULER=Object.freeze({id:13,
- bend:.55,active:[.05,.16],swing:.56,rate:.36,chain:.20,
+ bend:.55,hum:.26,active:[.05,.16],swing:.56,rate:.36,chain:.20,
  reach:[112,150],behind:46,above:126,below:6,ring:[112,136],
  fling:.42,                                        // bent this far, it launches what it hits; less is a slap
  speed:[760,1560],boss:Object.freeze({object:[90,200],barrel:[140,300],shot:[45,80],boomerang:[140,240]})});
@@ -30,14 +30,14 @@ const ring=(t,rate,decay)=>t<0?0:Math.exp(-t/decay)*Math.cos(2*Math.PI*rate*t);
 // ---- Poses: {arm:[hand direction, hand distance], tool:angle, lean, dx, ...}, degrees; 0 ahead, 90 down ----
 // Stapler. open is the jaw angle, squeeze presses the stack together.
 export function staplerPose({act=null,t=0,charge=0,run=0,aim=0,stack=0}){
- const s=stride(run),rest=[(stack?34:52)-7*s,22+1.4*s,stack?-1:-5+3*s,2,0,stack?2:9+2.5*s];
+ const s=stride(run),rest=stack?[62-2*s,24+.5*s,-1+.8*s,2,0,22]:[52-7*s,22+1.4*s,-5+3*s,2,0,9+2.5*s];
  let p=rest;
- if(charge>0){const c=smooth(charge);p=mix(rest,[38,8,2,-12,-13,1],c);const j=c*c*(charge>=1?1.5:.9);p[2]+=Math.sin(run*83)*j;p[4]+=Math.sin(run*97)*j*.8;}
- if(act==='chomp'){const w=[24,10,aim-5,-8,-6,56],hit=[aim*.6-2,33,aim,13,20,0];
+ if(charge>0){const c=smooth(charge);p=mix(rest,[74,14,1,-11,-13,17],c);const j=c*c*(charge>=1?1.5:.9);p[2]+=Math.sin(run*83)*j;p[4]+=Math.sin(run*97)*j*.8;}
+ if(act==='chomp'){const held=stack>0,w=held?[80,15,3,-8,-8,24]:[24,10,aim-5,-8,-6,56],hit=held?[38,31,-2,11,20,16]:[aim*.6-2,33,aim,13,20,0];
   if(t<.035)p=mix(p,w,Math.sin(t/.035*Math.PI/2));
-  else if(t<.095){const u=(t-.035)/.06;p=mix(w,hit,1-(1-u)**2.2);p[5]=56*(1-u**2.6);}
-  else{const u=(t-.095)/(STAPLER.swing-.095);p=mix(hit,rest,smooth(u));p[4]+=5*ring(t-.095,9,.05);p[5]=lerp(0,rest[5],smooth(u))+9*Math.abs(ring(t-.095,8,.06))*(u>.12?1:0);}}
- if(act==='launch'){const from=[38,8,2,-12,-13,1],go=[-3,34,-2,17,26,64];
+  else if(t<.095){const u=(t-.035)/.06;p=mix(w,hit,1-(1-u)**2.2);if(!held)p[5]=56*(1-u**2.6);}
+  else{const u=(t-.095)/(STAPLER.swing-.095);p=mix(hit,rest,smooth(u));p[4]+=5*ring(t-.095,9,.05);p[5]=lerp(hit[5],rest[5],smooth(u))+(held?0:9)*Math.abs(ring(t-.095,8,.06))*(u>.12?1:0);}}
+ if(act==='launch'){const from=[74,14,1,-11,-13,17],go=[-3,34,-2,17,26,64];
   if(t<.055)p=mix(from,go,1-(1-t/.055)**2.4);
   else{const u=(t-.055)/.42;p=mix(go,rest,smooth(u*1.05));p[5]=rest[5]+(64-rest[5])*Math.exp(-(t-.055)/.13)*(.55+.45*Math.cos((t-.055)*30));p[3]-=11*Math.exp(-(((t-.17)/.06)**2));p[2]-=13*Math.exp(-(((t-.15)/.06)**2));}}
  return {arm:[p[0],p[1]],tool:p[2],lean:p[3],dx:p[4],open:Math.max(0,p[5])};
@@ -88,10 +88,15 @@ export function giantAt(t,aim,length){
  const G=GLOVE,t1=G.wind,t2=t1+G.out,t3=t2+G.hang;const d=t<t1?0:t<t2?fistOut((t-t1)/G.out):t<t3?1:1-clamp((t-t3)/G.back)**1.7,r=GIANT_START+length*d;
  return {x:8+Math.cos(aim*D)*r,y:-22+Math.sin(aim*D)*r,out:t>=t1&&t<t3+.02,back:t>=t3,d};
 }
-// Resting place of cover piece i, from the runner's centre. squeeze pulls the stack in while the spring is wound.
-export const coverSlot=(i,charge=0)=>({x:STAPLER.front+i*STAPLER.gap*(1-.16*charge)-13*charge,y:4});
-export const coverBox=(y,n,charge=0)=>({left:PX+STAPLER.front-STAPLER.size/2,right:PX+coverSlot(n-1,charge).x+STAPLER.size/2,top:y-64-50,bottom:y-6});
-export const chompBox=(y,n)=>({left:PX-20,right:PX+STAPLER.reach+n*STAPLER.gap+(n?16:0),top:y-64-STAPLER.above,bottom:y+STAPLER.below});
+// The stack is held in the jaws and packed edge to edge, so it moves as one thing with the stapler.
+export const pieceSize=p=>{const e=p.source;if(p.shot)return {w:30,h:30,k:1};const k=Math.min(1,(e.type==='enemy'?74:STAPLER.size)/Math.max(e.w,e.h));return {w:e.w*k,h:e.h*k,k};};
+export function stackLayout(cover){
+ let end=STAPLER.front;const at=[],seams=[],soft=p=>p?.source.type==='enemy'; // figures need elbow room, boxes can overlap
+ cover.forEach((p,i)=>{const {w}=pieceSize(p),tuck=!i?0:soft(p)||soft(cover[i-1])?1:STAPLER.tuck;at.push(end-tuck+w/2);seams.push(end-tuck/2);end+=w-tuck;});return {at,seams,end};
+}
+export const COVER_Y=-3;
+export const coverBox=(y,cover)=>({left:PX+STAPLER.front,right:PX+stackLayout(cover).end,top:y-64-50,bottom:y-6});
+export const chompBox=(y,cover)=>({left:PX-20,right:PX+(cover.length?stackLayout(cover).end+STAPLER.room:STAPLER.reach),top:y-64-STAPLER.above,bottom:y+STAPLER.below});
 export const rulerReach=(power,scale=1)=>lerp(RULER.reach[0],RULER.reach[1],power)+40*Math.max(0,scale-1);
 export const twangBox=(y,power,scale)=>({left:PX-RULER.behind,right:PX+rulerReach(power,scale),top:y-64-RULER.above,bottom:y+RULER.below});
 export const twangRing=(power,scale=1)=>{const r=lerp(RULER.ring[0],RULER.ring[1],power)+20*Math.max(0,scale-1);return {cx:10,cy:-6,rx:r,ry:r};};
@@ -115,6 +120,7 @@ export class DeskTools{
   if(this.down){this.held+=dt;if(!held){this.down=false;this.let=true;if(this.id===RULER.id&&!this.bend)this.queue=Math.max(this.queue,.2);}}
   this.wait=Math.max(0,this.wait-dt);const before=this.act?.t??0;if(this.act)this.act.t+=dt;
   if(this.id===STAPLER.id)this.stapler(dt,before);else if(this.id===RULER.id)this.ruler(dt,before);else this.glove(dt,before);
+  if(this.humming&&!(this.down&&(this.bend>0||this.charge>0))){this.humming=false;w.event('chargeEnd');}
   this.queue=Math.max(0,this.queue-dt);this.let=false;this.coast(dt);
  }
  // Things already in flight finish even if he falls.
@@ -152,13 +158,13 @@ export class DeskTools{
  stapler(dt,before){
   const w=this.w,S=STAPLER,n=this.cover.length,a=this.act;
   if(this.queue>0&&this.wait<=0&&!(a?.name==='launch'&&a.t<.2)){
-   this.queue=0;this.charge=0;this.wait=S.rate;const next=[...w.targets().filter(e=>e.x>PX),...w.enemyBullets.filter(b=>b.life>0&&b.x>PX)].filter(e=>e.x<PX+S.reach+n*S.gap+110).sort((p,q)=>p.x-q.x)[0];
+   this.queue=0;this.charge=0;this.wait=S.rate;const next=[...w.targets().filter(e=>e.x>PX),...w.enemyBullets.filter(b=>b.life>0&&b.x>PX)].filter(e=>e.x<chompBox(w.y,this.cover).right+110).sort((p,q)=>p.x-q.x)[0];
    const ny=next?(next.type?next.y-next.h/2:next.y):0,aim=next&&!n?clamp(Math.atan2(ny-(w.y-88),Math.max(60,next.x-PX))/D,-34,30):0;
    this.begin('chomp',{aim});w.event('stapleSnap');
   }
   const c=this.act;
   if(c?.name==='chomp'&&c.t>S.active[0]&&before<S.active[1]){
-   const box=chompBox(w.y,n);
+   const box=chompBox(w.y,this.cover);
    for(const e of w.targets().filter(e=>meets(box,boxOf(e))).sort((p,q)=>p.x-q.x)){
     if(this.cover.length<S.limit){const p=this.claim(e);this.stick(p,e.x-PX,e.y-e.h/2-(w.y-64));}else{w.destroy(e);this.mark('smash',e.x,e.y-e.h/2);w.event('toolSmash');}
     c.hit=true;}
@@ -171,30 +177,32 @@ export class DeskTools{
   if(c&&c.t>=(c.name==='launch'?.5:S.swing)&&(c.name!=='launch'||c.t>=.5))this.act=null;
   // Long press: nothing is thrown before the spring is fully wound and he lets go.
   const winding=this.down&&this.cover.length&&this.held>S.holdStart&&(!this.act||this.act.name==='chomp'&&this.act.t>.16);
-  if(winding){if(!this.charge)w.event('staplerWind');const was=this.charge;this.charge=Math.min(1,this.charge+dt/S.charge);if(this.charge>=1&&was<1)w.event('staplerArmed');if(this.charge>.15&&this.act?.name==='chomp')this.act=null;}
+  if(winding){if(!this.humming){this.humming=true;w.event('staplerWind');}const was=this.charge;this.charge=Math.min(1,this.charge+dt/S.charge);if(this.charge>=1&&was<1)w.event('staplerArmed');if(this.charge>.15&&this.act?.name==='chomp')this.act=null;}
   else if(this.let&&this.charge>=1&&this.cover.length)this.launch();
   else this.charge=Math.max(0,this.charge-dt/.12);
   this.guard();this.settle(dt);
  }
- stick(p,x,y){this.cover.push({...p,x,y,vx:0,vy:0,t:0,hp:STAPLER.toughness,pins:p.pins||0});this.mark('staple',PX+x-8,this.w.y-64+y);this.w.shake=Math.max(this.w.shake,5);this.w.event('stapled',1,this.cover.length);if(!this.hinted&&this.cover.length===STAPLER.limit){this.hinted=true;this.w.event('stackFull');}}
- // Pieces chase their place in the stack on little springs, so it sways as he runs and lands.
+ stick(p,x,y){
+  this.cover.push({...p,x,y,t:0,hp:STAPLER.toughness,pins:p.pins||0});const q=this.cover.at(-1),i=this.cover.length-1,slot=stackLayout(this.cover).at[i];q.fromX=x-slot;q.fromY=y-COVER_Y;this.jolt=(this.jolt||0)+.9;
+  this.mark('staple',PX+slot-pieceSize(q).w/2,this.w.y-64+COVER_Y);this.w.shake=Math.max(this.w.shake,5);this.w.event('stapled',1,this.cover.length);if(!this.hinted&&this.cover.length===STAPLER.limit){this.hinted=true;this.w.event('stackFull');}}
+ // New pieces snap into line; the whole stack then nods a touch as one when he lands or is hit.
  settle(dt){
-  const pose=staplerPose({act:this.act?.name,t:this.act?.t??0,charge:this.charge,run:this.w.t,stack:this.cover.length}),steps=Math.max(1,Math.ceil(dt*240)),h=dt/steps,drop=(this.w.y-(this.lastY??this.w.y));this.lastY=this.w.y;
-  this.cover.forEach((p,i)=>{p.t+=dt;p.flash=Math.max(0,(p.flash||0)-dt);p.y-=drop*(.10+.05*i);const g=coverSlot(i,this.charge),gx=g.x+pose.dx,gy=g.y+Math.sin(this.w.t*12.7-i*.8)*1.6*(i+1)*.6;
-   for(let k=0;k<steps;k++){p.vx+=((gx-p.x)*(1500-250*i)-p.vx*52)*h;p.vy+=((gy-p.y)*(900-200*i)-p.vy*36)*h;p.x+=p.vx*h;p.y+=p.vy*h;}
-   p.x=clamp(p.x,gx-30,gx+44);p.y=clamp(p.y,gy-34,gy+30);});
+  const {at}=stackLayout(this.cover),steps=Math.max(1,Math.ceil(dt*240)),h=dt/steps,vy=(this.w.y-(this.lastY??this.w.y))/Math.max(dt,1e-3);this.lastY=this.w.y;
+  this.nod??=0;this.nodV??=0;this.nodV+=clamp((vy-(this.lastV||0))/900,-1,1)*1.6+(this.jolt||0);this.lastV=vy;this.jolt=0;
+  for(let k=0;k<steps;k++){this.nodV+=(-this.nod*420-this.nodV*26)*h;this.nod+=this.nodV*h;}this.nod=clamp(this.nod,-.07,.07);
+  this.cover.forEach((p,i)=>{p.t+=dt;p.flash=Math.max(0,(p.flash||0)-dt);const k=1-smooth(p.t/.10);p.offX=p.fromX*k;p.offY=p.fromY*k;p.x=at[i]+p.offX;p.y=COVER_Y+p.offY;});
  }
  // Whatever reaches the stack is stopped by its outermost piece.
  guard(){
   const w=this.w;if(this.act?.name==='chomp'&&this.act.t<STAPLER.active[1])return; // the bite is already on its way
-  for(const e of w.targets()){if(!this.cover.length)return;const o=boxOf(e);if(e.x>PX&&meets(coverBox(w.y,this.cover.length,this.charge),o)){this.lose();w.destroy(e);this.mark('smash',o.left+10,e.y-e.h/2);w.event('coverBreak');}}
-  for(const b of w.enemyBullets){if(!this.cover.length)return;if(b.life<=0||!meets(coverBox(w.y,this.cover.length,this.charge),shotBox(b)))continue;
+  for(const e of w.targets()){if(!this.cover.length)return;const o=boxOf(e);if(e.x>PX&&meets(coverBox(w.y,this.cover),o)){this.lose();w.destroy(e);this.mark('smash',o.left+10,e.y-e.h/2);w.event('coverBreak');}}
+  for(const b of w.enemyBullets){if(!this.cover.length)return;if(b.life<=0||!meets(coverBox(w.y,this.cover),shotBox(b)))continue;
    if(b.kind==='boomerang'&&b.x<PX+20)continue;
-   const p=this.cover.at(-1);b.life=0;p.hp-=b.damage??16;p.flash=.12;p.pins=Math.min(9,p.pins+1);p.vx-=170;w.event('DuarteCompanhia');this.mark('ping',b.x,b.y);if(p.hp<=0){this.lose();w.event('coverBreak');}else w.event('coverBlock');}
+   const p=this.cover.at(-1);b.life=0;p.hp-=b.damage??16;p.flash=.12;p.pins=Math.min(9,p.pins+1);this.jolt=(this.jolt||0)-.35;w.event('DuarteCompanhia');this.mark('ping',b.x,b.y);if(p.hp<=0){this.lose();w.event('coverBreak');}else w.event('coverBlock');}
  }
  lose(){const p=this.cover.pop();this.crumble(p,PX+p.x,this.w.y-64+p.y);this.w.shake=Math.max(this.w.shake,5);if(!this.cover.length)this.charge=0;}
  launch(){
-  const w=this.w,taken=new Set(),n=this.cover.length;this.begin('launch');this.wait=.24;this.charge=0;w.shake=Math.max(w.shake,9);w.event('stapleLaunch',1,n);this.mark('blast',PX+118,w.y-62,{n});
+  const w=this.w,taken=new Set(),n=this.cover.length;this.begin('launch');this.wait=.24;this.charge=0;w.shake=Math.max(w.shake,9);w.event('stapleLaunch',1,n);this.mark('blast',PX+96,w.y-66,{n});
   this.cover.forEach((p,i)=>this.fling(p,PX+p.x+14,w.y-64+p.y,STAPLER.speed-70*i,{pierce:1,damage:STAPLER.boss[kindOf(p)],taken,slope:n===1?-.03:(i-(n-1)/2)*.10-.03}));this.cover=[];
  }
 
@@ -202,7 +210,7 @@ export class DeskTools{
  ruler(dt,before){
   const w=this.w,R=RULER;
   if(this.down&&this.wait<=0&&(!this.act||this.act.t>.2)){
-   if(this.act)this.act=null;if(!this.bend)w.event('rulerBend');const was=this.bend;this.bend=Math.min(1,this.bend+dt/R.bend);this.queue=0;if(this.bend>=1&&was<1)w.event('rulerReady');
+   if(this.act)this.act=null;const was=this.bend;if(!this.humming&&this.held>=R.hum){this.humming=true;w.event('rulerBend');}this.bend=Math.min(1,this.bend+dt/R.bend);this.queue=0;if(this.bend>=1&&was<1)w.event('rulerReady');
   }else if((this.let&&this.bend>0)||(this.queue>0&&!this.down&&this.wait<=0)){
    const power=smooth(this.bend);this.queue=0;this.bend=0;this.wait=R.rate;this.begin('twang',{power,kind:w.grounded?0:2});w.event('rulerTwang',1,power);
   }else if(!this.down)this.bend=Math.max(0,this.bend-dt/.1);

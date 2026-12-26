@@ -1,8 +1,8 @@
 // Draws the Stapler, Steel Ruler and Rubber Band Glove, what they carry and what they throw.
 import {frameOf} from './animation.js?v=desk-01';
-import {STAPLER,RULER,GLOVE,staplerPose,rulerPose,glovePose,rulerTurn,twangRing,rulerReach,giantAt,clamp,smooth,lerp} from './desk-tools.js?v=desk-01';
+import {STAPLER,RULER,GLOVE,COVER_Y,pieceSize,stackLayout,staplerPose,rulerPose,glovePose,rulerTurn,twangRing,rulerReach,giantAt,clamp,smooth,lerp} from './desk-tools.js?v=death-01';
 import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=desk-01';
-import {reachArm,ringSmear,part,star,HANDS} from './pencil-art.js?v=desk-01';
+import {reachArm,ringSmear,part,star,HANDS} from './pencil-art.js?v=death-01';
 const D=Math.PI/180,V='?v=desk-01',sheets=new Map(),loading=new Map();
 // Mirrors PARTS in tools/skin-art/make_desk.py: width, height, pivot x, pivot y, scale. Shadows sit in the right half.
 export const PARTS=(()=>{let y=0;return Object.freeze(Object.fromEntries([['top',128,48,22,32,3],['base',128,34,22,12,3],['ruler',136,34,24,17,3],['glove',58,50,14,25,6],['giant',196,172,40,90,3]].map(([n,w,h,px,py,q])=>{const r={w,h,px,py,q,y};y+=h*q;return [n,Object.freeze(r)];})));})();
@@ -13,6 +13,8 @@ export async function ensureDeskArt(skin){
  await Promise.all([ensureBoomerangArt(skin),loading.get(skin)]);
 }
 export const deskReady=skin=>sheets.has(skin)&&!!armSheet(skin);
+export const deskPiece=(...a)=>piece(...a);
+export function drawRuler(c,skin,x,y,a,curve,scale){c.save();c.translate(x,y);c.scale(scale,scale);ruler(c,skin,0,0,a,curve);c.restore();}
 function piece(c,skin,n,x,y,a,{shadow=false,scale=1}={}){const im=sheets.get(skin),p=PARTS[n];if(!im)return;c.save();c.translate(x,y);c.rotate(a);c.scale(scale,scale);c.drawImage(im,shadow?SHEET.half:0,p.y,p.w*p.q,p.h*p.q,-p.px,-p.py,p.w,p.h);c.restore();}
 // The ruler is cut into thin slices laid along a curve, so it can flex.
 const RULER_LENGTH=104,from=6;
@@ -27,7 +29,7 @@ function ruler(c,skin,x,y,a,curve,shadow=false,alpha=1){
 }
 const colours=skin=>SWOOSH[skin]||SWOOSH.default;
 // Rubber band: two strands that thin out as they stretch and hum when they stop.
-function band(c,skin,ax,ay,bx,by,{width=7,wobble=0,phase=0}={}){
+export function band(c,skin,ax,ay,bx,by,{width=7,wobble=0,phase=0}={}){
  const [dark,bright]=colours(skin),dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy);if(d<3)return;const nx=-dy/d,ny=dx/d,w=width*(1/(1+d/420)),gap=w*.72,n=Math.max(2,Math.ceil(d/16));
  c.save();c.lineCap=c.lineJoin='round';
  const strand=(side)=>{c.beginPath();for(let i=0;i<=n;i++){const u=i/n,o=side*gap+Math.sin(u*Math.PI)*wobble*Math.sin(phase+side*.9)+Math.sin(u*Math.PI*3)*wobble*.3*Math.cos(phase*1.7);const x=ax+dx*u+nx*o,y=ay+dy*u+ny*o;i?c.lineTo(x,y):c.moveTo(x,y);}};
@@ -47,7 +49,7 @@ function swoosh(c,skin,t,begin,end,fadeEnd,at,span=.075){
 const handOf=(shoulder,arm)=>[shoulder[0]+Math.cos(arm[0]*D)*arm[1],shoulder[1]+Math.sin(arm[0]*D)*arm[1]];
 const HINGE=36; // the fist closes round the stapler this far from its hinge
 // x,y is the frame centre, as for every Sketchman sprite. s is {act,t,...} from DeskTools or the weapon card.
-export function drawDeskRunner(c,skin,id,x,y,s,{run,air=false,scale=1,reach=1}={}){
+export function drawDeskRunner(c,skin,id,x,y,s,{run,air=false,scale=1,reach=1,tools=null,picture=null}={}){
  const kit=armSheet(skin);if(!kit||!sheets.has(skin))return false;
  const {sheet,rig}=kit,index=air?17:frameOf('run',run)-1,[w,h]=rig.frame,q=rig.scale,shoulder=rig.shoulders[index],args={...s,run};
  const pose=id===STAPLER.id?staplerPose(args):id===RULER.id?rulerPose(args):glovePose(args),hand=handOf(shoulder,pose.arm),a=pose.tool*D;
@@ -64,6 +66,8 @@ export function drawDeskRunner(c,skin,id,x,y,s,{run,air=false,scale=1,reach=1}={
   body();piece(c,skin,'base',hx,hy,dn);
   // the staple waiting under the head
   if(pose.open>14){c.save();c.translate(hx,hy);c.rotate(up);c.strokeStyle='#ffffff';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(84,2);c.lineTo(84,8);c.stroke();c.strokeStyle='#4a5a78';c.lineWidth=2.4;c.stroke();c.restore();}
+  // What it holds sits in the jaws, between base and head, and goes exactly where the stapler goes.
+  if(tools?.cover.length){c.save();c.translate(hx,hy);c.rotate(a+tools.nod);c.translate(HINGE+26-STAPLER.front,-COVER_Y+4);drawCover(c,tools,picture);c.restore();}
   piece(c,skin,'top',hx,hy,up);limb(2);limb(3);
  }else if(id===RULER.id){
   if(s.act==='twang'&&s.kind!==2)swoosh(c,skin,s.t,.012,.125,.25,t=>{const p=rulerPose({...args,t}),g=handOf(shoulder,p.arm),path=rulerPath(g[0],g[1],p.tool*D,p.curve,8),m=path[3],e=path.at(-1);return [[m.x,m.y],[e.x,e.y]];},.08);
@@ -105,24 +109,27 @@ export function drawDeskTucked(c,skin,id,frame,x,y,t,loaded=0){
  const [hx,hy]=HANDS[n-1]||HANDS[0];put(x+hx-66,y+hy-71.5,id===RULER.id?-1.5+clamp(n/14)*.4:-.6);
 }
 // ---- What is carried and thrown. picture(p) supplies {w,h,paint}. ----
-function thing(c,p,picture,size){
+function thing(c,p,picture){
  const art=picture(p);if(p.shot){const n=Math.min(4,p.wads||1),k=p.source.kind==='boomerang'?1:1.5;for(let i=n-1;i>=0;i--){c.save();c.translate((hash(i+p.seed)-.5)*(n>1?20:0),(i-(n-1)/2)*11);c.rotate((hash(i*3+p.seed)-.5)*.9);c.scale(k,k);art.paint(c);c.restore();}return;}
- const e=p.source,k=Math.min(1,size/Math.max(e.w,e.h));c.save();c.scale(k,k);art.paint(c);c.restore();
+ const k=pieceSize(p).k;c.save();c.scale(k,k);art.paint(c);c.restore();
 }
-function bracket(c,x,y,h,tilt){c.save();c.translate(x,y);c.rotate(tilt);c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(-9,-h/2+4);c.lineTo(-9,-h/2);c.lineTo(9,-h/2);c.lineTo(9,-h/2+4);c.strokeStyle='#ffffff';c.lineWidth=6.5;c.stroke();c.strokeStyle='#33415f';c.lineWidth=3.2;c.stroke();c.strokeStyle='#dfe8f5';c.lineWidth=1.1;c.stroke();c.restore();}
-export function drawCover(c,tools,x,y,picture){
- const n=tools.cover.length;tools.cover.forEach((p,i)=>{const land=p.t<.16?1+.22*Math.sin(p.t/.16*Math.PI):1,worn=1-p.hp/STAPLER.toughness;
-  c.save();c.translate(x+p.x,y+p.y);c.rotate((hash(p.seed)-.5)*.16+clamp(p.vx/2600,-.2,.2)+(tools.charge>0?Math.sin(p.t*90+i)*.02*tools.charge:0));c.scale(land*(1-.10*tools.charge),(2-land)*(1+.05*tools.charge));if(p.flash>0)c.translate((hash(p.t*99)-.5)*5,0);
-  thing(c,p,picture,STAPLER.size);
-  for(let k=0;k<Math.min(9,p.pins);k++){const px=22+8*hash(k+p.seed),py=(hash(k*5+p.seed)-.5)*46;c.save();c.translate(px,py);c.rotate(Math.PI+(hash(k*9)-.5)*.6);c.beginPath();c.ellipse(-3,0,7,3.6,0,0,7);c.strokeStyle='#fff';c.lineWidth=3.4;c.stroke();c.fillStyle='#8a2a20';c.fill();c.strokeStyle='#3b0f10';c.lineWidth=1.2;c.stroke();c.restore();}
-  if(worn>.3){c.strokeStyle='#1b2436';c.lineWidth=2;c.lineJoin='round';for(let k=0;k<(worn>.65?3:1);k++){let a=hash(k+p.seed)*6.28;c.beginPath();c.moveTo(0,0);for(let j=1;j<4;j++){a+=(hash(j+k*4)-.5)*.9;c.lineTo(Math.cos(a)*j*9,Math.sin(a)*j*9);}c.globalAlpha=.8;c.stroke();}}
-  c.restore();
-  const prev=i?tools.cover[i-1].x:p.x-STAPLER.gap,at=p.t<.05?p.t/.05:1,mx=x+(i?(prev+p.x)/2:p.x-STAPLER.size*.36),my=y+p.y;c.globalAlpha=at;bracket(c,mx,my-6,30*at,-.06);bracket(c,mx+1,my+20,26*at,.05);c.globalAlpha=1;});
+// One flat steel staple across a seam.
+function staple(c,x,y,k){c.save();c.translate(x,y);c.scale(k,k);c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(-7,3.6);c.lineTo(-7,0);c.lineTo(7,0);c.lineTo(7,3.6);c.strokeStyle='#ffffff';c.lineWidth=5;c.stroke();c.strokeStyle='#2c3a58';c.lineWidth=2.6;c.stroke();c.strokeStyle='#e3ebf6';c.lineWidth=1;c.stroke();c.restore();}
+// Drawn from the runner's centre line, nearest piece first, all square to the stapler.
+function drawCover(c,tools,picture){
+ const {at,seams}=stackLayout(tools.cover),n=at.length;
+ tools.cover.forEach((p,i)=>{const {w}=pieceSize(p),pop=p.t<.18?.10*Math.sin(clamp((p.t-.06)/.12)*Math.PI):0,worn=1-p.hp/STAPLER.toughness;
+  c.save();c.translate(at[i]+(p.offX||0)-(p.flash>0?2.5*Math.sin(p.flash*52):0),COVER_Y+(p.offY||0));c.scale(1-pop,1+pop);thing(c,p,picture);
+  // bullets he has stopped, stuck in the front face
+  for(let k=0;k<Math.min(6,p.pins);k++){const py=(k%3-1)*13+(hash(k*5+p.seed)-.5)*5,px=w/2-5-(k>2?9:0);c.beginPath();c.ellipse(px,py,5.5,2.9,0,0,7);c.strokeStyle='#fff';c.lineWidth=2.8;c.stroke();c.fillStyle='#8a2a20';c.fill();c.strokeStyle='#3b0f10';c.lineWidth=1.1;c.stroke();}
+  if(worn>.3&&!p.shot){c.strokeStyle='#1b2436';c.lineWidth=1.7;c.lineCap=c.lineJoin='round';c.globalAlpha=.75;for(let k=0;k<(worn>.65?2:1);k++){let a=-1.2+k*2.1;c.beginPath();c.moveTo(w*.18,0);for(let j=1;j<4;j++){a+=(hash(j+k*4+p.seed)-.5)*.8;c.lineTo(w*.18-Math.cos(a)*j*6,Math.sin(a)*j*7);}c.stroke();}}
+  c.restore();});
+ for(let i=1;i<n;i++){const p=tools.cover[i],k=clamp((p.t-.07)/.05);if(k<=0)continue;const x=seams[i];staple(c,x,COVER_Y-11,k);staple(c,x,COVER_Y+11,k);}
 }
 export function drawFlung(c,p,skin,picture){
  const d=Math.hypot(p.vx,p.vy)||1,ux=p.vx/d,uy=p.vy/d,[dark,bright]=colours(skin),len=Math.min(130,d*p.t*.8,130);
  c.save();c.lineCap='round';for(let i=0;i<7;i++){const o=(i-3)*(p.shot?4:9),l=len*(.55+.45*hash(i+p.seed)),b=6+12*hash(i*2+p.seed),sx=p.x-ux*b-uy*o,sy=p.y-uy*b+ux*o;for(const [w,col,al]of [[5,'#ffffff',.6],[2.1,i%2?dark:bright,.85]]){c.globalAlpha=al;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx-ux*l,sy-uy*l);c.stroke();}}c.restore();
- for(const [back,al]of [[.030,.16],[.015,.30],[0,1]]){c.save();c.globalAlpha=al;c.translate(p.x-p.vx*back,p.y-p.vy*back);c.rotate(p.a-p.spin*back);thing(c,p,picture,STAPLER.size+4);c.restore();}
+ for(const [back,al]of [[.030,.16],[.015,.30],[0,1]]){c.save();c.globalAlpha=al;c.translate(p.x-p.vx*back,p.y-p.vy*back);c.rotate(p.a-p.spin*back);thing(c,p,picture);c.restore();}
 }
 // ---- Impacts: the warm paper bursts used elsewhere in the notebook ----
 export function drawToolMark(c,f){

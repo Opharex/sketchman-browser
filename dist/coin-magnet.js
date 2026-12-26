@@ -1,11 +1,11 @@
 // Coin Magnet: a caught coin first hangs where it is, so a big drop can be admired, then the
 // coins peel off one after another and curve into his hands. A caught coin always arrives.
-export const MAGNET=Object.freeze({ahead:440,behind:300,hang:.5,stagger:.045,drift:7,flight:.42,pace:1150});
+export const MAGNET=Object.freeze({ahead:440,behind:300,hang:.16,stagger:.018,drift:12,flight:.20,pace:2100});
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 export const inReach=(x,px)=>x>=px-MAGNET.behind&&x<=px+MAGNET.ahead;
 // order is the coin's place in its drop; lines of coins on the road have none and come straight away.
 export function catchCoin(e,speed){
- e.magnetized=true;const n=e.order??-1;e.pull={t:0,wait:n<0?.04:MAGNET.hang+n*MAGNET.stagger,drift:-Math.sign(speed)*Math.min(620,Math.abs(speed)),u:null,side:n%2?1:-1,bow:n<0?26:44+(n*37%50)};
+ e.magnetized=true;const n=e.order??-1;e.pull={t:0,wait:n<0?.01:MAGNET.hang+n*MAGNET.stagger,drift:-Math.sign(speed)*Math.min(620,Math.abs(speed)),u:null,side:n%2?1:-1,bow:n<0?26:44+(n*37%50)};
 }
 // Moves the coin (its centre x, and y at its foot). Returns true once it is in his hands.
 export function pullCoin(e,dt,tx,ty){

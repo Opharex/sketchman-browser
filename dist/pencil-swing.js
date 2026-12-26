@@ -9,7 +9,7 @@ export const PENCIL=Object.freeze({
  reach:138,           // ahead of the runner; grows with the run's speed
  behind:62,above:132,below:6,
  limit:8,             // outlines circling at once
- holdStart:.24,charge:.32,stagger:.07,buffer:.15, // a long press winds the ring up; letting go sends them one after another
+ holdStart:.28,charge:.30,stagger:.07,buffer:.15, // a long press winds the ring up; letting go sends them one after another
  bossHit:Object.freeze({object:190,barrel:240,boomerang:220,shot:62,burst:38}),
  bulletHit:150,
  barrelFirst:1.4,barrelRest:2,           // seconds before the first, and after each one

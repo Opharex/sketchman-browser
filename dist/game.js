@@ -4,13 +4,13 @@ import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-
 import {drawFrostParticles} from './frost-particles.js?v=frost-inked-02';
 import {EmberTrail,drawEmberPreview} from './ember-trail.js?v=obsidian-ember-inked-02';
 import {BOSS_SHOT_SOUND,BOSS_COCK_SOUND} from './boss-shot-animation.js?v=boss-02';
-import {ensureBossArt,bossArtReady,drawBoss,drawBossDeath,drawBossBoomerang} from './boss-figure.js?v=desk-01';
+import {ensureBossArt,bossArtReady,drawBoss,drawBossDeath,drawBossBoomerang} from './boss-figure.js?v=death-01';
 import {ensureEraserArt,withoutRubbed,drawRubbed,drawRubbingEraser,drawSwipe,drawEraserCard} from './eraser-art.js?v=boss-02';
 import {UI_IMAGE_URLS} from './ui-assets.js?v=desk-01';
 import {preloadUiImages} from './ui-preload.js';
 import {createNotebookIntro,loadIntroArt,INTRO_SOUNDS} from './notebook-intro.js?v=quick-01';
 import {fitViewport,bindTouchControls,localPoint,localRect,allowTurn} from './mobile.js?v=apk-07';
-import {createSoundPlayer} from './sound-player.js?v=apk-01';
+import {createSoundPlayer} from './sound-player.js?v=death-01';
 import {DEFAULT_CONTROLS,bindControl,keyLabel} from './controls.js';
 import {setMenuFont,menuLettering} from './menu-lettering.js?v=preloaded-menus';
 import {CarouselMotion} from './carousel-motion.js';
@@ -22,11 +22,12 @@ import {drawParticle} from './particle-renderer.js';
 import {frameOf,frameName,playerFrame,framePlacement,enemyFrame} from './animation.js?v=desk-01';
 import {BOOMERANG,showcase} from './boomerang-flight.js';
 import {ensureBoomerangArt,boomerangReady,drawThrower,drawTucked,drawFlight,drawStick,worldFlightPath} from './boomerang-art.js?v=desk-01';
-import {PENCIL,HEAT,pencilShowcase} from './pencil-swing.js?v=desk-01';
-import {coinTrail,drawPickup} from './coin-magnet.js?v=desk-01';
-import {STAPLER,RULER,GLOVE,isDeskTool,deskShowcase} from './desk-tools.js?v=desk-01';
-import {ensureDeskArt,deskReady,drawDeskRunner,drawDeskTucked,drawCover,drawFlung,drawToolMark,drawTension,drawPunches} from './desk-art.js?v=desk-01';
-import {ensurePencilArt,pencilReady,drawPencilRunner,drawPencilTucked,outlineOf,drawEcho,drawInkBurst,drawRecharge} from './pencil-art.js?v=desk-01';
+import {PENCIL,HEAT,pencilShowcase} from './pencil-swing.js?v=death-01';
+import {ensureDeathArt,deathReady,drawDeath} from './death-art.js?v=death-01';
+import {coinTrail,drawPickup} from './coin-magnet.js?v=death-01';
+import {STAPLER,RULER,GLOVE,isDeskTool,deskShowcase} from './desk-tools.js?v=death-01';
+import {ensureDeskArt,deskReady,drawDeskRunner,drawDeskTucked,drawFlung,drawToolMark,drawTension,drawPunches} from './desk-art.js?v=death-01';
+import {ensurePencilArt,pencilReady,drawPencilRunner,drawPencilTucked,outlineOf,drawEcho,drawInkBurst,drawRecharge} from './pencil-art.js?v=death-01';
 import {sceneryTile} from './normal-run.js';
 import {optionsScreen,resetScreen,aboutScreen} from './options-screen.js?v=sketch-02';
 import {skinsScreen as skinsPage} from './skins-screen.js?v=desk-01';
@@ -35,7 +36,7 @@ import {MENU_PORTRAIT_FRAME,MENU_PORTRAIT_IDS,choosePortrait,loadMenuPortrait} f
 import {loadPack,loadImage,missingArt,breathe} from './art-loader.js?v=quick-01';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,loadWeaponPoses,prefetchSkin,releaseInactiveAtlases,getAtlasFrame} from './skin-atlas.js?v=quick-01';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=desk-01';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=death-01';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=boss-03';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=boss-03';
@@ -50,7 +51,7 @@ let bossSkin=null,nextBossSkin=null;
 function chooseBossSkin(){
  const wanted=new URLSearchParams(location.search).get('bossSkin'),pool=SKINS.map(s=>s.id).filter(id=>id!==selectedSkin&&id!==bossSkin);
  nextBossSkin=BOSS_TEST&&SKINS.some(s=>s.id===wanted)?wanted:pool[Math.floor(Math.random()*pool.length)];
- return ensureBossArt(nextBossSkin,[bossSkin]).catch(e=>console.error('Boss art unavailable:',e));
+ return ensureBossArt(nextBossSkin,[bossSkin,selectedSkin]).catch(e=>console.error('Boss art unavailable:',e));
 }
 const SKIN_KEY='sketchman-browser-skin-v1';
 let selectedSkin=DEFAULT_SKIN;
@@ -92,9 +93,15 @@ const PENCIL_SOUNDS=['S_0070_PencilSwing.wav','S_0071_PencilHit.wav','S_0072_Ink
 const TOOL_CUES={
  echoWind:['S_0090_BandStretch',.35,()=>.7],echoArmed:['S_0079_SpringReady',.4,()=>1.15],
  stapleSnap:['S_0076_StaplerChomp',.55],stapled:['S_0077_StapleIn',.75,n=>.94+.09*n],staplerWind:['S_0078_SpringWind',.5],staplerArmed:['S_0079_SpringReady',.6],stapleLaunch:['S_0080_StapleLaunch',.85,n=>1.12-.07*n],coverBlock:['S_0081_CoverBlock',.6],coverBreak:['S_0082_CoverBreak',.65],
- rulerBend:['S_0083_RulerBend',.5],rulerReady:['S_0079_SpringReady',.42,()=>1.3],rulerTwang:[p=>p<.42?'S_0085_RulerSlap':'S_0084_RulerTwang',p=>.45+.4*p,p=>p<.42?1:1.14-.14*p],rulerHit:[n=>n===2?'S_0087_RulerPing':'S_0086_RulerHit',n=>n?.75:.6,n=>n===1?.92:1.1],
+ rulerBend:['S_0083_RulerBend',.42,()=>1.5],rulerReady:['S_0079_SpringReady',.42,()=>1.3],rulerTwang:[p=>p<.42?'S_0085_RulerSlap':'S_0084_RulerTwang',p=>.45+.4*p,p=>p<.42?1:1.14-.14*p],rulerHit:[n=>n===2?'S_0087_RulerPing':'S_0086_RulerHit',n=>n?.75:.6,n=>n===1?.92:1.1],
  punchSwing:['S_0088_PunchSwing',.4],punchHit:['S_0089_PunchHit',.7,n=>.94+.12*n],gloveLoaded:['S_0091_GloveLoaded',.5],comboLost:['S_0062_Tick',.35,()=>.7],giantWind:['S_0090_BandStretch',.6],giantLaunch:['S_0092_GiantLaunch',.85],giantHit:['S_0093_GiantHit',n=>n?.95:.8],bandSnap:['S_0094_BandSnap',.6],toolSmash:['S_0095_Smash',n=>n?.9:.6]
 };
+Object.assign(TOOL_CUES,{
+ deathHit:['S_0093_GiantHit',.6,()=>1.2],deathBlast:['S_0096_DeathBlast',.9],deathSlice:['S_0097_DeathSlice',.75],deathZap:['S_0098_DeathZap',.7],deathPop:['S_0099_DeathPop',.8],deathShot:['S_0100_PaperHoles',.8],deathSpin:['S_0101_SpinOut',.7],deathErase:['S_0102_RubOut',.75],deathFall:['S_0103_FallAway',.6],
+ deathThud:['S_0104_BodyThud',k=>.25+.6*k,k=>1.15-.25*k],deathBonk:['S_0105_Bonk',.7],deathStars:['S_0106_DizzyStars',.42],deathWobble:['S_0107_Wobble',.55],deathSplit:['S_0108_PaperSplit',.7],deathAsh:['S_0109_AshFall',.6],deathDeflate:['S_0110_Deflate',.7],deathFlutter:['S_0111_Flutter',.5],deathFlop:['S_0107_Wobble',.4,()=>.8],deathGone:['S_0112_Gone',.6],
+ deathGunSmg:['S_0004_SMGFire',.5],deathGunShot:['S_0003_ShotgunFire',.6],deathStick:[k=>k?'S_0084_RulerTwang':'S_0113_StickQuiver',.6],deathClack:['S_0076_StaplerChomp',.6],deathClatter:['S_0114_Clatter',k=>.25+.4*k]
+});
+const DEATH_SOUNDS=[96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114].map(n=>Object.values(TOOL_CUES).map(c=>c[0]).find(f=>typeof f==='string'&&f.startsWith('S_'+String(n).padStart(4,'0')))||'S_0113_StickQuiver').map(n=>`assets/Sounds/Sfx/${n}.wav`);
 const TOOL_SOUNDS={12:['S_0076_StaplerChomp','S_0077_StapleIn','S_0078_SpringWind','S_0079_SpringReady','S_0080_StapleLaunch','S_0081_CoverBlock','S_0082_CoverBreak','S_0095_Smash'],13:['S_0083_RulerBend','S_0079_SpringReady','S_0084_RulerTwang','S_0085_RulerSlap','S_0086_RulerHit','S_0087_RulerPing','S_0095_Smash'],14:['S_0088_PunchSwing','S_0089_PunchHit','S_0090_BandStretch','S_0091_GloveLoaded','S_0062_Tick','S_0092_GiantLaunch','S_0093_GiantHit','S_0094_BandSnap','S_0095_Smash']};
 let coinRun=0,coinAt=0;
 function coinSound(){
@@ -104,8 +111,9 @@ function coinSound(){
 const lastCue=new Map();
 function toolSound(type,n){
  const at=performance.now();if(at-(lastCue.get(type)||0)<45||!save.settings.sound)return;lastCue.set(type,at); // a whole row going down at once is one crash
- const [file,volume,rate=1]=TOOL_CUES[type].map(v=>typeof v==='function'?v(n):v);soundPlayer.play(`assets/Sounds/Sfx/${file}.wav`,save.settings.volume*volume,{rate});
+ const [file,volume,rate=1]=TOOL_CUES[type].map(v=>typeof v==='function'?v(n):v);soundPlayer.play(`assets/Sounds/Sfx/${file}.wav`,save.settings.volume*volume,{rate,key:CHARGING.has(type)?'charge':null});
 }
+const CHARGING=new Set(['rulerBend','staplerWind','echoWind']);
 const TOOL_TIPS={barrel:{12:'Staple the barrels, then hold to launch them!',13:'Bend, then twang the barrels at him!',14:'Punch the barrels at him!'},first:{11:'Tap to whack. Hold, then let go to send them!',12:'Tap to staple. Hold, then let go to launch!',13:'Hold to bend. Let go to twang!',14:'Land 2 punches, then throw the BIG one!'}};
 const BOOMERANG_SOUNDS=['S_0050_BoomerangThrow.wav','S_0052_BoomerangHit.wav','S_0053_BoomerangCatch.wav'].map(n=>'assets/Sounds/Sfx/'+n).concat(BOOMERANG_SPIN_SOUND);
 function sfx(event,id=0){if(!save.settings.sound)return;let file=effectSound(event,id)||soundNames[event];if(Array.isArray(file))file=file[id]||file[0];if(file)soundPlayer.play(`assets/Sounds/Sfx/${file}`,save.settings.volume*.55);}
@@ -164,7 +172,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'DESK DUTY!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'LAST PAGE!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -420,7 +428,7 @@ function renderWorld(){
  // World-space trail is drawn before actors and obstacles, so lingering
  // flames cannot cover enemy tells or obstruct gameplay visibility.
  if(selectedSkin==='obsidian_ember')emberTrail.draw(ctx,w);
- const shadowScale=Math.max(.3,1-(FLOOR-w.y)/400);if(!w.course?.over(PLAYER_X))img('SCN_Shadow_01',actorX-50*shadowScale,476,100*shadowScale,14,.32);
+ const shadowScale=Math.max(.3,1-(FLOOR-w.y)/400);if(!w.course?.over(PLAYER_X)&&!(w.death&&deathReady(selectedSkin)))img('SCN_Shadow_01',actorX-50*shadowScale,476,100*shadowScale,14,.32);
  for(const e of w.entities){if(e.x>1200)continue;const cy=e.y-e.h/2;
   if(e.type==='coin'){const prefix=e.id===1?'COIN_green_':e.id===2?'COIN_red_':'CON_Coin_';const n=frameName(prefix,frameOf('coin',e.age));if(e.pull)coinTrail(e,(x,y,k,a)=>drawFrame(n,x,y,k,false,a));drawFrame(n,e.x,cy,1);}
   else if(e.type==='health'||e.type==='shield'||e.type==='coinBoost')drawFrame(e.type==='health'?'PWR_Health_01':e.type==='shield'?'PWR_Invincible_01':'PWR_CoinBoost_01',e.x,cy+(e.sourcePowerup?0:Math.sin(e.age*4)*3),e.sourcePowerup?1:.55);
@@ -452,18 +460,19 @@ function renderWorld(){
  const falling=w.course&&w.y>FLOOR+4;if(falling){ctx.save();ctx.beginPath();ctx.rect(0,-20,960,548);ctx.clip();}
  const n=w.dead&&falling?'CHR_Death_05':playerFrame(w),blink=!w.dead&&w.invincible>0&&w.invincible<1.5&&Math.floor(w.t*10)%2;
  const frostX=n==='CHR_DeadFloor_01'?actorX+20:actorX,frostY=n==='CHR_DeadFloor_01'?FLOOR-22:actorY;
- if(!blink&&selectedSkin==='frost_runner')drawFrostParticles(ctx,frostX,frostY,w.t,1,'back');
- if(!blink){if(n==='CHR_DeadFloor_01')drawFrame(cosmeticFrame(n,selectedSkin),actorX+20,FLOOR-22,1);else if(!drawBoomerangPlayer(w,n,actorX,actorY)&&!drawPencilPlayer(w,n,actorX,actorY)&&!drawDeskPlayer(w,n,actorX,actorY))drawFrame(cosmeticFrame(n,selectedSkin),actorX,actorY,1);}
+ if(!blink&&!w.death&&selectedSkin==='frost_runner')drawFrostParticles(ctx,frostX,frostY,w.t,1,'back');
+ if(w.dead&&w.death&&deathReady(selectedSkin))drawDeath(ctx,w.death,selectedSkin);
+ else if(!blink){if(n==='CHR_DeadFloor_01')drawFrame(cosmeticFrame(n,selectedSkin),actorX+20,FLOOR-22,1);else if(!drawBoomerangPlayer(w,n,actorX,actorY)&&!drawPencilPlayer(w,n,actorX,actorY)&&!drawDeskPlayer(w,n,actorX,actorY))drawFrame(cosmeticFrame(n,selectedSkin),actorX,actorY,1);}
  // Frost snow and glints share the player anchor, only while the Frost Runner
  // sprite is visible (including death states).
- if(!blink&&selectedSkin==='frost_runner')drawFrostParticles(ctx,frostX,frostY,w.t,1,'front');
+ if(!blink&&!w.death&&selectedSkin==='frost_runner')drawFrostParticles(ctx,frostX,frostY,w.t,1,'front');
  if(falling)ctx.restore();
  if(w.invincible>1.5)drawFrame(frameName('PROP_Shield_',frameOf('shield',w.t)),actorX+30,actorY-4,w.gliding?.8:1,false,.85);
  for(const o of w.echoes)if(o.state!=='orbit'||o.z>0)drawEcho(ctx,o,w.t,echoPicture);
  for(const s of w.pickups)drawPickup(ctx,s);
  for(const b of w.bursts)drawInkBurst(ctx,b);
  if(w.weapon.id===PENCIL.id&&!w.dead)drawTension(ctx,actorX+6,actorY-(w.grounded?96:88),w.echoCharge,w.t);
- if(w.tools){for(const p of w.tools.flung)drawFlung(ctx,p,selectedSkin,echoPicture);for(const f of w.tools.fx)drawToolMark(ctx,f);const top=actorY-(w.grounded?88:80);if(!w.dead){if(w.weapon.id===GLOVE.id)drawPunches(ctx,actorX+6,top,w.tools.combo,w.t);else drawTension(ctx,actorX+6,top,w.weapon.id===RULER.id?w.tools.bend:w.tools.charge,w.t);}}
+ if(w.tools){for(const p of w.tools.flung)drawFlung(ctx,p,selectedSkin,echoPicture);for(const f of w.tools.fx)drawToolMark(ctx,f);const top=actorY-(w.grounded?88:80);if(!w.dead){if(w.weapon.id===GLOVE.id)drawPunches(ctx,actorX+6,top,w.tools.combo,w.t);else drawTension(ctx,actorX+6,top,w.weapon.id===RULER.id?(w.tools.humming?w.tools.bend:0):w.tools.charge,w.t);}}
  if(w.recharge>0&&!w.dead)drawRecharge(ctx,actorX+4,actorY-(w.grounded?98:84),1-w.recharge/HEAT.recharge,w.t);
  if(w.weapon.id!==BOOMERANG.id&&w.weapon.id!==PENCIL.id&&!w.tools&&w.poseTimer>0&&w.cooldown>w.weapon.rate-.13){const mx=PLAYER_X+[35,35,35,40,20,35,40,35,35,35][w.weapon.id],my=w.y-64+[-29,-10,-15,-30,-34,-29,-30,-10,-10,-10][w.weapon.id];
   if(assets.ParExpStar_01){ctx.save();ctx.translate(mx+10,my);ctx.rotate(w.t*17);ctx.drawImage(assets.ParExpStar_01,-15,-15,30,30);ctx.restore();}
@@ -691,13 +700,13 @@ const toolState=(t,w)=>({act:t.act?.name,t:t.act?.t??0,aim:t.act?.aim??0,hook:t.
 function drawDeskPlayer(w,frame,x,y){
  const t=w.tools;if(!t||w.dead||!deskReady(selectedSkin))return false;
  if(!w.grounded&&!t.act&&!t.bend&&!t.cover.length){drawDeskTucked(ctx,selectedSkin,w.weapon.id,frame,x,y,w.actionTime,t.combo);return false;}
- drawDeskRunner(ctx,selectedSkin,w.weapon.id,x,y,toolState(t,w),{run:w.t,air:!w.grounded,reach:w.runScale});drawCover(ctx,t,x,y,echoPicture);return true;
+ drawDeskRunner(ctx,selectedSkin,w.weapon.id,x,y,toolState(t,w),{run:w.t,air:!w.grounded,reach:w.runScale,tools:t,picture:echoPicture});return true;
 }
 function drawDeskCard(x,y,scale,t,id){
  if(!deskReady(selectedSkin))return false;
  const s=deskShowcase(id,t),k=scale*.8,crate={source:HAZARDS[0],shot:false,seed:3,flip:false};drawDeskRunner(ctx,selectedSkin,id,x,y,{...s,stack:s.crate?.held!=null?1:0},{run:s.run,scale:k});
  if(!s.crate)return true;const c=s.crate;let cx=0,cy=8,a=0,alpha=1;
- if(c.held!=null){cx=98-13*(s.charge||0);}else if(c.come!=null){const u=Math.min(1,-c.come/.5);cx=112+70*Math.max(0,u);alpha=1-Math.max(0,u);}else{cx=112+c.fly*420;cy=8-c.fly*70;a=c.fly*11;alpha=Math.max(0,1-c.fly/.24);}
+ if(c.held!=null){cx=88-13*(s.charge||0);cy=2;}else if(c.come!=null){const u=Math.min(1,-c.come/.5);cx=112+70*Math.max(0,u);alpha=1-Math.max(0,u);}else{cx=112+c.fly*420;cy=8-c.fly*70;a=c.fly*11;alpha=Math.max(0,1-c.fly/.24);}
  if(alpha>0){ctx.save();ctx.globalAlpha=alpha;ctx.translate(x+cx*k,y+cy*k);ctx.rotate(a);ctx.scale(k*.62,k*.62);echoPicture(crate).paint(ctx);ctx.restore();}
  return true;
 }
@@ -758,7 +767,7 @@ function attachHud(){
  const surface=$('#frame'),indicators=()=>{j.classList.toggle('lit',pointerJump.size>0);f.classList.toggle('lit',pointerFire.size>0);};
  const gameY=clientY=>{const r=localRect(surface);return (clientY-r.top)/r.height*640;};
  const move=(id,clientY)=>{if(state==='playing'&&world&&pointerJump.has(id))world.steer(gameY(clientY));};
- const press=(id,left,clientY)=>{if(left){pointerJump.add(id);if(world.weapon.id===8)move(id,clientY);else{world.jump();world.jumpHeld=true;}}else{pointerFire.add(id);if(world.cooldown<=0)world.shoot();}syncInput();indicators();};
+ const press=(id,left,clientY)=>{if(skipDeath())return;if(left){pointerJump.add(id);if(world.weapon.id===8)move(id,clientY);else{world.jump();world.jumpHeld=true;}}else{pointerFire.add(id);if(world.cooldown<=0)world.shoot();}syncInput();indicators();};
  const releaseId=id=>{if(pointerJump.delete(id)&&!pointerJump.size)world?.stopSteer();pointerFire.delete(id);syncInput();indicators();};
  disposeTouchControls=bindTouchControls(surface,{active:e=>state==='playing'&&world&&!e.target.closest('.pause,#mobileFullscreen'),press,move,release:releaseId});
  surface.onpointerdown=e=>{
@@ -775,14 +784,15 @@ function attachHud(){
  surface.onpointerup=release;surface.onpointercancel=release;surface.onlostpointercapture=release;
 }
 
-function resetInput(){pointerJump.clear();pointerFire.clear();keys.clear();if(world){world.fireHeld=false;world.releaseJump();world.cancelHold();}}
+function skipDeath(){if(!world?.dead)return false;if(world.deathTime>.7)finishRun();return true;}
+function resetInput(){soundPlayer.stop('charge');pointerJump.clear();pointerFire.clear();keys.clear();if(world){world.fireHeld=false;world.releaseJump();world.cancelHold();}}
 function syncInput(){if(!world)return;const c=save.settings.controls;world.fireHeld=pointerFire.size>0||keys.has(c.fire);world.jumpHeld=(pointerJump.size>0&&world.weapon.id!==8)||keys.has(c.jump);if(!world.jumpHeld)world.gliding=false;}
 function activeMissions(){return save.missionIndex.map(id=>missions[id]).filter(Boolean);}
 function missionEligible(m,type,sub){if(m.event!==type)return false;const t=m.text.toLowerCase();if(t.includes('without shooting')&&world.shots>0)return false;if(t.includes('without collecting')&&world.coins>0)return false;if(t.includes('magnet')&&!world.effects.magnet)return false;if(type==='Died'){const between=t.match(/between (\d+)m and (\d+)m/);if(between)return world.distance>=+between[1]&&world.distance<=+between[2];if(t.includes('bloody'))return !!world.effects.blood;}
  if(type==='FireWeapon'){const names={pistol:0,shotgun:1,smg:2,rpg:3,'explosive arrows':4};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='DestroyedStaticHazard'||type==='SmashIntoStaticHazard'||type==='NearMissStaticHazard'){const names={crate:0,barrel:1,'spike board':2,'land mine':3,saw:4,'air mine':5,'junk pile':6,'death ray':7};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='KilledMovingEnemy'){if(t.includes('jet')&&sub!==1)return false;if((t.includes('sword')||t.includes('knife'))&&sub!==0)return false;}return true;}
-function event(type,amount=1,sub=0){if(TOOL_CUES[type])toolSound(type,sub);if(type==='bossShoot')sfx('shoot',[1,2,10][sub]??1);if(type==='barrelDrop'&&!barrelTipShown){barrelTipShown=true;toast(TOOL_TIPS.barrel[world?.weapon.id]||'Whack the barrels, then hold and let go!');}if(type==='bossCatch'){if(world?.boss)sfx('boomerangCatch');}if(ERASER_SOUNDS[type])eraserSound(type);if(type==='eraserWarn')eraserTip(world.course.swipe.lane);if(type==='eraserRub')eraserTip('gap');if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(type==='coin')coinSound();if(['shoot','jump','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive','boomerangHit','boomerangCatch','pencilHit','echoLaunch','echoBurst','overheat','recharged'].includes(type))sfx(type,sub);if(type==='boomerangSpin'&&save.settings.sound)soundPlayer.play(BOOMERANG_SPIN_SOUND,save.settings.volume*(.5-.3*sub),{rate:1.12-.22*sub});if(type==='bossStart'){if(bossArtReady(nextBossSkin))bossSkin=nextBossSkin;else if(!bossArtReady(bossSkin))bossSkin=nextBossSkin;soundPlayer.preload(BOOMERANG_SOUNDS);setMusic('M_0003_Boss.wav');toast('BOSS INCOMING!');}if(type==='bossEnd'){setTimeout(chooseBossSkin,2500);setMusic('M_0002_InGame.wav');toast(world?.mode.id===BOMB_MODE?`CHALLENGE CLEARED! Grab ${fmt(sub)} coins!`:'Boss defeated! Grab the coins!');}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
+function event(type,amount=1,sub=0){if(TOOL_CUES[type])toolSound(type,sub);if(type==='chargeEnd')soundPlayer.stop('charge');if(type==='bossShoot')sfx('shoot',[1,2,10][sub]??1);if(type==='barrelDrop'&&!barrelTipShown){barrelTipShown=true;toast(TOOL_TIPS.barrel[world?.weapon.id]||'Whack the barrels, then hold and let go!');}if(type==='bossCatch'){if(world?.boss)sfx('boomerangCatch');}if(ERASER_SOUNDS[type])eraserSound(type);if(type==='eraserWarn')eraserTip(world.course.swipe.lane);if(type==='eraserRub')eraserTip('gap');if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(type==='coin')coinSound();if(['shoot','jump','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive','boomerangHit','boomerangCatch','pencilHit','echoLaunch','echoBurst','overheat','recharged'].includes(type))sfx(type,sub);if(type==='boomerangSpin'&&save.settings.sound)soundPlayer.play(BOOMERANG_SPIN_SOUND,save.settings.volume*(.5-.3*sub),{rate:1.12-.22*sub});if(type==='bossStart'){if(bossArtReady(nextBossSkin))bossSkin=nextBossSkin;else if(!bossArtReady(bossSkin))bossSkin=nextBossSkin;soundPlayer.preload(BOOMERANG_SOUNDS);setMusic('M_0003_Boss.wav');toast('BOSS INCOMING!');}if(type==='bossEnd'){setTimeout(chooseBossSkin,2500);setMusic('M_0002_InGame.wav');toast(world?.mode.id===BOMB_MODE?`CHALLENGE CLEARED! Grab ${fmt(sub)} coins!`:'Boss defeated! Grab the coins!');}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
  if(BOSS_TEST||!missions.length||!world)return;if(['GotCoin','GotHP','Ran1Meter','Glide1Meter','BossKill','FireWeapon','KilledMovingEnemy','DestroyedStaticHazard','PlayGame'].includes(type))save.totals[type]=(save.totals[type]||0)+amount;
  for(const m of activeMissions()){if(save.completed.includes(m.id)||pendingMission.includes(m.id)||!missionEligible(m,type,sub))continue;const key=String(m.id);let inc=amount;if(type==='Died')inc=m.target;save.missionProgress[key]=(save.missionProgress[key]||0)+inc;if(save.missionProgress[key]>=m.target){pendingMission.push(m.id);save.completed.push(m.id);sfx('complete');toast(`Mission complete!\n${m.text}\nClaim +${fmt(m.reward)} coins in Missions`);persist();}}
 }
@@ -794,7 +804,8 @@ const eraserTips={gap:'Jump the gaps!',low:'Low swipe: JUMP!',high:'High swipe: 
 function eraserTip(kind){const tip=eraserTips[kind];if(tip){delete eraserTips[kind];toast(tip);}}
 let barrelTipShown=false;
 function advanceMissions(){for(let i=0;i<3;i++){while(save.missionClaimed?.includes(save.missionIndex[i])&&save.missionIndex[i]<(i+1)*40)save.missionIndex[i]++;if(save.missionIndex[i]>=(i+1)*40)save.missionIndex[i]=-1;}}
-function startBossTest(){resetInput();tutorial=false;pendingMission=[];activeRunPowerups=[];world=new World({weapon:save.selected,onEvent:event,patterns:normalData.patterns});const kind=new URLSearchParams(location.search).get('bossKind');world.boss=createBoss(0,BOSS_KINDS.includes(kind)?kind:world.nextBossKind());chooseBossSkin().then(()=>{bossSkin=nextBossSkin;});soundPlayer.preload(BOOMERANG_SOUNDS);Object.assign(world.boss,{x:720,y:412,phase:'fight',vulnerable:true,shoot:.5});state='playing';ended=false;attachHud();muteForPause=false;setMusic('M_0003_Boss.wav');tipTime=0;toast('Boss test: jump to hit him.');}
+function loadDeathArt(){ensureDeathArt(selectedSkin,[bossSkin,nextBossSkin]).catch(e=>console.error('Death art unavailable:',e));soundPlayer.preload(DEATH_SOUNDS);}
+function startBossTest(){loadDeathArt();resetInput();tutorial=false;pendingMission=[];activeRunPowerups=[];world=new World({weapon:save.selected,onEvent:event,patterns:normalData.patterns});const kind=new URLSearchParams(location.search).get('bossKind');world.boss=createBoss(0,BOSS_KINDS.includes(kind)?kind:world.nextBossKind());chooseBossSkin().then(()=>{bossSkin=nextBossSkin;});soundPlayer.preload(BOOMERANG_SOUNDS);Object.assign(world.boss,{x:720,y:412,phase:'fight',vulnerable:true,shoot:.5});state='playing';ended=false;attachHud();muteForPause=false;setMusic('M_0003_Boss.wav');tipTime=0;toast('Boss test: jump to hit him.');}
 function startRun(isTutorial=false){
  if(BOSS_TEST&&!isTutorial)return startBossTest();
  resetInput();tutorial=isTutorial;pendingMission=[];advanceMissions();
@@ -818,6 +829,7 @@ function startRun(isTutorial=false){
  world=new World({weapon:save.selected,onEvent:event,effects,patterns:normalData.patterns,
   tutorial:isTutorial,mode:isTutorial?CLASSIC_MODE:activeGameMode});
  emberTrail.reset(world);state='playing';ended=false;
+ loadDeathArt();
  if(!isTutorial){chooseBossSkin();if(world.course){ensureEraserArt().catch(e=>console.error(e));soundPlayer.preload(ERASER_SOUND_URLS);}}
  if(!isTutorial){save.runs++;world.event('PlayGame');}
  persist();attachHud();muteForPause=false;setMusic('M_0002_InGame.wav');tipTime=0;
@@ -944,7 +956,7 @@ window.addEventListener('keydown',e=>{const k=e.code;
   if(k==='Enter'&&!e.target.closest?.('button')){e.preventDefault();confirmGameMode();return;}
   if(k==='Escape'){e.preventDefault();menu();return;}
   return;
- }if(state==='select'&&(k==='KeyA'||k==='KeyD')){e.preventDefault();if(!e.target.closest?.('.weapon-selection'))document.querySelector('.weapon-selection')?.dispatchEvent(new KeyboardEvent('keydown',{key:k==='KeyA'?'a':'d',bubbles:false}));return;}if(state!=='playing')return;const c=save.settings.controls;if(k!==c.jump&&k!==c.fire)return;e.preventDefault();keys.add(k);if(k===c.jump)world.jump();if(k===c.fire&&world.cooldown<=0)world.shoot();syncInput();});window.addEventListener('keyup',e=>{keys.delete(e.code);syncInput();});window.addEventListener('blur',()=>{if(state==='playing')pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')pause();});window.addEventListener('contextmenu',e=>{if(e.target.closest('#frame'))e.preventDefault();});if(matchMedia('(pointer: coarse)').matches)$('#hint').textContent='Touch controls · landscape recommended';// The Fullscreen API usually requires a user gesture. Try on launch and
+ }if(state==='select'&&(k==='KeyA'||k==='KeyD')){e.preventDefault();if(!e.target.closest?.('.weapon-selection'))document.querySelector('.weapon-selection')?.dispatchEvent(new KeyboardEvent('keydown',{key:k==='KeyA'?'a':'d',bubbles:false}));return;}if(state!=='playing')return;const c=save.settings.controls;if(k!==c.jump&&k!==c.fire)return;e.preventDefault();if(skipDeath())return;keys.add(k);if(k===c.jump)world.jump();if(k===c.fire&&world.cooldown<=0)world.shoot();syncInput();});window.addEventListener('keyup',e=>{keys.delete(e.code);syncInput();});window.addEventListener('blur',()=>{if(state==='playing')pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')pause();});window.addEventListener('contextmenu',e=>{if(e.target.closest('#frame'))e.preventDefault();});if(matchMedia('(pointer: coarse)').matches)$('#hint').textContent='Touch controls · landscape recommended';// The Fullscreen API usually requires a user gesture. Try on launch and
 // retry once on the first tap/key if the browser blocks automatic fullscreen.
 let fullscreenRetryArmed=true;
 // Five checks during loading; true fullscreen still requires browser permission.
@@ -994,7 +1006,7 @@ $('#fullscreen').onclick=toggleFullscreen;$('#mobileFullscreen').onclick=toggleF
 scheduleLoadingFullscreenChecks();
 let simulationRemainder=0;
 function frame(now){const dt=Math.max(0,Math.min((now-last)/1000||0,.1));last=now;anim+=dt;
- if(state==='playing'&&world){simulationRemainder+=dt;while(simulationRemainder>=1/60-1e-9&&state==='playing'){world.update(1/60);emberTrail.step(world,selectedSkin==='obsidian_ember',1/60,PLAYER_X);tipTime+=1/60;simulationRemainder-=1/60;if(world.dead&&world.deathTime>1.25)finishRun();}}else simulationRemainder=0;
+ if(state==='playing'&&world){simulationRemainder+=dt;while(simulationRemainder>=1/60-1e-9&&state==='playing'){world.update(1/60);emberTrail.step(world,selectedSkin==='obsidian_ember',1/60,PLAYER_X);tipTime+=1/60;simulationRemainder-=1/60;if(world.dead&&world.deathTime>(world.death?.length??1.25))finishRun();}}else simulationRemainder=0;
  if(world&&state==='over')renderGameOver();else if(world&&['playing','paused'].includes(state))renderWorld();else if(state==='menu')renderMenu();else if(state==='select'){selectionMotion.advance(dt);renderWeaponSelection();}else if(state==='game-modes'){modeCarousel.motion.advance(dt);updateModeCarousel();renderModeSelection();}else if(state==='skins')skinsView?.tick(anim);requestAnimationFrame(frame);
 }
 const json=url=>fetch(url).then(r=>{if(!r.ok)throw new Error('Unable to load '+url);return r.json();});

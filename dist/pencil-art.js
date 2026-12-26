@@ -1,6 +1,6 @@
 // Draws the Giant Pencil: the two-handed swing, its smear, and the blue ink outlines.
 import {frameOf} from './animation.js?v=desk-01';
-import {PENCIL,pencilPose,poseHand,airRing,airTurn} from './pencil-swing.js?v=desk-01';
+import {PENCIL,pencilPose,poseHand,airRing,airTurn} from './pencil-swing.js?v=death-01';
 import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=desk-01';
 const V='?v=pencil-01',D=Math.PI/180,CELL=[152,42],PIVOT=[44,21],sprites=new Map(),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);};
 const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s);};
@@ -8,6 +8,7 @@ export async function ensurePencilArt(skin){
  await Promise.all([ensureBoomerangArt(skin),sprites.has(skin)?null:new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{for(const id of sprites.keys())if(id!==skin)sprites.delete(id);sprites.set(skin,im);resolve();};im.onerror=()=>reject(new Error('Pencil art missing'));im.src='pencil/'+skin+'.webp'+V;})]);
 }
 export const pencilReady=skin=>sprites.has(skin)&&!!armSheet(skin);
+export const drawPencilItem=(c,skin,x,y,a,scale)=>pencil(c,skin,x,y,a,{scale});
 function pencil(c,skin,x,y,a,{layer=0,scale=1,alpha=1}={}){const im=sprites.get(skin);if(!im)return;c.save();c.translate(x,y);c.rotate(a);c.scale(scale,scale);c.globalAlpha*=alpha;c.drawImage(im,0,layer*im.height/2,im.width,im.height/2,-PIVOT[0],-PIVOT[1],...CELL);c.restore();}
 export function part(c,{sheet,rig},bone,layer,x,y,a){const q=rig.scale,[w,h]=rig.part;c.save();c.translate(x,y);c.rotate(a);c.drawImage(sheet,(bone*4+layer)*w*q,rig.partY*q,w*q,h*q,-rig.pivot[0],-rig.pivot[1],w,h);c.restore();}
 // Elbow for a hand position; the hand is pulled in if it is out of reach.

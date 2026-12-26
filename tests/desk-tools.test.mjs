@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {World,WEAPONS,FLOOR,PLAYER_X,entityBox} from '../dist/engine.js';
-import {STAPLER,RULER,GLOVE,GIANT_TIME,staplerPose,rulerPose,glovePose,giantAt,chompBox,coverBox,twangRing,rulerTurn} from '../dist/desk-tools.js';
+import {STAPLER,RULER,GLOVE,GIANT_TIME,staplerPose,rulerPose,glovePose,giantAt,stackLayout,twangRing,rulerTurn} from '../dist/desk-tools.js';
 import {PARTS,SHEET,rulerPath} from '../dist/desk-art.js';
 import {createBoss,BOSS_KINDS,bossTarget} from '../dist/boss.js';
 import {SELECTION_ORDER,SELECTION_STATS,SELECTION_DESCRIPTIONS} from '../dist/player-select.js';import {SKINS} from '../dist/skins.js';
@@ -65,3 +65,9 @@ test('normal runs with each weapon stay healthy at every frame rate',()=>{const 
   for(let i=0;i<fps*110;i++){R=R*16807%2147483647;if(R%9===0)w.fireHeld=!w.fireHeld;if(R%41===0)w.jump();w.invincible=.05;if(R%997===0)w.cancelHold();w.update(1/fps);
    if(w.tools){assert.ok(w.tools.cover.length<=3&&w.tools.flung.length<40);for(const p of [...w.tools.cover,...w.tools.flung])assert.ok(Number.isFinite(p.x+p.y));}assert.ok(w.entities.length<140);}
   assert.ok(w.bossCount+!!w.boss>=1,`${id} ${mode}`);}});
+test('charging is only heard on a real hold, and stops on letting go',()=>{for(const [id,sound]of [[11,'echoWind'],[12,'staplerWind'],[13,'rulerBend']])for(const fps of FPS){
+ const w=world(id);put(w,0,255);press(w,.07,fps);run(w,.6,fps);w.counts={};
+ for(let i=0;i<8;i++){press(w,.2,fps);run(w,.45,fps);}assert.equal(w.counts[sound],undefined,`${sound} on taps at ${fps}`);
+ if(id<13)assert.ok(id===12?w.tools.cover.length:w.echoes.length);w.fireHeld=true;run(w,.5,fps);assert.equal(w.counts[sound],1);assert.equal(w.counts.chargeEnd,undefined);w.fireHeld=false;run(w,.05,fps);assert.equal(w.counts.chargeEnd,1,sound);}});
+test('the stack is packed in one straight line and never drifts from the stapler',()=>{const w=world(12);for(let i=0;i<3;i++){put(w,[0,1,2][i],[262,320,366][i]);press(w,.07);run(w,.5);}assert.equal(w.tools.cover.length,3);const {at}=stackLayout(w.tools.cover);assert.ok(at[0]<at[1]&&at[1]<at[2]);
+ w.jump();for(let i=0;i<70;i++){w.update(1/60);w.tools.cover.forEach((p,k)=>{assert.equal(p.x,at[k]);assert.equal(p.y,w.tools.cover[0].y);});assert.ok(Math.abs(w.tools.nod)<=.07);}});
