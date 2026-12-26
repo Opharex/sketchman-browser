@@ -46,7 +46,7 @@ STYLE={ # outline, outline width, rim [(width,colour)], glow colour, glow streng
  'cosmic_drifter':('#150634',2.0,[(.7,'#b99cff')],'#7d5cff',.75),
 }
 # The crew (crew.py) are drawn as parts; these colour the things they carry.
-GEAR={'scrap_reaper':('#3a2a63','#7450b8','#b79cf0'),'chain_ninja':('#7d1522','#d23848','#ff9aa2'),'moon_blade':('#145e5a','#36b3ab','#a8f2ea'),'yellow_jacket':('#8a6d06','#e6c31c','#fff0a0')}
+GEAR={'scrap_reaper':('#3a2a63','#7450b8','#b79cf0'),'chain_ninja':('#7d1522','#d23848','#ff9aa2'),'moon_blade':('#145e5a','#36b3ab','#a8f2ea'),'yellow_jacket':('#8a6d06','#e6c31c','#fff0a0'),'bare_bones':('#9c8757','#e2d3ab','#fffaf0')}
 for _k in GEAR:STYLE[_k]=('#18151d',1.7,[(1.5,'#fdfcf4')],'#4a5563',.28)
 def limb(m,s):
     """normalised cross-section h (0 edge..1 centre line) and unit gradient"""

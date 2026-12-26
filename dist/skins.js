@@ -1,4 +1,4 @@
-import {isAtlasSkin} from './skin-atlas.js?v=eyes-01';
+import {isAtlasSkin} from './skin-atlas.js?v=bones-01';
 // Cosmetic skins share original APK animation frames and do not modify physics.
 export const SKINS=Object.freeze([
  {id:'default',name:'Original Sketchman'},
@@ -16,7 +16,8 @@ export const SKINS=Object.freeze([
  {id:'scrap_reaper',name:'Scrap Reaper'},
  {id:'chain_ninja',name:'Chain Ninja'},
  {id:'moon_blade',name:'Moon Blade'},
- {id:'yellow_jacket',name:'Yellow Jacket'}
+ {id:'yellow_jacket',name:'Yellow Jacket'},
+ {id:'bare_bones',name:'Bare Bones'}
 ]);
 export const DEFAULT_SKIN='default';
 export function getSkin(id){return SKINS.find(s=>s.id===id)||SKINS[0];}

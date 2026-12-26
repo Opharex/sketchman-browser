@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import {MENU_PORTRAIT_IDS,MENU_PORTRAIT_FRAME,portraitUrl,choosePortrait} from '../dist/menu-portraits.js';
 
 test('eleven prebuilt PNG assets are committed and share exact pixel registration',()=>{
- assert.equal(MENU_PORTRAIT_IDS.length,15);
- assert.equal(new Set(MENU_PORTRAIT_IDS).size,15);
+ assert.equal(MENU_PORTRAIT_IDS.length,16);
+ assert.equal(new Set(MENU_PORTRAIT_IDS).size,16);
  assert.deepEqual(MENU_PORTRAIT_FRAME,{x:355,y:85,width:155,height:186,scale:3});
  for(const id of MENU_PORTRAIT_IDS){
   const file=fs.readFileSync(new URL('../dist/'+portraitUrl(id).split('?')[0],import.meta.url));
@@ -29,7 +29,7 @@ test('portrait picker is independent and avoids consecutive repeats',()=>{
 });
 test('title swaps finished preloaded images without any runtime UVs or repainting',()=>{
  const game=fs.readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');
- assert.match(game,/EYES UP!/);
+ assert.match(game,/SPOOKY!/);
  assert.match(game,/menuPortraitImages\.set\(selectedSkin,im\)/);
  assert.match(game,/ctx\.drawImage\(menuPortrait,MENU_SPRITE_X\+f\.x\*MENU_SPRITE_SCALE_X/);
  assert.match(game,/previousMenuPortrait=choosePortrait\(previousMenuPortrait,Math\.random,\[\.\.\.menuPortraitImages\.keys\(\)\]\)/);

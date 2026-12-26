@@ -7,12 +7,12 @@ import crew,boomerang as bm,boss_parts as bp,title as tt
 from boomerang_body import BODIES
 G=D+'skins/generated/'
 def art(w,h,q,paint,dx=0,dy=0):
-    sf,c=surface(w,h,q);c.translate(dx,dy);paint(c);return pixels(sf)
+    HOLES.clear();sf,c=surface(w,h,q);c.translate(dx,dy);paint(c);return pixels(sf)
 def small(rgbf,a,q0,q):
     H,W_=a.shape;pm=np.dstack([rgbf*a[...,None],a]).astype(np.float32);o=cv2.resize(pm,(W_*q//q0,H*q//q0),interpolation=cv2.INTER_AREA);A=o[...,3];r=np.where(A[...,None]>.004,o[...,:3]/np.maximum(A,.004)[...,None],0);return Image.fromarray((np.clip(np.dstack([r,A]),0,1)*255+.5).astype(np.uint8))
 def four(col,al,rim,q=SS,out=2):
     """the game's layers: shadow (moved into place by the game), white edge, outline (already in the ink), figure"""
-    d=cv2.distanceTransform((al<.5).astype(np.uint8),cv2.DIST_L2,5);edge=np.clip(.5+(rim*q-d)/1.4,0,1);z=np.zeros(col.shape,np.float32)
+    d=cv2.distanceTransform((al<.5).astype(np.uint8),cv2.DIST_L2,5);edge=np.clip(.5+(rim*q-d)/1.4,0,1)*(1-window(al.shape));z=np.zeros(col.shape,np.float32)
     return [small(z+C('#4a5563'),blur(edge,.6*q)*.42,q,out),small(z+C('#fdfcf4'),edge,q,out),small(z,z[...,0],q,out),small(col,al,q,out)]
 def one(a):
     k,n=a;use(k);return k,n,finish(n,*frame(n))
@@ -39,7 +39,9 @@ def boss(k):
 from sprites import down as down_
 def thumb(k):
     """the running pose with its scarf, framed like the other stickers"""
-    use(k);n='CHR_Run_01';j,hc,face=pose_of(n);sf,c=surface(132,143);tail(c,*knot(j[0],j[1],hc,face),L=min(44,T['tail']['length']));v=S[n]['v'];man(c,inside(j,v),hc,face);r,a=sticker(*pixels(sf));small(r,a,SS,2).crop((0,2,236,238)).resize((224,224),Image.LANCZOS).save(G+k+'-thumb.png')
+    use(k);n='CHR_Run_01';j,hc,face=pose_of(n);HOLES.clear();sf,c=surface(132,143)
+    if T['tail']:tail(c,*knot(j[0],j[1],hc,face),L=min(44,T['tail']['length']))
+    v=S[n]['v'];man(c,inside(j,v),hc,face);r,a=sticker(*pixels(sf),hole=window((143*SS,132*SS)));small(r,a,SS,2).crop((0,2,236,238)).resize((224,224),Image.LANCZOS).save(G+k+'-thumb.png')
 def portrait(k):
     """the home screen pose. The original figure is part of that picture, so what a thin body uncovers is painted red again."""
     use(k);Q=tt.Q;H,Wd=tt.SH;yy,xx=np.mgrid[0:H,0:Wd].astype(np.float32);x=xx/Q;y=yy/Q
@@ -49,12 +51,12 @@ def portrait(k):
     out=red;al=blur(old,.5*Q)*np.where(old,1,0)
     # light fingers on the grip become his glove
     g=C(T['glove'][0]);gl=C(T['glove'][1]);lum=tt.LUM;h=tt.hand&(lum>.32);out,al=over(out,al,g+(gl-g)*ss(.4,.95,lum)[...,None],blur(h,.35*Q))
-    s=3.08;sf,c=surface(Wd/Q,H/Q,Q);neck,hip=(53,92),(80,190);hd=(tt.HC[0]/Q,tt.HC[1]/Q)
+    s=3.08;HOLES.clear();sf,c=surface(Wd/Q,H/Q,Q);neck,hip=(53,92),(80,190);hd=(tt.HC[0]/Q,tt.HC[1]/Q)
     P=lambda q:(q[0]/s,q[1]/s);c.scale(s,s);p=Pen(c);dim=Pen(c,.9);sh=P((56,100));n_,h_=P(neck),P(hip);L,up=bone(h_,n_)
-    if T['tail']['at']=='head':tail(c,*P((10,30)),L=16)
+    if T['tail'] and T['tail']['at']=='head':tail(c,*P((10,30)),L=16)
     at(c,*h_,up,lambda:spine(p,L));at(c,*P((80,184)),up,lambda:hips(p));arm(c,dim,sh,P((22,118)),P((15,160)))
     at(c,n_[0]+.6,n_[1]+1.6,.05,lambda:collar(p));at(c,*P(hd),.06,lambda:head(p,tt.HRO/Q/s+.35));arm(c,p,P((62,104)),P((86,117)),P((126,101)))
-    fr,fa=pixels(sf);fa=fa*np.where(paper&(y>100),0,1);d=cv2.distanceTransform((fa<.5).astype(np.uint8),cv2.DIST_L2,5);edge=np.clip(.5+(3.4*Q-d)/1.6,0,1)*np.where(paper&(y>100),0,1)
+    fr,fa=pixels(sf);fa=fa*np.where(paper&(y>100),0,1);d=cv2.distanceTransform((fa<.5).astype(np.uint8),cv2.DIST_L2,5);edge=np.clip(.5+(3.4*Q-d)/1.6,0,1)*(1-window(fa.shape))*np.where(paper&(y>100),0,1)
     out,al=over(out,al,np.zeros_like(out)+C('#fdfcf4'),edge);out,al=over(out,al,fr,fa);Image.fromarray(tt.down2(out,np.clip(al,0,1))).save(D+'menu-portraits/prebuilt/'+k+'.png')
 from paint import ramp,mix,disk
 def rest(k):bodies(k);boss(k);thumb(k);portrait(k);return k

@@ -1,7 +1,7 @@
 // Draws Boss Rush, Page Turner, Hot Potato, Ink Shortage and Doodle Storm over the ordinary run.
 import {PERKS,PAGES,POTATO,INK as INKS,TURN,CURL_WARN} from './mode-rules.js?v=modes-01';
 import {INK,RED,PALE,NOTE,CREAM,CORAL,GOLD,GREEN,BLUE,sticker,tape,words,ink,say,seeded} from './sketch-ui.js?v=sketch-02';
-import {outlineOf,star} from './pencil-art.js?v=eyes-01';
+import {outlineOf,star} from './pencil-art.js?v=bones-01';
 const TAU=Math.PI*2,FLOOR=492,PX=150,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,smooth=u=>{u=clamp(u);return u*u*(3-2*u);},hash=n=>{const s=Math.sin(n*127.1+9.7)*43758.5453;return s-Math.floor(s);};
 const outBack=(u,k=1.9)=>{u=clamp(u)-1;return 1+u*u*((k+1)*u+k);};
 const at=(c,x,y,a,k,paint)=>{c.save();c.translate(x,y);if(a)c.rotate(a);if(k!==1)c.scale(k,k);paint(c);c.restore();};

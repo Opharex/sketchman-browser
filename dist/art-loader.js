@@ -1,6 +1,6 @@
 // Loads the packed artwork (tools/pack-art.py) without holding up the page:
 // pictures decode off the main thread and are cut up a few sprites at a time.
-import {ART,PACKED} from './art-packs.js?v=6f4d8c2a';
+import {ART,PACKED} from './art-packs.js?v=aec27694';
 
 export const loadImage=src=>new Promise((resolve,reject)=>{
  const im=new Image();

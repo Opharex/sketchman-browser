@@ -51,7 +51,7 @@ def detail(n):
         for i in range(4):y=-5.4+i*3.6;det.append((q([(-5,y-1.4),(1,y+1.4)]),1.7*w*.6));det.append((q([(-5,y+1.4),(1,y-1.4)]),1.7*w*.6))
         det+=[(q([(12,8.4),(18,9.7),(24,9.2)]),1.6)]
     return det,[(q([(15,-14),(19,-15.4),(23,-14.6)]),1.5*w),(q([(25.5,-9.4),(28.6,-8.4)]),1.4*w)]+([(q([(12,-9.6),(16,-10.8)]),1.2*w)] if n=='giant' else [])
-LIGHT=dict(scrap_reaper='#e4e8ec',chain_ninja='#eef0f3',moon_blade='#e9f3f5',yellow_jacket='#eceef0',shadow='#8d93ad',jungle_camo='#e6dcb4',royal_gold='#fff3c8',obsidian_ember='#b9aaa4',frost_runner='#f0fbff',deep_ocean='#c9f2f0',cosmic_drifter='#e6d8ff',neon_synthwave='#ffe0fa',toxic_lime='#eeffd0',sunset_blaze='#ffe9c4',default='#f4f9ff',crimson_bolt='#ffeef0')
+LIGHT=dict(bare_bones='#f7efd9',scrap_reaper='#e4e8ec',chain_ninja='#eef0f3',moon_blade='#e9f3f5',yellow_jacket='#eceef0',shadow='#8d93ad',jungle_camo='#e6dcb4',royal_gold='#fff3c8',obsidian_ember='#b9aaa4',frost_runner='#f0fbff',deep_ocean='#c9f2f0',cosmic_drifter='#e6d8ff',neon_synthwave='#ffe0fa',toxic_lime='#eeffd0',sunset_blaze='#ffe9c4',default='#f4f9ff',crimson_bolt='#ffeef0')
 def paint(k,n):
     w,h,px,py,Q=PARTS[n];cols=sketch_cols(k) if k in SKETCH else None;x,y=grid(n);d=sdf(poly(n,shape_of(n))).astype(np.float32)
     det,gl=detail(n);det=lines(n,det);gl=lines(n,gl);o=layers_from(k,d,x,y,TX[n],det,gl,cols);rgb,a=o['fill']

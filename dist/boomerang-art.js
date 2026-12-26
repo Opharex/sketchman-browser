@@ -54,7 +54,7 @@ export function drawTucked(ctx,skin,frame,x,y,t){
 }
 // Flying boomerang: spin blur, two ink swooshes and fading after-images along the real path.
 // Motion lines pick up the skin: [ink, bright].
-export const SWOOSH={scrap_reaper:['#2f2154','#8a63d2'],chain_ninja:['#16520e','#46c233'],moon_blade:['#145e5a','#36b3ab'],yellow_jacket:['#5e1a25','#e6c31c'],default:['#0b1a6e','#1f7fd6'],shadow:['#15151d','#6a7090'],crimson_bolt:['#6b0410','#ff2038'],frost_runner:['#04246e','#4fb4ff'],toxic_lime:['#0b5a0c','#8be800'],royal_gold:['#642c04','#f0a512'],neon_synthwave:['#2a0a90','#ff2fd0'],obsidian_ember:['#7c1404','#ff7a12'],deep_ocean:['#020d42','#25c5c6'],jungle_camo:['#25350f','#8a8a4c'],sunset_blaze:['#8c1a02','#ff9a16'],cosmic_drifter:['#2a0f66','#b45cf0']};
+export const SWOOSH={bare_bones:['#5a4a2c','#cdb98a'],scrap_reaper:['#2f2154','#8a63d2'],chain_ninja:['#16520e','#46c233'],moon_blade:['#145e5a','#36b3ab'],yellow_jacket:['#5e1a25','#e6c31c'],default:['#0b1a6e','#1f7fd6'],shadow:['#15151d','#6a7090'],crimson_bolt:['#6b0410','#ff2038'],frost_runner:['#04246e','#4fb4ff'],toxic_lime:['#0b5a0c','#8be800'],royal_gold:['#642c04','#f0a512'],neon_synthwave:['#2a0a90','#ff2fd0'],obsidian_ember:['#7c1404','#ff7a12'],deep_ocean:['#020d42','#25c5c6'],jungle_camo:['#25350f','#8a8a4c'],sunset_blaze:['#8c1a02','#ff9a16'],cosmic_drifter:['#2a0f66','#b45cf0']};
 export function drawFlight(ctx,skin,{x,y,age,back=false},{size=48,path=null,floor=null}={}){
  const spin=boomerangSpin(age),[dark,bright]=SWOOSH[skin]||SWOOSH.default;
  if(floor!=null&&y>floor-190){ctx.save();ctx.globalAlpha=.26*Math.min(1,1-(floor-y-20)/190);ctx.fillStyle='#27455a';ctx.beginPath();ctx.ellipse(x,floor-7,size*.5,5,0,0,7);ctx.fill();ctx.restore();}

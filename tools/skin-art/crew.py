@@ -13,6 +13,7 @@ CREW={
  'chain_ninja':dict(name='Chain Ninja',head='hood',cloth=('#5a5a5e','#85858a'),patch=('#d23848','#f4808a'),strap='#3a383f',scarf=('#3aa52a','#76d95c','#8fe873'),arm='steel',glove=('#b9bec5','#e9ecef'),accent=('#d23848','#f4808a'),accent2=('#3aa52a','#76d95c'),leg='patched',ankle='straps',boot=('#b4bac2','#eef0f3'),tail=dict(at='head',length=40),cape='#246b1b',cape_l='#76d95c'),
  'moon_blade':dict(name='Moon Blade',head='split',cloth=('#33303c','#5a5668'),patch=('#36b3ab','#8fe6dd'),strap='#2b2735',scarf=('#8d7bc8','#b9abe6','#cfc4f2'),arm='blade',glove=('#37333f','#5f5a6b'),accent=('#36b3ab','#8fe6dd'),accent2=('#e8894a','#ffc391'),leg='line',ankle='disc',boot=('#c3c8d0','#f3f5f7'),tail=dict(at='neck',length=34),cape='#5d4b9c',cape_l='#b9abe6'),
  'yellow_jacket':dict(name='Yellow Jacket',head='visor',cloth=('#606066','#8b8b91'),patch=('#e6c31c','#fbe778'),strap='#3a383f',scarf=('#7c2433','#b04a58','#cf7683'),arm='slim',glove=('#3b3942','#65626e'),accent=('#e2602e','#ff9c70'),accent2=('#7c2433','#b04a58'),leg='panel',ankle='struts',boot=('#aab0b9','#e4e8ec'),tail=dict(at='neck',length=46),cape='#7c2433',cape_l='#cf7683'),
+ 'bare_bones':dict(name='Bare Bones',head='skull',cloth=('#eadfc2','#fffaf0'),patch=('#eadfc2','#fffaf0'),strap='#3a332a',scarf=('#eadfc2','#fffaf0','#ffffff'),arm='bone',glove=('#eadfc2','#fffaf0'),accent=('#eadfc2','#fffaf0'),accent2=('#cdbb92','#f0e6cc'),leg='bone',ankle='bone',boot=('#eadfc2','#fffaf0'),tail=None,cape='#2f2b35',cape_l='#6d6878'),
 }
 T=dict(CREW['scrap_reaper'])
 def use(k):T.clear();T.update(CREW[k],id=k)
@@ -43,7 +44,46 @@ class Pen:
     def stroke(s,w=None,col=INK):s.c.set_source_rgb(*rgb(col));s.c.set_line_width(w or s.w);s.c.set_line_join(cairo.LINE_JOIN_ROUND);s.c.set_line_cap(cairo.LINE_CAP_ROUND);s.c.stroke()
     def line(s,p,w=None,col=INK,smooth=False):s.path(p,False,smooth);s.stroke(w,col)
 # ---------------------------------------------------------------- limbs
-def upper_arm(p,L):p.line([(0,0),(L*.5,.5),(L*.94,0)],1.9,smooth=True)
+# ---------------------------------------------------------------- bones, for the skin that is nothing else
+BONE='#eadfc2';BONE_L='#fffaf0';BONE_D='#c6b287';HOLES=[]
+def longbone(p,x0,x1,w0,w1,shaft):
+    """a shaft with two knuckles at each end"""
+    m=(x0+x1)/2;pts=[(x0+w0*.35,-w0*.30),(x0-w0*.10,-w0*.95),(x0+w0*.75,-w0*1.05),(x0+w0*1.6,-shaft),(m,-shaft*.86),(x1-w1*1.6,-shaft),(x1-w1*.75,-w1*1.05),(x1+w1*.10,-w1*.95),(x1-w1*.30,-w1*.05),(x1+w1*.10,w1*.95),(x1-w1*.75,w1*1.05),(x1-w1*1.6,shaft),(m,shaft*.86),(x0+w0*1.6,shaft),(x0+w0*.75,w0*1.05),(x0-w0*.10,w0*.95),(x0+w0*.35,w0*.30)]
+    p.fill(pts,BONE,hatch=BONE_L,smooth=True);p.line([(x0+w0*1.7,shaft*.42),(m,shaft*.30),(x1-w1*1.7,shaft*.42)],.7,BONE_D)
+def bone_hand(p,x):
+    p.fill([(x-1.6,-2.2),(x+1.8,-3.0),(x+5.4,-2.6),(x+6.6,-.4),(x+5.8,2.2),(x+2.2,3.1),(x-1.6,2.1)],BONE,hatch=BONE_L,smooth=True)
+    for y in(-.8,.9):p.line([(x+2.6,y),(x+6,y*.8)],.7)
+def bone_foot(p,L):
+    p.c.save();p.c.scale(max(.8,min(1.25,L/15.)),1);p.fill([(-3.8,-1.2),(-1.2,-3.4),(3.4,-2.6),(9.6,.4),(14.2,2.4),(14.6,4.6),(12,5.2),(-2.6,5.2),(-4.4,3.2)],BONE,hatch=BONE_L,smooth=True)
+    for x in(8.2,10.8):p.line([(x,2.2),(x+2.6,4.4)],.75)
+    p.line([(-1.4,1.4),(4,1.0)],.7,BONE_D);p.c.restore()
+def ribcage(p,L):
+    """Sketchman's own torso, front +y, with a window in the chest: a backbone, a breastbone and ribs with nothing between"""
+    u=lambda t:t*L;c=p.c;n=3 if L>25 else 2
+    outer=[(-2,-3.6),(u(.10),-4.3),(u(.24),-4.0),(u(.42),-6.0),(u(.64),-8.0),(u(.84),-7.2),(u(.96),-4.0),(L+1,-1.8),(L+1,1.8),(u(.96),4.4),(u(.84),7.8),(u(.64),8.6),(u(.42),6.2),(u(.24),4.0),(u(.10),4.3),(-2,3.6)]
+    win=[(u(.40),-2.6),(u(.50),-4.0),(u(.64),-5.2),(u(.80),-4.6),(u(.89),-2.2),(u(.90),2.2),(u(.81),5.2),(u(.64),6.2),(u(.48),4.6),(u(.40),2.4)]
+    c.save();p.path(win,True);c.rectangle(-200,-200,400,400);c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD);c.clip();c.set_fill_rule(cairo.FILL_RULE_WINDING);p.fill(outer,BONE,hatch=BONE_L,smooth=True)
+    for t in(.12,.24,.34):p.line([(u(t),-2.6),(u(t)+.5,0),(u(t),2.8)],.75)                     # the small of his back
+    c.restore();HOLES.append([c.user_to_device(*q) for q in win])
+    c.save();p.path(win,True);c.clip()
+    for i in range(n):
+        x=u(.40+.50*(i+1)/(n+1));q=[(x+1.9,-9),(x+1.5,-3),(x+.2,2),(x-2.0,9)];p.line(q,2.75,smooth=True);p.line(q,1.45,BONE_L,smooth=True)
+    c.restore();p.path(win,True);p.stroke(.95)
+def pelvis(p):
+    p.fill([(-3.4,0),(-2.6,-4.6),(1.2,-6.0),(4.4,-4.2),(3.0,0),(4.4,4.2),(1.2,6.0),(-2.6,4.6)],BONE,hatch=BONE_L,smooth=True);p.line([(-1,-2.2),(1.2,0),(-1,2.2)],.75)
+def bone_neck(p):
+    for y in(-1.2,-4.4):p.fill([(-2.7,y-1.7),(2.7,y-1.7),(3.1,y),(2.7,y+1.6),(-2.7,y+1.6),(-3.1,y)],BONE,hatch=BONE_L,smooth=True,w=.9)
+def bone_head(p,R,eyes):
+    c=p.c;k=R/13.6;c.save();c.new_path();c.arc(0,0,R,0,7);c.clip();c.scale(k,k);c.set_source_rgb(*rgb(BONE_L,p.dim));c.paint();q=Pen(c)
+    c.new_path();c.arc(3.2,-2.6,13.2,0,7);c.rectangle(-20,-20,40,40);c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD);c.set_source_rgb(*rgb(BONE,p.dim));c.fill();c.set_fill_rule(cairo.FILL_RULE_WINDING)
+    for i in range(9):y=-7+i*2.1;q.line([(-12.8+.10*(i-3)**2,y),(-9.0+.12*(i-3)**2,y+1.8)],.7,BONE_D)
+    q.line([(-4.4,-13),(-3.2,-9.6),(-5.0,-7.8),(-3.4,-5.4)],.75)                               # an old crack
+    if eyes:
+        for x,rx,ry in((3.2,1.75,3.5),(9.2,1.4,3.2)):c.save();c.translate(x,-.6);c.scale(rx,ry);c.new_path();c.arc(0,0,1,0,7);c.restore();c.set_source_rgb(*rgb('#0c0a0e'));c.fill()
+    c.restore();c.new_path();c.arc(0,0,R-.75,0,7);c.set_source_rgb(*rgb(INK));c.set_line_width(1.5*max(1,k**.6));c.stroke()
+def upper_arm(p,L):
+    if T['arm']=='bone':longbone(p,-.8,L+.6,2.5,2.4,1.45);return
+    p.line([(0,0),(L*.5,.5),(L*.94,0)],1.9,smooth=True)
 def fist(p,x=12.2):
     g,gl=T['glove'];p.fill([(x+.4,-4.7),(x+3.4,-6.4),(x+8.2,-5.9),(x+11.4,-2.6),(x+11,2.4),(x+7.4,5.6),(x+2.4,5.6),(x,3.4)],g,hatch=gl)
     if T['arm']=='blade':                                    # knuckle studs
@@ -55,6 +95,7 @@ def crescent(p):
     """the blade that rides on his forearm, hooked back over the elbow"""
     p.fill([(11.5,-4.4),(10.8,-8.2),(7.0,-11.6),(1.2,-13.0),(-6.4,-11.2),(-1.0,-9.8),(2.6,-7.4),(4.0,-3.2)],'#8e95a0',hatch='#eef0f3',step=1.2);p.line([(9.6,-7.8),(6.2,-10.4),(1.2,-11.6)],.7,'#ffffff')
 def fore_arm(p,L):
+    if T['arm']=='bone':longbone(p,-.6,L-.6,2.4,2.1,1.35);bone_hand(p,L-.6);return
     k=L/16.;a,al=T['accent'];r,rl=T['accent2'];st=T['arm'];p.c.save();p.c.scale(max(.75,min(1.3,k)),1)
     if st=='gauntlet':
         p.fill([(-5,-.9),(0,-2.1),(3,-2.7),(3,2.6),(.4,1.5)],CLOTH_D)                      # the spike behind his elbow
@@ -73,6 +114,7 @@ def fore_arm(p,L):
         p.fill([(-3,-1.4),(1.4,-2.4),(6,-2.8),(6,2.8),(1.4,2.2),(-3,1)],CLOTH_D,hatch='#65626e');p.fill([(5.4,-3.6),(9.4,-3.9),(9.4,3.8),(5.4,3.4)],METAL_D,hatch=METAL);p.fill([(8.8,-4.4),(12.6,-5),(12.6,4.8),(8.8,4.2)],r,hatch=rl)
     fist(p);p.c.restore()
 def thigh(p,L):
+    if T['leg']=='bone':longbone(p,-1.5,L+1.2,3.9,3.7,2.3);return
     u=lambda t:t*L;c,cl=T['cloth'];q,ql=T['patch'];st=T['leg']
     if st=='line':p.line([(0,0),(L*.55,-.7),(L+1,0)],2.1,smooth=True);return
     body=[(-2.5,-3.7),(u(.25),-4.5),(u(1)+1.5,-5.1),(u(1)+2,5.0),(u(.3),4.7),(-2.5,3.8)]
@@ -87,6 +129,7 @@ def thigh(p,L):
         p.fill(body,q,hatch=ql);p.fill([(-2.5,3.8),(-2.5,.8),(u(.4),1.4),(u(1)+1,1.6),(u(1)+2,5.0),(u(.3),4.7)],c,hatch=cl,w=.9)
         p.fill([(u(.42),-5.2),(u(.62),-5.4),(u(.62),5.3),(u(.42),5.1)],T['strap']);p.fill([(u(.46),-1.8),(u(.58),-1.8),(u(.58),1.8),(u(.46),1.8)],METAL,w=.8)
 def shin(p,L,foot=True):
+    if T['leg']=='bone':longbone(p,-1.2,L+.6,3.6,2.8,2.0);return
     u=lambda t:t*L;c,cl=T['cloth'];q,ql=T['patch'];a,al=T['accent'];st=T['leg'];e=u(1)
     if st=='line':                                       # armoured from the knee down
         p.fill([(-3.6,-1.5),(4,-2.3),(4,2.3),(-3.6,1.5)],CLOTH_D);p.fill([(3,-3.4),(u(.42),-4.9),(u(.46),4.8),(3,3.4)],q,hatch=ql);p.fill([(4.4,-2.2),(u(.40),-3.4),(u(.40),-1.4),(4.4,-1)],'#c6f5ef',ink=False)
@@ -107,6 +150,7 @@ def shin(p,L,foot=True):
     else:p.fill([(-1.6,-4.4),(u(.12),-5.4),(u(.5),-6.3),(u(.64),-6.6),(u(.64),.6),(-1.6,.2)],q,hatch=ql,w=.9);p.fill([(u(.02),.6),(u(.24),.4),(u(.26),6.4),(u(.04),6.0)],CLOTH_D,hatch='#65626e',w=.9)
     p.line([(u(m-.10),-2.6),(u(m-.04),1.4),(u(m-.08),3.6)],.75,smooth=True)
 def foot(p,L):
+    if T['ankle']=='bone':bone_foot(p,L);return
     b,bl=T['boot'];p.c.save();p.c.scale(max(.8,min(1.25,L/15.)),1)
     if T['ankle']=='disc':
         p.fill([(-5.6,-2.4),(-2.2,-5),(4.4,-4.4),(9,-1.4),(9.4,5.8),(-5.2,5.8)],'#6f5fae',hatch='#a294d8');p.fill([(6.6,-3),(12,-.4),(17.4,3.4),(16,5.8),(6.4,5.8)],b,hatch=bl);p.fill([(-5.4,4.2),(16.6,4.4),(16,5.8),(-5.2,5.8)],METAL_D,w=.8)
@@ -119,6 +163,7 @@ def foot(p,L):
 def hips(p,back=1):
     """+x runs up the spine"""
     q,ql=T['patch'];st=T['leg']
+    if st=='bone':pelvis(p);return
     if st=='line':p.fill([(-2,-2.2),(3.4,-2.2),(3.4,2.2),(-2,2.2)],CLOTH_D);return
     for sg in(-1,1):p.fill([(-7.5,sg*3.0),(-7.2,sg*7.4),(-2,sg*8.8),(4.0,sg*7.6),(4.6,sg*3.4)],CLOTH_D,hatch='#6d6a74')
     p.fill([(3.4,-2.6),(8.2,-2.3),(8.2,2.3),(3.4,2.6)],BROWN if st=='baggy' else CLOTH_D);p.fill([(-4.5,-4.8),(4.6,-4.4),(4.6,4.4),(-4.5,4.8)],q,hatch=ql)
@@ -127,10 +172,13 @@ def hips(p,back=1):
     if T['id']=='chain_ninja':                              # a length of his chain, looped at the belt
         for i in range(5):
             t=i/4;x=-1-8.5*math.sin(t*math.pi)*.9;y=-7.5+t*11;c=p.c;c.save();c.translate(x,y);c.rotate(math.pi/2+(t-.5)*-2.1+(0 if i%2 else .25));c.scale(2.3,1.35);c.new_path();c.arc(0,0,1,0,7);c.restore();c.set_source_rgb(*rgb(INK));c.set_line_width(2.1);c.stroke_preserve();c.set_source_rgb(*rgb('#dfe2e6'));c.set_line_width(.9);c.stroke()
-def spine(p,L):p.line([(6.5,0),(L*.55,-1.4),(L,0)],2.1,smooth=True)
+def spine(p,L):
+    if T['leg']=='bone':ribcage(p,L);return
+    p.line([(6.5,0),(L*.55,-1.4),(L,0)],2.1,smooth=True)
 def collar(p):
     """x forward, y down, neck at (0,0)"""
     a,b,l=T['scarf'];h=T['head']
+    if h=='skull':bone_neck(p);return
     if h=='hood':p.fill([(-8.5,-5.5),(9,-6),(9.4,-1),(12.6,1.6),(7,4.6),(5.6,13),(-.6,7.6),(-9.4,9.2),(-7,3)],a,hatch=b);p.fill([(1,-3),(6.6,-3),(6.6,3),(4.2,9),(.8,4)],l,ink=False,hatch=a,a=.35)
     elif h=='split':p.fill([(-10.5,-7),(9.5,-7.5),(9,-1.4),(6.4,3),(5.6,11.4),(-3.6,11.6),(-5.4,5.4),(-11.6,4.6)],a,hatch=b);p.fill([(-2,-2),(6.4,-2.4),(4,3),(3,9.6),(-1.2,9.4)],l,ink=False,hatch=a,a=.35);p.fill([(-11.8,4),(-5.4,5),(-3.8,11.6),(-9.6,11)],CLOTH_D,w=.9)
     elif h=='visor':p.fill([(-9.4,-5.6),(9.4,-6),(10.4,0),(8,6.6),(-7.6,7.2),(-10.4,.6)],a,hatch=b);p.fill([(-3,-2.4),(6.6,-2.8),(5.6,1.4),(-2.6,2)],l,ink=False,hatch=a,a=.35);p.line([(-9.6,2.2),(0,4.2),(9.4,1.8)],.85,smooth=True)
@@ -138,6 +186,7 @@ def collar(p):
     if h in('orb','hood'):p.line([(-6.4,-1.2),(-2.2,2.2),(-6.6,4.6)],.8);p.line([(4.8,-2.2),(7.8,1.6)],.8)
 def head(p,R=13.6,eyes=True):
     """x is the way he faces"""
+    if T['head']=='skull':bone_head(p,R,eyes);return
     c=p.c;k=R/13.6;h=T['head'];a,b,l=T['scarf'];c.save();c.new_path();c.arc(0,0,R,0,7);c.clip();c.scale(k,k)
     dark,g1,g2=('#77787f','#4c4c54','#a0a1a8') if h=='orb' else ('#4b4a53','#2e2d35','#77767f');c.set_source_rgb(*rgb(dark));c.paint()
     for i in range(34):
@@ -229,14 +278,19 @@ def surface(w,h,q=SS):
 def pixels(sf):
     a=np.frombuffer(sf.get_data(),np.uint8).reshape(sf.get_height(),-1,4)[:,:sf.get_width()].astype(np.float32)/255;al=a[...,3];return np.where(al[...,None]>1e-3,a[...,2::-1]/np.maximum(al,1e-3)[...,None],0),al
 RIM=1.75
-def sticker(col,al,q=SS,rim=RIM,shade=True):
+def window(shape):
+    m=np.zeros(shape,np.float32)
+    for h in HOLES:cv2.fillPoly(m,[np.round(np.float32(h)*16).astype(np.int32)],1.,cv2.LINE_AA,4)
+    return m
+def sticker(col,al,q=SS,rim=RIM,shade=True,hole=None):
     """white cut-out edge and a soft pencil shadow, like the rest of the notebook"""
     d=dt(al<.5,0) if False else cv2.distanceTransform((al<.5).astype(np.uint8),cv2.DIST_L2,5);H,Wd=al.shape;edge=np.clip(.5+(rim*q-d)/1.4,0,1);z=np.zeros((H,Wd,3),np.float32);out=z+C('#4a5563');a=np.zeros((H,Wd),np.float32)
-    if shade:sh=blur(cv2.warpAffine(edge,np.float32([[1,0,2.0*q],[0,1,2.8*q]]),(Wd,H)),.8*q)*.42;a=sh
+    if hole is not None:edge*=1-hole
+    if shade:sh=blur(cv2.warpAffine(edge,np.float32([[1,0,2.0*q],[0,1,2.8*q]]),(Wd,H)),.8*q)*.42;a=sh if hole is None else sh*(1-hole)
     out,a=over(out,a,z+C('#fdfcf4'),edge);return over(out,a,col,al)
 def frame(n,body_only=False):
     """one animation frame, painted in the full frame box, then trimmed like the original"""
-    v=S[n]['v'];FW,FH=v[5],v[6];sf,c=surface(FW,FH);k=n[4:];hc=rig.head_centre(n)
+    v=S[n]['v'];FW,FH=v[5],v[6];HOLES.clear();sf,c=surface(FW,FH);k=n[4:];hc=rig.head_centre(n)
     if k.startswith('Roll'):
         cx,cy=66,76;a=math.atan2(hc[1]-cy,hc[0]-cx);j=[turned(p,a,(cx,cy)) for p in TUCK];man(c,j,hc,a+.25,R=13.4)
     else:
@@ -247,7 +301,7 @@ def frame(n,body_only=False):
             if w in('RunN'+x,'JumpN'+x):g=GUNS[x](j,v[11]+v[7]-2.2)
         man(c,j,hc,face,None if body_only else g,'A' if body_only else 'AB',cape=(lambda p:cape(p,j[0],int(n[-1]))) if 'Super' in n else None)
     col,al=pixels(sf);return col,al
-def fit(col,al,v,zone=30,room=RIM+.35):
+def fit(col,al,hole,v,zone=30,room=RIM+.35):
     """a hand or bow that would pass the edge of the original frame is squeezed in over its last bit, never cut"""
     ys,xs=np.where(al>.5);out=[]
     for size,lo,hi,a,b in((v[5],v[11],v[11]+v[7],xs.min()/SS,xs.max()/SS),(v[6],v[12],v[12]+v[8],ys.min()/SS,ys.max()/SS)):
@@ -255,11 +309,11 @@ def fit(col,al,v,zone=30,room=RIM+.35):
         if low>.05:e=lo+room;w=g<e+zone;m[w]=(e+zone)-((e+zone)-g[w])*(zone+low)/zone
         if high>.05:e=hi-room;w=g>e-zone;m[w]=(e-zone)+(g[w]-(e-zone))*(zone+high)/zone
         out.append(m*SS-.5)
-    X,Y=np.meshgrid(*out);pm=cv2.remap(np.dstack([col*al[...,None],al]).astype(np.float32),X,Y,cv2.INTER_LINEAR);A=pm[...,3];return np.where(A[...,None]>.004,pm[...,:3]/np.maximum(A,.004)[...,None],0),A
+    X,Y=np.meshgrid(*out);pm=cv2.remap(np.dstack([col*al[...,None],al]).astype(np.float32),X,Y,cv2.INTER_LINEAR);A=pm[...,3];return np.where(A[...,None]>.004,pm[...,:3]/np.maximum(A,.004)[...,None],0),A,cv2.remap(hole,X,Y,cv2.INTER_LINEAR)
 def finish(n,col,al,q=2,trim=True):
-    v=S[n]['v']
-    if trim and 'Rocket' not in n:col,al=fit(col,al,v)
-    r,a=sticker(col,al)
+    v=S[n]['v'];hole=window(al.shape)
+    if trim and 'Rocket' not in n:col,al,hole=fit(col,al,hole,v)
+    r,a=sticker(col,al,hole=hole)
     if 'Rocket' in n:                                       # he rides the original rocket
         o=orig(n).astype(np.float32);b=np.zeros((v[6],v[5],4),np.float32);b[v[12]:v[12]+v[8],v[11]:v[11]+v[7]]=o
         B=cv2.resize(np.dstack([b[...,:3]*b[...,3:]/255,b[...,3]]),(v[5]*SS,v[6]*SS),interpolation=cv2.INTER_CUBIC)/255;ba=np.clip(B[...,3],0,1);r,a=over(np.clip(B[...,:3]/np.maximum(ba,.02)[...,None],0,1),ba,r,a)
