@@ -82,7 +82,7 @@ const fmt=n=>Math.floor(n).toLocaleString();
 // One-time mission reset; leaves wallet, purchases, records and upgrades untouched.
 if(!save.missionReset20261102){save.missionIndex=[0,40,80];save.missionProgress={};save.completed=[];save.missionClaimed=[];save.missionReset20261102=true;try{localStorage.setItem(KEY,JSON.stringify(save));}catch{}}
 // The secret home-screen code keeps the wallet topped up after every purchase.
-const MONEY_CODE='1225',UNLIMITED_COINS=999999999;
+const MONEY_CODE='1225',COINS_CODE='1010',CODE_COINS=10000,RESET_CODE='0000',UNLIMITED_COINS=999999999;
 function persist(){if(save.unlimited)save.coins=UNLIMITED_COINS;try{localStorage.setItem(KEY,JSON.stringify(save));}catch{storageOK=false;}}
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2600);}
 const soundPlayer=createSoundPlayer();
@@ -172,7 +172,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'TOUGH GUY!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'CHEAT SHEET!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -649,13 +649,15 @@ function menu(){
 function codesScreen(){
  state='codes';resetInput();pageBackdrop();uiSound('page');
  codesPage({ui,play:uiSound,back:menu,submit:entry=>{
+  if(entry===RESET_CODE){resetProgressScreen(codesScreen);return true;} // Still asks before erasing.
+  if(entry===COINS_CODE){if(!save.unlimited)save.coins+=CODE_COINS;persist();sfx('complete');menu();toast(save.unlimited?'You already have unlimited coins!':'Code accepted: 10,000 coins!');return true;}
   if(entry!==MONEY_CODE){toast('That code does nothing.');return false;}
   save.unlimited=true;persist();sfx('complete');menu();toast('Code accepted: unlimited coins!');return true;
  }});
 }
-function resetProgressScreen(){
+function resetProgressScreen(cancel=settings){
  state='reset';resetInput();pageBackdrop();
- resetScreen({ui,play:uiSound,cancel:settings,confirm:resetProgress});
+ resetScreen({ui,play:uiSound,cancel,confirm:resetProgress});
 }
 function resetProgress(){
  const settingsKept=save.settings;
@@ -939,7 +941,7 @@ function controlsScreen(back=controlsReturn){
 }
 function settings(){
  state='settings';resetInput();pageBackdrop();
- optionsScreen({ui,settings:save.settings,play:uiSound,back:menu,controls:()=>controlsScreen(settings),about,exportSave,importSave,reset:resetProgressScreen,
+ optionsScreen({ui,settings:save.settings,play:uiSound,back:menu,controls:()=>controlsScreen(settings),about,exportSave,importSave,reset:()=>resetProgressScreen(),
   change:(id,value)=>{save.settings[id]=value;persist();if(id==='music'||id==='volume')updateMusic();}});
 }
 function exportSave(){const blob=new Blob([JSON.stringify(save,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sketchman-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
