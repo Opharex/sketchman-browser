@@ -177,8 +177,9 @@ player's height each update; it becomes Run when he lands, and Roll only when he
 One deliberate change: firing it does not end his glide or start a roll, and does not cost him his remaining jumps.
 
 Jumping was compared step by step with `the.a(float)` / `the.b(int)`: heights, air times and glides match. The APK's air rules are
-kept for its own guns: no further jump or glide after a mid-air shot until landing (`bf`), jumping drops a held trigger until landing or a new press,
-and built-up fall speed (`bd`) carries into a second jump. Super Sketchman and weapons 10-14 are exempt from the first two (`World.apkGun`).
+kept for its own guns: no further jump or glide after pressing fire in mid-air until landing (`bf`), and built-up fall speed (`bd`) carries into a second jump.
+Left out at the owner's request: jumping dropping a held trigger. Held fire carries on through jumps and glides and does not count as an air shot.
+Super Sketchman and weapons 10-14 are exempt (`World.apkGun`).
 
 ## Damage, coin drops and Game Over
 

@@ -38,7 +38,7 @@ import {MENU_PORTRAIT_FRAME,MENU_PORTRAIT_IDS,choosePortrait,loadMenuPortrait} f
 import {loadPack,loadImage,missingArt,breathe} from './art-loader.js?v=quick-01';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,loadWeaponPoses,prefetchSkin,releaseInactiveAtlases,getAtlasFrame} from './skin-atlas.js?v=quick-01';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=clone-02';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=held-01';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord,runScore,scoreText} from './game-modes.js?v=modes-01';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=modes-01';
@@ -201,7 +201,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'GHOST GLIDE!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'TRIGGER HAPPY!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);

@@ -13,13 +13,13 @@ test('after a shot in the air there is no jump or glide until he lands',()=>{
  const g=world();g.jump();step(g,20);g.jump();step(g,20);g.jump();g.jumpHeld=true;assert.ok(g.gliding);g.shoot();g.jump();assert.ok(!g.gliding);
  const floor=world();floor.shoot();floor.jump();step(floor,10);floor.jump();assert.equal(floor.jumps,2,'a shot from the ground costs nothing');
 });
-test('jumping lets go of the trigger until he lands or fire is pressed again',()=>{
- for(const id of GUNS){const w=world(id);w.fireHeld=true;step(w,5);w.jump();const n=w.shots;while(!w.grounded||w.y<FLOOR)w.update(1/60);assert.equal(w.shots,n,WEAPONS[id].name);step(w,80);assert.ok(w.shots>n,'it starts again on the ground');
-  const a=world(id);a.fireHeld=true;step(a,5);a.jump();const m=a.shots;step(a,6);a.fireHeld=false;a.fireHeld=true;step(a,45);assert.ok(a.shots>m,'a new press fires in the air');}
- const c=world(9);c.fireHeld=true;step(c,5);c.jump();const n=c.shots;step(c,40);assert.equal(c.shots,n,'clones too');
+test('holding fire keeps firing through a jump, a flip and a glide, and costs none of them',()=>{
+ for(const {id,name}of WEAPONS.filter(w=>w.id<10)){const w=world(id);w.fireHeld=true;step(w,5);w.jump();w.jumpHeld=true;const n=w.shots;step(w,id===8?45:30);assert.ok(w.shots>n,name+' stopped in the air');if(id===8)continue;
+  w.jump();assert.equal(w.jumps,2,name+' lost his double jump');step(w,20);w.jump();assert.ok(w.gliding,name);const m=w.shots;step(w,34);assert.ok(w.shots>m,name+' stopped in the glide');assert.ok(w.gliding,name+' fell out of his glide');}
 });
-test('Super Sketchman and the newer weapons are not held to it',()=>{
- for(const id of NEW){const w=world(id);w.hurt=()=>{};w.jump();step(w,12);w.fireHeld=true;step(w,3);w.fireHeld=false;step(w,3);w.jump();assert.equal(w.jumps,2,WEAPONS[id].name);assert.ok(w.firing===false);w.fireHeld=true;w.jump();assert.ok(w.firing);}
+test('a fresh press in the air still counts as an air shot',()=>{for(const id of GUNS){const w=world(id);w.jump();step(w,12);w.fireHeld=true;step(w,2);assert.ok(w.shots);w.jump();assert.equal(w.jumps,1,WEAPONS[id].name);}});
+test('Super Sketchman and the newer weapons are free in the air',()=>{
+ for(const id of NEW){const w=world(id);w.hurt=()=>{};w.jump();step(w,12);w.fireHeld=true;step(w,3);w.fireHeld=false;step(w,3);w.jump();assert.equal(w.jumps,2,WEAPONS[id].name);}
  const s=world(8);s.jump();s.fireHeld=true;s.jump();step(s,5);assert.ok(s.shots);
 });
 test('letting go of jump really ends the glide in the game, not just in the rules',()=>{const game=fs.readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');assert.match(game,/else if\(world\.jumpHeld\|\|world\.gliding\)world\.releaseJump\(\)/);});
