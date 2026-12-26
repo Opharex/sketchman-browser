@@ -24,9 +24,14 @@ test('only a full long press launches the cover, on letting go',()=>{for(const f
  w.fireHeld=true;run(w,2,fps);assert.equal(w.tools.charge,1);assert.equal(w.tools.cover.length,1,'still holding');
  const a=put(w,2,560),b=put(w,8,760);w.fireHeld=false;run(w,.8,fps);assert.equal(w.tools.cover.length,0);assert.ok(a.dead&&b.dead);assert.equal(w.counts.stapleLaunch,1);assert.equal(w.tools.flung.length,0);}
  const w=world(12);put(w,0,260);press(w,.07);run(w,.5);w.fireHeld=true;run(w,1);w.fireHeld=false;w.cancelHold();run(w,1);assert.equal(w.tools.cover.length,1,'pausing launches nothing');});
-test('cover takes hits for him: one obstacle a piece, bullets wear it down',()=>{for(const fps of FPS){
- const w=world(12);put(w,0,260);press(w,.07,fps);run(w,.5,fps);const spikes=put(w,2,700,{moveSpeed:900});run(w,.9,fps);assert.ok(spikes.dead);assert.equal(w.hp,100);assert.equal(w.tools.cover.length,0);assert.equal(w.counts.coverBreak,1);
- const s=fight(12);put(s,0,260);press(s,.07,fps);run(s,.5,fps);volley(s);run(s,.8,fps);assert.equal(s.hp,100);assert.equal(s.tools.cover.length,1);assert.equal(s.tools.cover[0].pins,3);volley(s);run(s,.8,fps);assert.equal(s.tools.cover.length,0);}});
+test('the whole stack is worth exactly one hit, whatever its height',()=>{for(const fps of FPS)for(const n of [1,3]){
+ const build=(w)=>{for(let i=0;i<n;i++){put(w,[0,1,2][i],[262,320,366][i]);press(w,.07,fps);run(w,.6,fps);}assert.equal(w.tools.cover.length,n);return w;};
+ const w=build(world(12)),spikes=put(w,2,700,{moveSpeed:900});run(w,.9,fps);assert.ok(spikes.dead);assert.equal(w.hp,100);assert.equal(w.tools.cover.length,0);assert.equal(w.counts.coverBreak,1);
+ const s=build(fight(12));volley(s,420);run(s,.8,fps);assert.equal(s.hp,100,'one volley is one hit');assert.equal(s.tools.cover.length,0);assert.equal(s.counts.coverBreak,1);volley(s,420);run(s,.8,fps);assert.ok(s.hp<100,'nothing left for the next');}});
+test('it cannot be mashed: bites are spaced out',()=>{const w=world(12);for(let i=0;i<600;i++){w.fireHeld=i%4<2;w.update(1/60);}assert.ok(w.counts.stapleSnap>=16&&w.counts.stapleSnap<=19,`${w.counts.stapleSnap}`);});
+test('the giant fist goes dead level; the jabs still aim',()=>{const w=world(14);put(w,4,560,{y:250});w.boss=null;w.tools.combo=2;press(w,.05);assert.equal(w.tools.act.name,'giant');assert.equal(w.tools.act.aim,0);run(w,1);assert.equal(w.targets().length,1,'it does not chase what is overhead');
+ const b=fight(14),hp=b.boss.hp;b.tools.combo=2;press(b,.05);assert.equal(b.tools.act.aim,0);run(b,1);assert.equal(hp-b.boss.hp,GLOVE.boss.giant,'level is enough to reach him');
+ const j=world(14);put(j,4,255,{y:400});press(j,.05);assert.ok(j.tools.act.aim<-5);run(j,.3);assert.equal(j.targets().length,0);});
 test('dying drops the cover and leaves nothing behind',()=>{const w=world(12);put(w,0,260);press(w,.07);run(w,.5);w.hurt(1e6);assert.ok(w.dead);assert.equal(w.tools.cover.length,0);run(w,1);});
 test('a short pull slaps; a long pull sends it smashing down the line',()=>{for(const fps of FPS){
  const w=world(13),a=put(w,0,255),far=put(w,0,640);press(w,.05,fps);run(w,.6,fps);assert.ok(a.dead);assert.ok(!far.dead);
@@ -73,3 +78,4 @@ test('the stack is packed in one straight line and never drifts from the stapler
  w.jump();for(let i=0;i<70;i++){w.update(1/60);w.tools.cover.forEach((p,k)=>{assert.equal(p.x,at[k]);assert.equal(p.y,w.tools.cover[0].y);});assert.ok(Math.abs(w.tools.nod)<=.07);}});
 test('the stapler launches dead straight, never at a target',()=>{for(const setup of [w=>put(w,4,620,{y:300}),w=>{w.boss=Object.assign(createBoss(0,'shotgun'),{x:720,y:412,phase:'fight',vulnerable:true,shoot:99});w.barrelTimer=1e9;}]){
  const w=world(12);put(w,0,260);press(w,.07);run(w,.5);setup(w);const hp=w.boss?.hp;press(w,.8);const p=w.tools.flung[0],y=p.y;assert.equal(p.vy,0);while(!p.done&&w.tools.flung.length){assert.equal(p.y,y);w.update(1/60);}assert.equal(w.boss?.hp,hp,'on the ground it passes under him');}});
+test('biting into a burst takes all of it',()=>{for(const fps of FPS){const w=fight(12);for(let i=0;i<5;i++)w.enemyBullets.push({x:330+i*66,y:430,vx:-800,vy:0,life:3,w:20,h:12,damage:10});press(w,.05,fps);run(w,.8,fps);assert.equal(w.hp,100);assert.equal(w.tools.cover.length,1,`${fps}`);assert.equal(w.counts.coverBreak,undefined);}});

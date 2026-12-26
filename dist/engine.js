@@ -10,7 +10,7 @@ import {BOOMERANG,boomerangAt} from './boomerang-flight.js';
 import {PENCIL,HEAT,swingBox,orbitAt,flightTime,huntAt,airRing,ringHits} from './pencil-swing.js?v=launch-01';
 import {Death,causeOf} from './death.js?v=launch-01';
 import {inReach,catchCoin,pullCoin} from './coin-magnet.js?v=death-01';
-import {DeskTools,isDeskTool} from './desk-tools.js?v=launch-01';
+import {DeskTools,isDeskTool} from './desk-tools.js?v=cover-01';
 import {NormalRunDirector} from './normal-run.js';
 import {CLASSIC_MODE,getGameMode,substituteHazard} from './game-modes.js?v=boss-03';
 // Pure, frame-rate independent simulation shared by the browser and Node tests.
@@ -43,7 +43,7 @@ export const WEAPONS=[
  // Not from the APK: an original addition, priced between the Shotgun and the Bow.
  {id:10,name:'Boomerang',cost:20000,rate:.8,damage:100,speed:1800,skin:'Boomerang',icon:'STR_ICO_WeaponK_01',title:'PLS_BoomerangTitle_01',desc:'Hits on the way out and again on the way back.'},
  {id:11,name:'Giant Pencil',cost:45000,rate:PENCIL.rate,damage:200,speed:0,skin:'Pencil',icon:'STR_ICO_WeaponL_01',title:'PLS_PencilTitle_01',desc:'Whack things into outlines that hunt down the next target.'},
- {id:12,name:'Stapler',cost:30000,rate:.4,damage:150,speed:0,skin:'Desk',icon:'STR_ICO_WeaponM_01',title:'PLS_StaplerTitle_01',desc:'Tap to staple on cover. Hold, then let go to launch it.'},
+ {id:12,name:'Stapler',cost:30000,rate:.56,damage:150,speed:0,skin:'Desk',icon:'STR_ICO_WeaponM_01',title:'PLS_StaplerTitle_01',desc:'Tap to staple on cover. Hold, then let go to launch it.'},
  {id:13,name:'Steel Ruler',cost:55000,rate:.36,damage:200,speed:0,skin:'Desk',icon:'STR_ICO_WeaponN_01',title:'PLS_RulerTitle_01',desc:'Hold to bend it. Let go to twang things across the page.'},
  {id:14,name:'Rubber Band Glove',cost:40000,rate:.36,damage:120,speed:0,skin:'Desk',icon:'STR_ICO_WeaponO_01',title:'PLS_GloveTitle_01',desc:'Land two punches and the third is a giant fist.'}
 ];

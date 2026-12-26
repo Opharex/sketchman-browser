@@ -3,12 +3,12 @@
 // meeting things as they arrive and sending them back up the page.
 // Poses are pure functions of time, shared by the drawing and by what connects.
 export const STAPLER=Object.freeze({id:12,
- active:[.035,.16],swing:.34,rate:.40,chain:.22,   // a tap: chomp; wait after a miss / a hit
+ active:[.035,.16],swing:.34,rate:.56,chain:.38,   // a tap: chomp; wait after a miss / a hit
  reach:134,above:70,below:6,                       // past the front of the stack
  limit:3,front:62,tuck:9,size:58,room:50,           // cover: where the jaws grip it, overlap between pieces, drawn size, bite past the end
  holdStart:.28,charge:.32,                         // keep holding this long and the spring starts, then is armed
- toughness:62,                                     // bullet damage one piece soaks up
- speed:1250,boss:Object.freeze({object:150,barrel:240,shot:95,boomerang:210}),pin:14});
+ volley:.35,                                       // the whole stack goes on one hit; the rest of that same burst goes with it
+ speed:1250,boss:Object.freeze({object:150,barrel:240,shot:95,boomerang:210})});
 export const RULER=Object.freeze({id:13,
  bend:.55,hum:.26,active:[.05,.16],swing:.56,rate:.36,chain:.20,
  reach:[112,150],behind:46,above:126,below:6,ring:[112,136],
@@ -138,7 +138,7 @@ export class DeskTools{
   const w=this.w,boss=w.boss?.vulnerable?w.bossAim():null;let vx=speed,vy=slope*speed,target=null;
   if(straight)vy=0;else if(boss){const d=Math.hypot(boss.x-x,boss.y-y)||1;vx=(boss.x-x)/d*speed;vy=(boss.y-y)/d*speed;}
   else{target=this.ahead(taken,x+20).find(e=>Math.abs((e.y-e.h/2-y)/(e.x-x))<.75);if(target){taken.add(target);const close=target.moveSpeed??w.speed,lead=(target.x-x)/(speed+close),dx=target.x-close*lead-x,dy=target.y-target.h/2-y,d=Math.hypot(dx,dy)||1;vx=dx/d*speed;vy=dy/d*speed;}}
-  this.flung.push({...p,x,y,vx,vy,a:0,spin:(9+(p.seed%3)*2.5)*(p.seed%2?1:-1),t:0,pierce,damage,hit:new Set(),pins:p.pins||0});
+  this.flung.push({...p,x,y,vx,vy,a:0,spin:(9+(p.seed%3)*2.5)*(p.seed%2?1:-1),t:0,pierce,damage,hit:new Set()});
  }
  fly(p,dt){
   if(p.done)return;const w=this.w,steps=Math.max(1,Math.ceil(dt*180)),h=dt/steps,r=p.shot?15:28;p.t+=dt;p.a+=p.spin*dt;
@@ -146,7 +146,7 @@ export class DeskTools{
    if(!w.dead){
     for(const e of w.targets())if(e.x<1010&&!p.hit.has(e)&&meets(at,boxOf(e))){p.hit.add(e);w.destroy(e);this.mark('smash',(p.x+e.x)/2,p.y);w.shake=Math.max(w.shake,5);w.event('toolSmash');if(p.pierce--<=0){this.finish(p);break;}}
     if(!p.done)for(const b of w.enemyBullets)if(b.life>0&&meets(at,shotBox(b))){b.life=0;w.event('DuarteCompanhia');this.mark('ping',b.x,b.y);}
-    if(!p.done&&w.boss?.vulnerable){const o=w.bossAim();if(meets(at,{left:o.x-o.w/2,right:o.x+o.w/2,top:o.y-o.h/2,bottom:o.y+o.h/2})){w.shake=Math.max(w.shake,8);w.event('toolSmash',1,1);this.mark('smash',p.x,p.y,{big:true});w.damageBoss((p.damage+p.pins*STAPLER.pin)*this.power);this.finish(p);}}
+    if(!p.done&&w.boss?.vulnerable){const o=w.bossAim();if(meets(at,{left:o.x-o.w/2,right:o.x+o.w/2,top:o.y-o.h/2,bottom:o.y+o.h/2})){w.shake=Math.max(w.shake,8);w.event('toolSmash',1,1);this.mark('smash',p.x,p.y,{big:true});w.damageBoss(p.damage*this.power);this.finish(p);}}
    }
    if(p.x>1040||p.x<-80||p.y<-90)p.done=true;
    else if(p.y>w.floor-12&&p.vy>0){p.vy*=-.45;p.y=w.floor-12;}
@@ -170,7 +170,7 @@ export class DeskTools{
     c.hit=true;}
    for(const b of w.enemyBullets)if(b.life>0&&meets(box,shotBox(b))){
     // One bite of bullets makes one crumpled wad.
-    const p=this.grabShot(b);if(p.source.kind!=='boomerang'&&c.wad)c.wad.wads++;else if(this.cover.length<S.limit){p.wads=1;if(p.source.kind!=='boomerang')c.wad=p;this.stick(p,b.x-PX,b.y-(w.y-64));}else this.mark('ping',b.x,b.y);
+    const p=this.grabShot(b);if(p.source.kind!=='boomerang'&&c.wad)c.wad.wads++;else if(this.cover.length<S.limit){p.wads=1;if(p.source.kind!=='boomerang'){c.wad=p;this.biting=S.volley;}this.stick(p,b.x-PX,b.y-(w.y-64));}else this.mark('ping',b.x,b.y);
     c.hit=true;}
    if(c.hit)this.wait=Math.min(this.wait,Math.max(0,S.chain-c.t));
   }
@@ -180,30 +180,32 @@ export class DeskTools{
   if(winding){if(!this.humming){this.humming=true;w.event('staplerWind');}const was=this.charge;this.charge=Math.min(1,this.charge+dt/S.charge);if(this.charge>=1&&was<1)w.event('staplerArmed');if(this.charge>.15&&this.act?.name==='chomp')this.act=null;}
   else if(this.let&&this.charge>=1&&this.cover.length)this.launch();
   else this.charge=Math.max(0,this.charge-dt/.12);
-  this.guard();this.settle(dt);
+  this.guard(dt);this.settle(dt);
  }
  stick(p,x,y){
-  this.cover.push({...p,x,y,t:0,hp:STAPLER.toughness,pins:p.pins||0});const q=this.cover.at(-1),i=this.cover.length-1,slot=stackLayout(this.cover).at[i];q.fromX=x-slot;q.fromY=y-COVER_Y;this.jolt=(this.jolt||0)+.9;
+  this.cover.push({...p,x,y,t:0});const q=this.cover.at(-1),i=this.cover.length-1,slot=stackLayout(this.cover).at[i];q.fromX=x-slot;q.fromY=y-COVER_Y;this.jolt=(this.jolt||0)+.9;
   this.mark('staple',PX+slot-pieceSize(q).w/2,this.w.y-64+COVER_Y);this.w.shake=Math.max(this.w.shake,5);this.w.event('stapled',1,this.cover.length);if(!this.hinted&&this.cover.length===STAPLER.limit){this.hinted=true;this.w.event('stackFull');}}
  // New pieces snap into line; the whole stack then nods a touch as one when he lands or is hit.
  settle(dt){
   const {at}=stackLayout(this.cover),steps=Math.max(1,Math.ceil(dt*240)),h=dt/steps,vy=(this.w.y-(this.lastY??this.w.y))/Math.max(dt,1e-3);this.lastY=this.w.y;
   this.nod??=0;this.nodV??=0;this.nodV+=clamp((vy-(this.lastV||0))/900,-1,1)*1.6+(this.jolt||0);this.lastV=vy;this.jolt=0;
   for(let k=0;k<steps;k++){this.nodV+=(-this.nod*420-this.nodV*26)*h;this.nod+=this.nodV*h;}this.nod=clamp(this.nod,-.07,.07);
-  this.cover.forEach((p,i)=>{p.t+=dt;p.flash=Math.max(0,(p.flash||0)-dt);const k=1-smooth(p.t/.10);p.offX=p.fromX*k;p.offY=p.fromY*k;p.x=at[i]+p.offX;p.y=COVER_Y+p.offY;});
+  this.cover.forEach((p,i)=>{p.t+=dt;const k=1-smooth(p.t/.10);p.offX=p.fromX*k;p.offY=p.fromY*k;p.x=at[i]+p.offX;p.y=COVER_Y+p.offY;});
  }
- // Whatever reaches the stack is stopped by its outermost piece.
- guard(){
-  const w=this.w;if(this.act?.name==='chomp'&&this.act.t<STAPLER.active[1])return; // the bite is already on its way
-  for(const e of w.targets()){if(!this.cover.length)return;const o=boxOf(e);if(e.x>PX&&meets(coverBox(w.y,this.cover),o)){this.lose();w.destroy(e);this.mark('smash',o.left+10,e.y-e.h/2);w.event('coverBreak');}}
-  for(const b of w.enemyBullets){if(!this.cover.length)return;if(b.life<=0||!meets(coverBox(w.y,this.cover),shotBox(b)))continue;
-   if(b.kind==='boomerang'&&b.x<PX+20)continue;
-   const p=this.cover.at(-1);b.life=0;p.hp-=b.damage??16;p.flash=.12;p.pins=Math.min(9,p.pins+1);this.jolt=(this.jolt||0)-.35;w.event('DuarteCompanhia');this.mark('ping',b.x,b.y);if(p.hp<=0){this.lose();w.event('coverBreak');}else w.event('coverBlock');}
+ // The stack is worth one hit however tall it is. Everything goes at once, taking the thing that hit it.
+ guard(dt){
+  const w=this.w;this.spent=Math.max(0,(this.spent||0)-dt);this.biting=Math.max(0,(this.biting||0)-dt);if(this.act?.name==='chomp'&&this.act.t<STAPLER.active[1])return; // the bite is already on its way
+  const wall=this.cover.length?this.cover:this.spent>0?this.lost:null;if(!wall)return;const box=coverBox(w.y,wall);let hit=false;
+  if(this.cover.length)for(const e of w.targets()){const o=boxOf(e);if(e.x>PX&&meets(box,o)){hit=true;w.destroy(e);this.mark('smash',o.left+10,e.y-e.h/2);}}
+  for(const b of w.enemyBullets){if(b.life<=0||!meets(box,shotBox(b))||(b.kind==='boomerang'&&b.x<PX+20))continue;b.life=0;w.event('DuarteCompanhia');this.mark('ping',b.x,b.y);
+   // Stragglers from a burst he has just bitten into join the wad.
+   if(this.biting>0&&b.kind!=='boomerang'){this.biting=Math.max(this.biting,.13);continue;}hit=true;if(!this.cover.length)this.spent=Math.max(this.spent,.13);}
+  if(hit&&this.cover.length)this.lose();
  }
- lose(){const p=this.cover.pop();this.crumble(p,PX+p.x,this.w.y-64+p.y);this.w.shake=Math.max(this.w.shake,5);if(!this.cover.length)this.charge=0;}
+ lose(){const w=this.w;this.lost=this.cover;this.spent=STAPLER.volley;this.drop();w.shake=Math.max(w.shake,8);w.event('coverBreak');}
  launch(){
   const w=this.w,n=this.cover.length;this.begin('launch');this.wait=.24;this.charge=0;w.shake=Math.max(w.shake,9);w.event('stapleLaunch',1,n);this.mark('blast',PX+96,w.y-66,{n});
-  this.cover.forEach((p,i)=>this.fling(p,PX+p.x+14,w.y-64+p.y,STAPLER.speed-70*i,{pierce:1,damage:STAPLER.boss[kindOf(p)],straight:true}));this.cover=[];
+  this.cover.forEach((p,i)=>this.fling(p,PX+p.x+14,w.y-64+p.y,STAPLER.speed-70*i,{pierce:1,damage:STAPLER.boss[kindOf(p)],straight:true}));this.cover=[];this.spent=0;
  }
 
  // ---- Ruler: hold to bend it, let go to twang ----
@@ -231,9 +233,9 @@ export class DeskTools{
   const w=this.w,G=GLOVE;
   if((this.queue>0||(this.down&&this.held>.3&&this.combo<G.need))&&this.wait<=0&&!(this.act?.name==='giant')){
    this.queue=0;
-   if(this.combo>=G.need){const o=w.boss?.vulnerable?w.bossAim():null,e=o||(t=>t&&{x:t.x,y:t.y-t.h/2})(this.ahead(null,PX+60).find(e=>Math.abs((e.y-e.h/2-(w.y-86))/(e.x-PX))<.7)),x0=PX+8,y0=w.y-86;
-    // Low enough to bowl over the floor unless there is something to aim at.
-    const aim=e?Math.atan2(e.y-y0,e.x-x0)/D:w.grounded?2.6:6,length=o?Math.max(80,Math.hypot(o.x-x0,o.y-y0)-GIANT_START-10):G.length;
+   if(this.combo>=G.need){const x0=PX+8,y0=w.y-86,o=w.boss?.vulnerable?w.bossAim():null;
+    // Always dead level: it only stops short if the boss is standing in its way.
+    const aim=0,length=o&&Math.abs(o.y-y0)<o.h/2+G.radius?Math.max(80,o.x-x0-GIANT_START-10):G.length;
     this.combo=0;this.begin('giant',{aim,length});this.wait=G.wind+G.out+G.hang+G.back+.06;w.event('giantWind');}
    else{const near=[...w.targets().map(e=>({x:e.x,y:e.y-e.h/2})),...w.enemyBullets.filter(b=>b.life>0)].filter(e=>e.x>PX-10&&e.x<PX+G.aim).sort((p,q)=>p.x-q.x)[0];
     this.begin('jab',{aim:near?clamp(Math.atan2(near.y-(w.y-88),Math.max(46,near.x-PX-10))/D,-62,62):0,hook:this.hook=1-(this.hook??1)});this.wait=G.rate;w.event('punchSwing');}
@@ -254,7 +256,7 @@ export class DeskTools{
    for(let i=1;i<=steps;i++){const f=giantAt(before+(a.t-before)*i/steps,a.aim,a.length);if(!f.out||f.d<=0)continue;const cx=PX+f.x,cy=w.y-64+f.y,touch=b=>Math.hypot(clamp(cx,b.left,b.right)-cx,clamp(cy,b.top,b.bottom)-cy)<G.radius;
     for(const e of w.targets())if(e.x<1010&&touch(boxOf(e))){w.destroy(e);this.mark('smash',e.x,e.y-e.h/2,{big:true});w.shake=Math.max(w.shake,8);w.event('giantHit');}
     for(const b of w.enemyBullets)if(b.life>0&&touch(shotBox(b))){b.life=0;w.event('DuarteCompanhia');this.mark('ping',b.x,b.y);}
-    if(!a.done.has('boss')&&w.boss?.vulnerable){const o=w.bossAim();if(touch({left:o.x-o.w/2,right:o.x+o.w/2,top:o.y-o.h/2,bottom:o.y+o.h/2})){a.done.add('boss');this.mark('smash',o.x-20,o.y,{big:true});w.shake=Math.max(w.shake,12);w.event('giantHit',1,1);w.damageBoss(G.boss.giant*this.power);}}}
+    if(!a.done.has('boss')&&w.boss?.vulnerable){const o=w.bossAim();if(touch({left:o.x-o.w/2,right:o.x+o.w/2,top:o.y-o.h/2,bottom:o.y+o.h/2})){a.done.add('boss');this.mark('smash',Math.min(o.x,cx+48),clamp(cy-14,o.y-o.h/2,o.y+o.h/2),{big:true});w.shake=Math.max(w.shake,12);w.event('giantHit',1,1);w.damageBoss(G.boss.giant*this.power);}}}
    const home=G.wind+G.out+G.hang+G.back;if(before<home&&a.t>=home)w.event('bandSnap');
    if(a.t>=home+.22)this.act=null;
   }

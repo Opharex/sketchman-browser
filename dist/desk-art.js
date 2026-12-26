@@ -1,6 +1,6 @@
 // Draws the Stapler, Steel Ruler and Rubber Band Glove, what they carry and what they throw.
 import {frameOf} from './animation.js?v=desk-01';
-import {STAPLER,RULER,GLOVE,COVER_Y,pieceSize,stackLayout,staplerPose,rulerPose,glovePose,rulerTurn,twangRing,rulerReach,giantAt,clamp,smooth,lerp} from './desk-tools.js?v=launch-01';
+import {STAPLER,RULER,GLOVE,COVER_Y,pieceSize,stackLayout,staplerPose,rulerPose,glovePose,rulerTurn,twangRing,rulerReach,giantAt,clamp,smooth,lerp} from './desk-tools.js?v=cover-01';
 import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=desk-01';
 import {reachArm,ringSmear,part,star,HANDS} from './pencil-art.js?v=launch-01';
 const D=Math.PI/180,V='?v=desk-01',sheets=new Map(),loading=new Map();
@@ -118,11 +118,8 @@ function staple(c,x,y,k){c.save();c.translate(x,y);c.scale(k,k);c.lineCap=c.line
 // Drawn from the runner's centre line, nearest piece first, all square to the stapler.
 function drawCover(c,tools,picture){
  const {at,seams}=stackLayout(tools.cover),n=at.length;
- tools.cover.forEach((p,i)=>{const {w}=pieceSize(p),pop=p.t<.18?.10*Math.sin(clamp((p.t-.06)/.12)*Math.PI):0,worn=1-p.hp/STAPLER.toughness;
-  c.save();c.translate(at[i]+(p.offX||0)-(p.flash>0?2.5*Math.sin(p.flash*52):0),COVER_Y+(p.offY||0));c.scale(1-pop,1+pop);thing(c,p,picture);
-  // bullets he has stopped, stuck in the front face
-  for(let k=0;k<Math.min(6,p.pins);k++){const py=(k%3-1)*13+(hash(k*5+p.seed)-.5)*5,px=w/2-5-(k>2?9:0);c.beginPath();c.ellipse(px,py,5.5,2.9,0,0,7);c.strokeStyle='#fff';c.lineWidth=2.8;c.stroke();c.fillStyle='#8a2a20';c.fill();c.strokeStyle='#3b0f10';c.lineWidth=1.1;c.stroke();}
-  if(worn>.3&&!p.shot){c.strokeStyle='#1b2436';c.lineWidth=1.7;c.lineCap=c.lineJoin='round';c.globalAlpha=.75;for(let k=0;k<(worn>.65?2:1);k++){let a=-1.2+k*2.1;c.beginPath();c.moveTo(w*.18,0);for(let j=1;j<4;j++){a+=(hash(j+k*4+p.seed)-.5)*.8;c.lineTo(w*.18-Math.cos(a)*j*6,Math.sin(a)*j*7);}c.stroke();}}
+ tools.cover.forEach((p,i)=>{const {w}=pieceSize(p),pop=p.t<.18?.10*Math.sin(clamp((p.t-.06)/.12)*Math.PI):0;
+  c.save();c.translate(at[i]+(p.offX||0),COVER_Y+(p.offY||0));c.scale(1-pop,1+pop);thing(c,p,picture);
   c.restore();});
  for(let i=1;i<n;i++){const p=tools.cover[i],k=clamp((p.t-.07)/.05);if(k<=0)continue;const x=seams[i];staple(c,x,COVER_Y-11,k);staple(c,x,COVER_Y+11,k);}
 }

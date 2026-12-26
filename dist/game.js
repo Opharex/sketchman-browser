@@ -14,7 +14,7 @@ import {createSoundPlayer} from './sound-player.js?v=death-01';
 import {DEFAULT_CONTROLS,bindControl,keyLabel} from './controls.js';
 import {setMenuFont,menuLettering} from './menu-lettering.js?v=preloaded-menus';
 import {CarouselMotion} from './carousel-motion.js';
-import {SELECTION_ORDER,drawPlayerSelection} from './player-select.js?v=desk-01';
+import {SELECTION_ORDER,drawPlayerSelection} from './player-select.js?v=cover-01';
 import {renderMobileShop} from './mobile-shop.js?v=desk-01';
 import {createBoss,BOSS_KINDS,enemyBulletRotation,healthBar} from './boss.js?v=pencil-02';
 import {effectSound,EFFECT_TEXTURES} from './destruction.js';
@@ -23,10 +23,10 @@ import {frameOf,frameName,playerFrame,framePlacement,enemyFrame} from './animati
 import {BOOMERANG,showcase} from './boomerang-flight.js';
 import {ensureBoomerangArt,boomerangReady,drawThrower,drawTucked,drawFlight,drawStick,worldFlightPath} from './boomerang-art.js?v=desk-01';
 import {PENCIL,HEAT,pencilShowcase} from './pencil-swing.js?v=launch-01';
-import {ensureDeathArt,deathReady,drawDeath} from './death-art.js?v=death-02';
+import {ensureDeathArt,deathReady,drawDeath} from './death-art.js?v=cover-01';
 import {coinTrail,drawPickup} from './coin-magnet.js?v=death-01';
-import {STAPLER,RULER,GLOVE,isDeskTool,deskShowcase} from './desk-tools.js?v=launch-01';
-import {ensureDeskArt,deskReady,drawDeskRunner,drawDeskTucked,drawFlung,drawToolMark,drawTension,drawPunches} from './desk-art.js?v=launch-01';
+import {STAPLER,RULER,GLOVE,isDeskTool,deskShowcase} from './desk-tools.js?v=cover-01';
+import {ensureDeskArt,deskReady,drawDeskRunner,drawDeskTucked,drawFlung,drawToolMark,drawTension,drawPunches} from './desk-art.js?v=cover-01';
 import {ensurePencilArt,pencilReady,drawPencilRunner,drawPencilTucked,outlineOf,drawEcho,drawInkBurst,drawRecharge} from './pencil-art.js?v=launch-01';
 import {sceneryTile} from './normal-run.js';
 import {optionsScreen,resetScreen,aboutScreen} from './options-screen.js?v=sketch-02';
@@ -36,7 +36,7 @@ import {MENU_PORTRAIT_FRAME,MENU_PORTRAIT_IDS,choosePortrait,loadMenuPortrait} f
 import {loadPack,loadImage,missingArt,breathe} from './art-loader.js?v=quick-01';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,loadWeaponPoses,prefetchSkin,releaseInactiveAtlases,getAtlasFrame} from './skin-atlas.js?v=quick-01';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=launch-01';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=cover-01';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=boss-03';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=boss-03';
@@ -92,7 +92,7 @@ const PENCIL_SOUNDS=['S_0070_PencilSwing.wav','S_0071_PencilHit.wav','S_0072_Ink
 // Stapler, ruler and glove: [file, volume, playback rate], where each may depend on the event's extra number.
 const TOOL_CUES={
  echoWind:['S_0090_BandStretch',.35,()=>.7],echoSlap:['S_0059_InkStamp',.6],echoArmed:['S_0079_SpringReady',.4,()=>1.15],
- stapleSnap:['S_0076_StaplerChomp',.55],stapled:['S_0077_StapleIn',.75,n=>.94+.09*n],staplerWind:['S_0078_SpringWind',.5],staplerArmed:['S_0079_SpringReady',.6],stapleLaunch:['S_0080_StapleLaunch',.85,n=>1.12-.07*n],coverBlock:['S_0081_CoverBlock',.6],coverBreak:['S_0082_CoverBreak',.65],
+ stapleSnap:['S_0076_StaplerChomp',.55],stapled:['S_0077_StapleIn',.75,n=>.94+.09*n],staplerWind:['S_0078_SpringWind',.5],staplerArmed:['S_0079_SpringReady',.6],stapleLaunch:['S_0080_StapleLaunch',.85,n=>1.12-.07*n],coverBreak:['S_0082_CoverBreak',.65],
  rulerBend:['S_0083_RulerBend',.42,()=>1.5],rulerReady:['S_0079_SpringReady',.42,()=>1.3],rulerTwang:[p=>p<.42?'S_0085_RulerSlap':'S_0084_RulerTwang',p=>.45+.4*p,p=>p<.42?1:1.14-.14*p],rulerHit:[n=>n===2?'S_0087_RulerPing':'S_0086_RulerHit',n=>n?.75:.6,n=>n===1?.92:1.1],
  punchSwing:['S_0088_PunchSwing',.4],punchHit:['S_0089_PunchHit',.7,n=>.94+.12*n],gloveLoaded:['S_0091_GloveLoaded',.5],comboLost:['S_0062_Tick',.35,()=>.7],giantWind:['S_0090_BandStretch',.6],giantLaunch:['S_0092_GiantLaunch',.85],giantHit:['S_0093_GiantHit',n=>n?.95:.8],bandSnap:['S_0094_BandSnap',.6],toolSmash:['S_0095_Smash',n=>n?.9:.6]
 };
@@ -102,7 +102,7 @@ Object.assign(TOOL_CUES,{
  deathGunSmg:['S_0004_SMGFire',.5],deathGunShot:['S_0003_ShotgunFire',.6],deathStick:[k=>k?'S_0084_RulerTwang':'S_0113_StickQuiver',.6],deathClack:['S_0076_StaplerChomp',.6],deathClatter:['S_0114_Clatter',k=>.25+.4*k]
 });
 const DEATH_SOUNDS=[96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114].map(n=>Object.values(TOOL_CUES).map(c=>c[0]).find(f=>typeof f==='string'&&f.startsWith('S_'+String(n).padStart(4,'0')))||'S_0113_StickQuiver').map(n=>`assets/Sounds/Sfx/${n}.wav`);
-const TOOL_SOUNDS={12:['S_0076_StaplerChomp','S_0077_StapleIn','S_0078_SpringWind','S_0079_SpringReady','S_0080_StapleLaunch','S_0081_CoverBlock','S_0082_CoverBreak','S_0095_Smash'],13:['S_0083_RulerBend','S_0079_SpringReady','S_0084_RulerTwang','S_0085_RulerSlap','S_0086_RulerHit','S_0087_RulerPing','S_0095_Smash'],14:['S_0088_PunchSwing','S_0089_PunchHit','S_0090_BandStretch','S_0091_GloveLoaded','S_0062_Tick','S_0092_GiantLaunch','S_0093_GiantHit','S_0094_BandSnap','S_0095_Smash']};
+const TOOL_SOUNDS={12:['S_0076_StaplerChomp','S_0077_StapleIn','S_0078_SpringWind','S_0079_SpringReady','S_0080_StapleLaunch','S_0082_CoverBreak','S_0095_Smash'],13:['S_0083_RulerBend','S_0079_SpringReady','S_0084_RulerTwang','S_0085_RulerSlap','S_0086_RulerHit','S_0087_RulerPing','S_0095_Smash'],14:['S_0088_PunchSwing','S_0089_PunchHit','S_0090_BandStretch','S_0091_GloveLoaded','S_0062_Tick','S_0092_GiantLaunch','S_0093_GiantHit','S_0094_BandSnap','S_0095_Smash']};
 let coinRun=0,coinAt=0;
 function coinSound(){
  const at=performance.now();if(at-coinAt<28)return;coinRun=at-coinAt<260?Math.min(14,coinRun+1):0;coinAt=at;
@@ -172,7 +172,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'STRAIGHT SHOT!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'KNOCKOUT!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);

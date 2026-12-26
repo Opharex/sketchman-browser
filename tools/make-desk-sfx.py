@@ -43,7 +43,6 @@ def launch():
     """spring let go: slam, boing, rushing air"""
     t=T(.62);f=95+210*np.exp(-t/.10)*(1+.35*np.sin(2*np.pi*(21*t-9*t*t)));b=sweep(t,f,np.exp(-t/.17))+.45*sweep(t,f*2.02,np.exp(-t/.11));e=np.clip(t/.02,0,1)*np.exp(-t/.13)
     return thump(t,0,170,46,.03,.13,1.7)+hit(t,0,600,5200,.018,1.6)+modes(t,.002,STEEL,.05,.6)+b*.85+band(white(t),500,3400)*e*1.0
-def block():t=T(.16);return thump(t,0,330,150,.01,.035,1.2)+hit(t,0,600,3400,.012,1.4)+hit(t,.018,1500,5000,.008,.5)
 def breaks():
     t=T(.46);x=thump(t,0,190,70,.02,.08,1.3)+hit(t,0,500,4200,.03,1.6)
     for _ in range(16):at=rng.uniform(.01,.26);x+=hit(t,at,rng.uniform(700,1600),rng.uniform(2800,6500),rng.uniform(.005,.018),rng.uniform(.25,.8))
@@ -89,4 +88,4 @@ def smash():
     t=T(.44);x=thump(t,0,175,54,.026,.10,1.8)+hit(t,0,320,2600,.040,1.7)+hit(t,0,2600,8000,.012,.8)
     for _ in range(10):at=rng.uniform(.03,.26);x+=hit(t,at,900,5200,.009,rng.uniform(.2,.55))
     return x
-for n,f,p in(('76_StaplerChomp',chomp,.5),('77_StapleIn',staple_in,.66),('78_SpringWind',wind,.42),('79_SpringReady',ready,.42),('80_StapleLaunch',launch,.7),('81_CoverBlock',block,.55),('82_CoverBreak',breaks,.6),('83_RulerBend',bend,.42),('84_RulerTwang',twang,.68),('85_RulerSlap',slap,.5),('86_RulerHit',rhit,.64),('87_RulerPing',ping,.5),('88_PunchSwing',pswing,.42),('89_PunchHit',phit,.66),('90_BandStretch',stretch,.45),('91_GloveLoaded',loaded,.42),('92_GiantLaunch',glaunch,.7),('93_GiantHit',ghit,.74),('94_BandSnap',bsnap,.6),('95_Smash',smash,.62)):save(f'S_00{n}.wav',f(),p)
+for n,f,p in(('76_StaplerChomp',chomp,.5),('77_StapleIn',staple_in,.66),('78_SpringWind',wind,.42),('79_SpringReady',ready,.42),('80_StapleLaunch',launch,.7),('82_CoverBreak',breaks,.6),('83_RulerBend',bend,.42),('84_RulerTwang',twang,.68),('85_RulerSlap',slap,.5),('86_RulerHit',rhit,.64),('87_RulerPing',ping,.5),('88_PunchSwing',pswing,.42),('89_PunchHit',phit,.66),('90_BandStretch',stretch,.45),('91_GloveLoaded',loaded,.42),('92_GiantLaunch',glaunch,.7),('93_GiantHit',ghit,.74),('94_BandSnap',bsnap,.6),('95_Smash',smash,.62)):save(f'S_00{n}.wav',f(),p)

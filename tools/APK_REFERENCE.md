@@ -200,6 +200,7 @@ A tap swings; holding (`holdStart`, `charge`) winds the circling outlines up and
 
 `desk-tools.js` holds the rules, timing and poses of weapons 12-14 and the per-run `DeskTools` simulation; `desk-art.js`
 draws them. Art: `tools/skin-art/make_desk.py` (then `pack-art.py` for the titles). Sounds: `tools/make-desk-sfx.py`.
+The Stapler's whole stack is worth one hit (a volley or burst counts as one), and it launches dead level; so does the giant fist.
 `coin-magnet.js` replaces the old instant pull: caught coins hang, then stream in one by one and always arrive.
 
 ## Death scenes (original additions, not from the APK)
