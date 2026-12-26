@@ -7,10 +7,10 @@ import {EraserCourse,GROUND_SPEED,SWIPE_DAMAGE,PIT_DAMAGE,PIT_DEPTH,LEDGE,MERCY}
 import {emitDestruction,advanceDestruction,destructionGroup} from './destruction.js';
 import {configureJet,advanceJet,jetCanFire} from './jet-motion.js';
 import {BOOMERANG,boomerangAt} from './boomerang-flight.js';
-import {PENCIL,HEAT,swingBox,orbitAt,flightTime,huntAt,airRing,ringHits} from './pencil-swing.js?v=death-01';
-import {Death,causeOf} from './death.js?v=death-01';
+import {PENCIL,HEAT,swingBox,orbitAt,flightTime,huntAt,airRing,ringHits} from './pencil-swing.js?v=launch-01';
+import {Death,causeOf} from './death.js?v=launch-01';
 import {inReach,catchCoin,pullCoin} from './coin-magnet.js?v=death-01';
-import {DeskTools,isDeskTool} from './desk-tools.js?v=death-01';
+import {DeskTools,isDeskTool} from './desk-tools.js?v=launch-01';
 import {NormalRunDirector} from './normal-run.js';
 import {CLASSIC_MODE,getGameMode,substituteHazard} from './game-modes.js?v=boss-03';
 // Pure, frame-rate independent simulation shared by the browser and Node tests.
@@ -147,7 +147,7 @@ export class World{
   if(!held)this.fireBlocked=false;
   if(this.swingQueued>0&&this.cooldown<=0){this.swingQueued=0;this.swingPencil();}this.swingQueued=Math.max(0,this.swingQueued-dt);
   const ready=this.echoes.some(o=>o.state==='orbit');
-  if(held&&!this.fireBlocked){this.fireTime+=dt;if(this.fireTime>P.holdStart&&ready&&!(this.swing&&this.swing.t<P.swing)){const was=this.echoCharge;if(!this.humming){this.humming=true;this.event('echoWind');}this.echoCharge=Math.min(1,was+dt/P.charge);if(was<1&&this.echoCharge>=1)this.event('echoArmed');}else if(!ready)this.echoCharge=0;}
+  if(held&&!this.fireBlocked){this.fireTime+=dt;if(this.fireTime>P.holdStart&&ready){const was=this.echoCharge;if(!this.humming&&this.fireTime>=P.hum){this.humming=true;this.event('echoWind');}this.echoCharge=Math.min(1,was+dt/P.charge);if(was<1&&this.echoCharge>=1)this.event('echoArmed');}else if(!ready)this.echoCharge=0;}
   else{if(this.fireWas&&this.echoCharge>=1)this.echoes.filter(o=>o.state==='orbit').forEach((o,i)=>{o.go=i*P.stagger;});this.echoCharge=Math.max(0,this.echoCharge-dt/.12);}
   if(this.humming&&!(held&&this.echoCharge>0)){this.humming=false;this.event('chargeEnd');}
   this.fireWas=held;
@@ -189,21 +189,24 @@ export class World{
     // Slots shift as others leave, so glide toward the ring instead of snapping.
     const pull=1-Math.exp(-16*dt);o.ring=o.ring?{x:o.ring.x+(at.x-o.ring.x)*pull,y:o.ring.y+(at.y-o.ring.y)*pull}:{x:at.x,y:at.y};
     o.x=o.from.x+(o.ring.x-o.from.x)*e;o.y=o.from.y+(o.ring.y-o.from.y)*e-34*Math.sin(Math.PI*k);o.z=at.z;
-    if(o.go!=null&&(o.go-=dt)<=0&&o.t>=.2){const target=this.echoTarget();o.go=null;if(target){o.target=target;o.state='hunt';o.t=0;o.length=null;o.from={x:o.x,y:o.y};o.bend=(o.seed%2?-1:1)*(34+o.seed%3*16)-20;this.event('echoLaunch');}}
+    if(o.go!=null&&(o.go-=dt)<=0&&o.t>=.04){const target=this.echoTarget();o.go=null;o.target=target;o.state='hunt';o.t=0;o.length=null;o.from={x:o.x,y:o.y};
+     // Nothing left to chase: it slaps down on the page ahead and pays out there.
+     if(target)o.ground=null;else{const n=this.echoes.filter(e=>e.ground).length;o.ground={x:PLAYER_X+PENCIL.ground[0]+PENCIL.ground[1]*n,y:FLOOR-16};}
+     o.bend=target?(o.seed%2?-1:1)*(34+o.seed%3*16)-20:-120;this.event('echoLaunch');}
     continue;}
-   const boss=o.target===this.boss,alive=boss?!!this.boss:!o.target.dead&&!o.target.dying&&o.target.hp>0&&o.target.x>PLAYER_X-40;
-   if(!alive){o.state='orbit';o.go=.2;o.target=null;o.t=0;o.from={x:o.x,y:o.y};o.ring=null;continue;}
-   const to=boss?bossTarget(o.target):{x:o.target.x+(o.target.ox||0),y:o.target.y-o.target.h/2};o.length??=flightTime(Math.hypot(to.x-o.from.x,to.y-o.from.y));
+   const boss=!!o.target&&o.target===this.boss,alive=o.ground?true:boss?!!this.boss:!o.target.dead&&!o.target.dying&&o.target.hp>0&&o.target.x>PLAYER_X-40;
+   if(!alive){o.state='orbit';o.go=0;o.target=null;o.t=0;o.from={x:o.x,y:o.y};o.ring=null;continue;}
+   const to=o.ground||(boss?bossTarget(o.target):{x:o.target.x+(o.target.ox||0),y:o.target.y-o.target.h/2});o.length??=flightTime(Math.hypot(to.x-o.from.x,to.y-o.from.y));
    const x0=o.x,y0=o.y;Object.assign(o,huntAt(o.t/o.length,o.from,to,o.bend));o.angle=Math.atan2(o.y-y0,o.x-x0);
    if(o.t>=o.length)this.burstEcho(o,boss);
   }
   this.echoes=this.echoes.filter(o=>!o.done);
  }
  burstEcho(o,boss){
-  o.done=true;this.bursts.push({kind:'pop',x:o.x,y:o.y,t:0,seed:o.seed});this.shake=Math.max(this.shake,6);this.event('echoBurst');const e=o.source,hit=PENCIL.bossHit;
+  o.done=true;this.bursts.push({kind:'pop',x:o.x,y:o.y,t:0,seed:o.seed});this.shake=Math.max(this.shake,6);if(o.ground){this.bursts.push({kind:'slap',x:o.x,y:FLOOR-6,t:0,seed:o.seed});this.event('echoSlap');}else this.event('echoBurst');const e=o.source,hit=PENCIL.bossHit;
   if(!o.shot){e.dead=false;e.dying=false;e.x=o.x;e.y=Math.min(FLOOR,o.y+e.h/2);this.destroy(e,true,true);}
   if(boss)this.damageBoss((o.shot?e.kind==='boomerang'?hit.boomerang:e.w<=20?hit.burst:hit.shot:e.id===1&&e.type==='hazard'?hit.barrel:hit.object)*(this.effects.power||1));
-  else if(o.shot)this.strike(o.target,PENCIL.bulletHit*(this.effects.power||1),o);else this.destroy(o.target);
+  else if(o.ground);else if(o.shot)this.strike(o.target,PENCIL.bulletHit*(this.effects.power||1),o);else this.destroy(o.target);
  }
  // Something to hit him with: ordinary floor barrels, timed to reach the pencil in the lull
  // between his attacks. If he fires too fast to leave a lull, he holds his next shot for it.

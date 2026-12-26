@@ -7,7 +7,7 @@ import {SELECTION_ORDER} from '../dist/player-select.js';import {SKINS} from '..
 const world=(weapon=11,o={})=>{const w=new World({weapon,seed:5,...o});w.spawnTimer=w.coinTimer=w.nextBoss=1e9;return w;};
 const run=(w,s,fps=60)=>{for(let i=0;i<Math.round(s*fps);i++)w.update(1/fps);};
 // Let the ring go, as a long press does.
-const send=w=>{for(const o of w.echoes)if(o.state==='orbit'&&o.go==null)o.go=0;};
+const send=w=>{for(const o of w.echoes)if(o.state==='orbit'&&o.go==null&&o.t>.3)o.go=0;};
 const press=(w,s,fps=60)=>{w.fireHeld=true;run(w,s,fps);w.fireHeld=false;run(w,.05,fps);};
 const put=(w,id,x,extra={})=>{w.spawn('hazard',id,x,FLOOR);const e=w.entities.at(-1);Object.assign(e,{moveSpeed:0},extra);return e;};
 const coins=w=>w.entities.filter(e=>e.type==='coin').length;
@@ -18,9 +18,9 @@ test('what it hits holds its coins, circles, then hunts the next target and both
   run(w,3,fps);assert.equal(w.echoes[0].state,'orbit');assert.ok(Math.hypot(w.echoes[0].x-PLAYER_X,w.echoes[0].y-(w.y-74))<130);
   const next=put(w,2,700,{hp:400});run(w,2,fps);assert.equal(w.echoes[0].state,'orbit','nothing leaves by itself');send(w);run(w,1,fps);assert.equal(next.dead,true);assert.equal(w.echoes.length,0);assert.equal(coins(w),6);assert.equal(w.counts.DestroyedStaticHazard,2);}
 });
-test('outlines split up over several targets and go back to circling if one vanishes',()=>{
- const w=world();put(w,0,240);put(w,6,270);w.shoot();run(w,.4);assert.equal(w.echoes.length,2);const a=put(w,2,600),b=put(w,2,800);send(w);run(w,.35);assert.equal(new Set(w.echoes.map(o=>o.target)).size,2);
- a.dead=true;run(w,.1);assert.ok(w.echoes.some(o=>o.state==='orbit'));run(w,2);assert.ok(b.dead);
+test('outlines split up over several targets and come down anyway if one vanishes',()=>{
+ const w=world();put(w,0,240);put(w,6,270);w.shoot();run(w,.4);assert.equal(w.echoes.length,2);const a=put(w,2,600),b=put(w,2,800);run(w,.35);send(w);run(w,.1);assert.equal(new Set(w.echoes.map(o=>o.target)).size,2);
+ a.dead=true;run(w,1.5);assert.ok(b.dead);assert.equal(w.echoes.length,0);assert.equal(w.counts.echoSlap,1);
 });
 test('never more than the limit circle, and the extra one still pays out',()=>{const w=world();for(let i=0;i<PENCIL.limit+1;i++){put(w,0,250);w.swing=null;w.cooldown=0;w.shoot();run(w,.25);}assert.equal(w.echoes.length,PENCIL.limit);assert.equal(coins(w)+(w.counts.GotCoin||0),3);});
 test('boss bullets can be batted back at him',()=>{const w=fight('shotgun'),hp=w.boss.hp;for(const vy of [-10,0,10])w.enemyBullets.push({x:300,y:420,vx:-300,vy,life:4,w:32,h:32,damage:16,sprite:'BUL_HeliBullet_01',source:'boss'});w.shoot();run(w,.35);assert.equal(w.hp,100);assert.equal(w.echoes.length,3);send(w);run(w,1.6);assert.equal(w.boss.hp,hp-3*PENCIL.bossHit.shot);});
@@ -47,7 +47,7 @@ test('floor barrels arrive between his attacks, for every boss at every speed',(
  }
 });
 test('a batted barrel hurts him most, and other weapons never get them',()=>{
- const w=fight('smg');w.barrelTimer=0;run(w,.1);const barrel=w.entities.find(e=>e.bossBarrel),hp=w.boss.hp;assert.ok(barrel);for(let i=0;i<300&&!barrel.dead;i++){if(barrel.x<290&&w.cooldown<=0)w.shoot();w.update(1/60);}send(w);run(w,1.6);assert.equal(w.boss.hp,hp-PENCIL.bossHit.barrel);
+ const w=fight('smg');w.barrelTimer=0;run(w,.1);const barrel=w.entities.find(e=>e.bossBarrel),hp=w.boss.hp;assert.ok(barrel);for(let i=0;i<300&&!barrel.dead;i++){if(barrel.x<290&&w.cooldown<=0)w.shoot();w.update(1/60);}run(w,.4);send(w);run(w,1.6);assert.equal(w.boss.hp,hp-PENCIL.bossHit.barrel);
  const other=world(0);other.boss=fight('smg').boss;run(other,8);assert.ok(!other.entities.some(e=>e.bossBarrel));
 });
 test('poses flow from carry through each swing and home again',()=>{for(const kind of [0,1,2]){let p=null;for(let t=0;t<.6;t+=1/240){const q=pencilPose({t,kind,run:0});if(p){const d=Math.abs(((q[2]-p[2]+540)%360+360)%360-180);assert.ok(d<18,`${kind} ${t} ${d}`);assert.ok(Math.abs(q[1]-p[1])<4);}p=q;}}});
@@ -67,8 +67,12 @@ test('in the air he hits exactly what the drawn ring touches, in front, behind, 
 test('a tap never sends the ring; a long press does, but only once wound up and let go',()=>{for(const fps of [30,60,120]){
  const w=world();put(w,0,240);put(w,6,270);press(w,.08,fps);run(w,.6,fps);assert.equal(w.echoes.length,2);const a=put(w,2,600,{hp:400}),b=put(w,2,760,{hp:400});
  for(let i=0;i<5;i++){press(w,.08,fps);run(w,.6,fps);}assert.equal(w.echoes.length,2);assert.ok(!a.dead);
- press(w,.4,fps);run(w,1,fps);assert.equal(w.echoes.length,2,'let go too early');
+ press(w,.2,fps);run(w,1,fps);assert.equal(w.echoes.length,2,'let go too early');
  w.fireHeld=true;run(w,1.2,fps);assert.equal(w.echoCharge,1);assert.equal(w.echoes.filter(o=>o.state==='orbit').length,2,'still holding');w.fireHeld=false;run(w,1.2,fps);assert.ok(a.dead&&b.dead);assert.equal(w.echoes.length,0);
  assert.ok(w.counts.echoArmed>=1);}
  const w=world();put(w,0,240);press(w,.08);run(w,.6);w.fireHeld=true;run(w,1);w.fireHeld=false;w.cancelHold();put(w,2,600);run(w,1);assert.equal(w.echoes.length,1,'pausing launches nothing');
 });
+test('a long press is quick, and everything leaves almost at once',()=>{for(const fps of [30,60,120]){const w=world();for(let i=0;i<4;i++){put(w,0,240);press(w,.05,fps);run(w,.6,fps);}assert.equal(w.echoes.length,4);const line=[0,1,2,3].map(i=>put(w,2,500+i*120,{hp:400}));
+ w.fireHeld=true;run(w,.34,fps);assert.equal(w.echoCharge,1);w.fireHeld=false;run(w,.12,fps);assert.equal(w.echoes.filter(o=>o.state==='hunt').length,4);run(w,.5,fps);assert.ok(line.every(e=>e.dead),`${fps}`);}});
+test('outlines with nothing to chase slap the ground and still pay',()=>{for(const fps of [30,60,120]){const w=world();for(let i=0;i<3;i++){put(w,0,240);press(w,.05,fps);run(w,.6,fps);}const one=put(w,2,600,{hp:400}),had=coins(w);press(w,.45,fps);run(w,.8,fps);assert.equal(w.echoes.length,0);assert.ok(one.dead);assert.equal(w.counts.echoSlap,2);assert.equal(coins(w)-had+(w.counts.GotCoin||0),12);assert.equal(w.counts.DestroyedStaticHazard,4);}
+ const s=fight('shotgun');s.boss.vulnerable=false;put(s,0,240);press(s,.05);run(s,.6);press(s,.45);run(s,.8);assert.equal(s.echoes.length,0);assert.equal(s.counts.echoSlap,1);});

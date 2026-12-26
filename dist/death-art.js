@@ -1,12 +1,13 @@
 // Draws the endings from death.js with the jointed parts of whichever skin he is wearing.
-import {SCALE} from './death.js?v=death-01';
+import {SCALE} from './death.js?v=launch-01';
 import {bossSheet,ensureBossArt,bossArtReady} from './boss-figure.js?v=death-01';
 import {drawStick,SWOOSH,stickReady} from './boomerang-art.js?v=desk-01';
-import {star,pencilReady,drawPencilItem} from './pencil-art.js?v=death-01';
-import {deskReady,deskPiece,drawRuler,band} from './desk-art.js?v=death-01';
+import {star,pencilReady,drawPencilItem} from './pencil-art.js?v=launch-01';
+import {deskReady,deskPiece,drawRuler,band} from './desk-art.js?v=launch-01';
 const PI=Math.PI,TAU=PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);},lerp=(a,b,t)=>a+(b-a)*t,hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s);};
 export const ensureDeathArt=(skin,keep)=>ensureBossArt(skin,keep);
 export const deathReady=skin=>bossArtReady(skin);
+const FLOOR_LINE=496;
 let scratch=null;
 const HALF=170,Q=2;
 // He is drawn on a small spare page when he has to be scorched, X-rayed or rubbed away.
@@ -86,10 +87,12 @@ function drawStars(c,d){
 }
 function shadow(c,d,x,y){if(d.over(d.x+x*SCALE))return;const h=clamp((d.floor-y)/300);c.save();c.globalAlpha=.30*(1-h*.75);c.fillStyle='#27455a';c.beginPath();c.ellipse(x,d.floor+3,44*(1-h*.5),6.5*(1-h*.4),0,0,7);c.fill();c.restore();}
 export function drawDeath(c,d,skin){
- c.save();if(d.cause==='pit'){c.beginPath();c.rect(0,-40,960,570);c.clip();}
+ c.save();if(d.cause==='pit'){c.beginPath();c.rect(0,-40,960,FLOOR_LINE+40);c.clip();}
  c.translate(d.x,d.y);c.scale(SCALE,SCALE);
  const f=d.figure(),mid={x:(f.hip.x+f.neck.x)/2,y:(f.hip.y+f.neck.y)/2},cause=d.cause,cut=d.cut&&(d.cut.split||d.cut.shut)?d.cut.split?d.cut:null:null;
  if(!(d.gone>=1))shadow(c,d,mid.x,mid.y+20);
+ if(d.torn!=null){ // the ragged hole he came through
+  const k=smooth((d.t-d.torn)/.08),y=d.floor+3;c.save();for(const [r,col]of [[1.16,'#fffdf3'],[1.04,'#14214f'],[.94,'#c9d3d6']]){c.fillStyle=col;c.beginPath();for(let i=0;i<=20;i++){const a=i/20*TAU,q=(i%2?1.14:.9)+.2*(hash(i%20+5)-.5);c.lineTo(Math.cos(a)*50*q*r*k,y+Math.sin(a)*13*q*r*k);}c.closePath();c.fill();}c.restore();}
  for(const m of d.marks)if(m.kind==='smoke'||m.kind==='boom')drawMark(c,m);
  const under=d.gear&&['pencil','ruler'].includes(d.gear.kind);if(under)drawGear(c,d,skin);
  if(d.weapon===9&&d.doll)for(const [back,al]of [[36,.20],[18,.36]]){const p=d.ghosts[d.ghosts.length-1-back]||d.ghosts[0];if(p){c.save();c.globalAlpha=al;c.translate(-9-back*.6,0);drawFigure(c,skin,d.figure(p),d.cut?.split?d.cut:null,{shadow:false});c.restore();}}

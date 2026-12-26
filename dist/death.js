@@ -4,7 +4,7 @@
 import {skeleton,reach,BONE} from './boss-figure.js?v=death-01';
 export const SCALE=.8;                 // the jointed parts are drawn at this size next to the running sprite
 const G=1900,STEP=1/240,PI=Math.PI,TAU=PI*2;
-export const DEATHS=Object.freeze({tumble:1.75,blast:2.35,slice:1.95,slash:2.0,zap:2.05,pop:2.55,shot:1.75,spin:2.15,erase:1.6,pit:1.45});
+export const DEATHS=Object.freeze({tumble:1.75,blast:2.35,slice:1.95,slash:2.0,zap:2.05,pop:2.55,shot:1.75,spin:2.15,erase:1.6,pit:1.85});
 const BY_HAZARD=['tumble','tumble','pop','blast','slice','blast','tumble','zap','pop','pop'];
 export const causeOf=e=>e?.type==='hazard'?BY_HAZARD[e.id]??'tumble':e?.type==='enemy'&&e.id===0?'slash':'tumble';
 export const GEAR=Object.freeze(['pistol','shotgun','smg','launcher','bow','pistol','launcher','shotgun','cape','clones','boomerang','pencil','stapler','ruler','glove']);
@@ -47,7 +47,6 @@ export class Death{
   else if(c==='shot'){this.say('deathShot');for(let i=0;i<5;i++)this.holes.push({at:.02+i*.075,part:['torso','torso','thigh','torso','upperArm'][i],k:[.7,.35,.5,.52,.5][i],o:[-2,3,0,1,0][i],r:[5.4,4.6,3.4,5,3][i]});}
   else if(c==='spin')this.say('deathSpin');
   else if(c==='erase')this.say('deathErase');
-  else if(c==='pit')this.say('deathFall');
  }
  // ---- Doll ----
  joints(pose=this.pose){const s=skeleton(pose),r=this.root,ca=Math.cos(r.a),sa=Math.sin(r.a),T=p=>{const y=p.y+62;return {x:r.x+p.x*ca-y*sa,y:r.y-62+p.x*sa+y*ca};};
@@ -69,10 +68,10 @@ export class Death{
   let down=0;for(const k in d)if(d[k].hit)down++;const settle=down?h*(1.6+1.1*down):0;
   for(const k in d){const p=d[k];let vx=(p.x-p.ox)/h,vy=(p.y-p.oy)/h;
    if(p.hit){p.hit=false;const into=p.vy;if(into>210)this.thud(p.x,into,k);vy=into>120?-into*(this.scorch?.30:.26):Math.min(0,vy);const road=-this.coast/SCALE;vx+=(road-vx)*Math.min(1,h*(k==='head'?9:14));}
-   const drag=1-h*.35;if(settle){vx+=(-this.coast/SCALE-vx)*Math.min(.5,settle);vy*=1-Math.min(.5,settle*.6);}p.vx=clamp(vx*drag,-1500,1500);p.vy=clamp(vy*drag,-this.lift,1700);}
+   const drag=1-h*.35;if(settle){vx+=(-this.coast/SCALE-vx)*Math.min(.5,settle);vy*=1-Math.min(.5,settle*.6);}p.vx=clamp(vx*drag,-1500,1500);p.vy=clamp(vy*drag,-this.lift,1900);}
   if(this.landed||down&&this.t>.3)this.lift=Math.min(this.lift,LIFT[this.cause]??420);
  }
- ground(x){return this.over(this.x+x*SCALE)?this.floor+520:this.floor;}
+ ground(x){return this.cause==='pit'?this.floor+900:this.over(this.x+x*SCALE)?this.floor+520:this.floor;}
  thud(x,v,k){
   if(this.t-(this.lastThud??-1)<.10)return;this.lastThud=this.t;const f=clamp(v/900,.25,1);this.say(k==='head'&&v>420?'deathBonk':'deathThud',f);
   for(let i=0;i<3+Math.round(4*f);i++)this.mark('puff',x+(this.rand()-.5)*46,this.floor-4,{vx:(this.rand()-.5)*150*f,r:6+8*f*this.rand()});
@@ -130,9 +129,11 @@ export class Death{
    if(!this.doll){this.fall(h);const u=clamp(t/1.0),speed=lerp(34,5,u*u);this.turn=(this.turn||0)+speed*h;this.pose=mixPose(mixPose(this.from,SPIN,smooth(t*9)),DIZZY,smooth((u-.62)/.38));r.x=34*Math.sin(t*3.6)*smooth(t*2);r.a=.10*Math.sin(t*9)*(1+u);if(t>1.08){const s=Math.cos(this.turn)<0?-1:1;this.face=s;this.let(p=>[-90*s+(p.y-r.y)*-.7*s,-30]);this.say('deathWobble');this.dizzy(0);}}}
   else if(c==='erase'){this.fall(h);const u=clamp((t-.10)/1.0);this.gone=u;this.pose=mixPose(this.from,RECOIL,smooth(t*8));this.rub=Math.sin(t*30);r.x=this.rub*3*(u<1?1:0);if(u<1&&t%.010<h)this.scatter('crumb',2,this.rub*42,r.y-6-140*u,150,40,10);if(u>=1&&!this.done){this.done=true;this.say('deathGone');}}
   else if(c==='pit'){
-   if(!this.doll){this.pose=RECOIL;this.let(p=>[p.y*.5,Math.max(60,r.vy)]);this.flail=1.5;}
-   if(t>.62&&!this.done){this.done=true;this.say('deathGone');this.gone=1;for(let i=0;i<9;i++)this.mark('puff',(i-4)*13,this.floor+2,{r:10+7*this.rand(),vx:(i-4)*16,rise:2});this.scatter('crumb',22,0,this.floor-8,330,380,26);}}
-  if(this.doll&&!(c==='pit'&&t>1)){this.physics(h);this.held?.();}
+   if(!this.doll){this.pose=RECOIL;const climb=Math.max(0,-this.floor)+190;this.lift=2200;this.let(p=>[p.y*.35,-Math.sqrt(2*G*climb)]);this.flail=1.3;}
+   const y=this.doll.hip.y;if(!this.torn&&y<this.floor+20){this.torn=t;this.say('deathSplit');this.scatter('paper',14,0,this.floor-8,330,300,22);}
+   if(this.torn&&!this.falling&&this.doll.hip.vy>120){this.falling=true;this.say('deathFall');}
+   if(this.falling&&!this.done&&this.doll.head.y>this.floor+34){this.done=true;this.gone=1;this.say('deathGone');for(let i=0;i<9;i++)this.mark('puff',(i-4)*13,this.floor+2,{r:10+7*this.rand(),vx:(i-4)*16,rise:2});this.scatter('crumb',16,0,this.floor-8,300,340,24);}}
+  if(this.doll&&!(c==='pit'&&this.done)){this.physics(h);this.held?.();}
   if(this.gear)this.moveGear(h);
   if(this.weapon===9&&this.doll){const d=this.doll;this.ghosts.push(Object.fromEntries(Object.entries(d).map(([k,p])=>[k,{x:p.x,y:p.y}])));if(this.ghosts.length>48)this.ghosts.shift();}
  }

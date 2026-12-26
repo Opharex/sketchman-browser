@@ -1,6 +1,6 @@
 // Draws the Giant Pencil: the two-handed swing, its smear, and the blue ink outlines.
 import {frameOf} from './animation.js?v=desk-01';
-import {PENCIL,pencilPose,poseHand,airRing,airTurn} from './pencil-swing.js?v=death-01';
+import {PENCIL,pencilPose,poseHand,airRing,airTurn} from './pencil-swing.js?v=launch-01';
 import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=desk-01';
 const V='?v=pencil-01',D=Math.PI/180,CELL=[152,42],PIVOT=[44,21],sprites=new Map(),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);};
 const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s);};
@@ -100,6 +100,9 @@ export function drawEcho(c,o,t,picture){
 }
 export function star(c,x,y,r,n,seed,fill,ink,lw){c.beginPath();for(let i=0;i<n*2;i++){const a=i/n*Math.PI+seed,l=r*(i%2?.52:1)*(1+.3*(hash(seed*9+i)-.5));c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);}c.closePath();c.lineJoin='round';if(ink){c.strokeStyle='#ffffff';c.lineWidth=lw+5;c.stroke();}c.fillStyle=fill;c.fill();if(ink){c.strokeStyle=ink;c.lineWidth=lw;c.stroke();}}
 export function drawInkBurst(c,b){
+ if(b.kind==='slap'){const u=b.t/.5;if(u>=1)return;const e=1-(1-u)**3;c.save();c.globalAlpha=u<.5?1:2-2*u;c.translate(b.x,b.y);c.scale(1,.26);
+  for(const [k,col]of [[1.18,'#ffffff'],[1,'#1b34aa'],[.72,'#4f8df0']]){c.fillStyle=col;c.beginPath();for(let i=0;i<=22;i++){const a=i/22*6.2832,r=(30+30*e)*k*(1+.28*(hash(b.seed+i%22)-.5)+(i%3?0:.16));c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();}
+  c.restore();c.save();c.lineCap='round';c.globalAlpha=1-u;for(let i=0;i<7;i++){const a=-Math.PI*(.08+.84*i/6),r0=22+26*e,r1=r0+20*(1-u);for(const [w,col]of [[5,'#ffffff'],[2.2,'#13246f']]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(b.x+Math.cos(a)*r0,b.y+Math.sin(a)*r0*.8);c.lineTo(b.x+Math.cos(a)*r1,b.y+Math.sin(a)*r1*.8);c.stroke();}}c.restore();return;}
  const pop=b.kind==='pop',life=pop?.42:.24,u=b.t/life;if(u>=1)return;const e=1-(1-u)**2.4;c.save();c.lineCap='round';
  if(!pop){c.globalAlpha=1-u*u;star(c,b.x,b.y,20+26*e,8,b.x*.01,'#ffffff','#1b34aa',2.6);for(let i=0;i<8;i++){const a=i/8*6.283+.3;c.strokeStyle=i%2?'#1b34aa':'#4fb0ff';c.lineWidth=3*(1-u)+.6;c.beginPath();c.moveTo(b.x+Math.cos(a)*(26+34*e),b.y+Math.sin(a)*(26+34*e));c.lineTo(b.x+Math.cos(a)*(36+50*e),b.y+Math.sin(a)*(36+50*e));c.stroke();}c.restore();return;}
  c.globalAlpha=u<.45?1:1-(u-.45)/.55;const s=b.seed||1;

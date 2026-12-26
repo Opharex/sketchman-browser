@@ -42,7 +42,7 @@ test('the giant fist is drawn exactly where it connects, out and back',()=>{let 
 test('each one can beat every boss, and barrels come to help',()=>{for(const id of [12,13,14])for(const kind of BOSS_KINDS){
  const w=world(id);w.boss=Object.assign(createBoss(1,kind),{x:720,y:412,phase:'fight',vulnerable:true});let t=0;
  for(;t<60&&w.boss;t+=1/60){w.hp=100;const near=w.targets().some(e=>e.x<275&&e.x>150)||w.enemyBullets.some(b=>b.x<300&&b.x>160),T=w.tools;
-  if(id===13)w.fireHeld=!(T.bend>=1&&near);else if(id===12)w.fireHeld=T.cover.length>=2&&!near?T.charge<1:near&&!w.fireHeld;else w.fireHeld=(near||T.combo>=2)&&!w.fireHeld;
+  if(id===13)w.fireHeld=!(T.bend>=1&&near);else if(id===12){const go=T.charge>=1;if(go&&w.grounded)w.jump();w.fireHeld=T.cover.length>=2&&(T.charge>0||!near)?!(go&&w.y<440):near&&!w.fireHeld;}else w.fireHeld=(near||T.combo>=2)&&!w.fireHeld;
   w.update(1/60);}
  assert.ok(!w.boss,`${WEAPONS[id].name} ${kind}`);assert.ok(t>4&&t<45,`${WEAPONS[id].name} ${kind} ${t.toFixed(1)}s`);assert.ok(w.counts.barrelDrop>=1);}});
 test('in the air the ruler hits exactly what its drawn ring touches',()=>{const {cx,cy,rx,ry}=twangRing(0);for(let k=0;k<16;k++)for(const [out,hit]of [[-8,true],[8,false]]){
@@ -71,3 +71,5 @@ test('charging is only heard on a real hold, and stops on letting go',()=>{for(c
  if(id<13)assert.ok(id===12?w.tools.cover.length:w.echoes.length);w.fireHeld=true;run(w,.5,fps);assert.equal(w.counts[sound],1);assert.equal(w.counts.chargeEnd,undefined);w.fireHeld=false;run(w,.05,fps);assert.equal(w.counts.chargeEnd,1,sound);}});
 test('the stack is packed in one straight line and never drifts from the stapler',()=>{const w=world(12);for(let i=0;i<3;i++){put(w,[0,1,2][i],[262,320,366][i]);press(w,.07);run(w,.5);}assert.equal(w.tools.cover.length,3);const {at}=stackLayout(w.tools.cover);assert.ok(at[0]<at[1]&&at[1]<at[2]);
  w.jump();for(let i=0;i<70;i++){w.update(1/60);w.tools.cover.forEach((p,k)=>{assert.equal(p.x,at[k]);assert.equal(p.y,w.tools.cover[0].y);});assert.ok(Math.abs(w.tools.nod)<=.07);}});
+test('the stapler launches dead straight, never at a target',()=>{for(const setup of [w=>put(w,4,620,{y:300}),w=>{w.boss=Object.assign(createBoss(0,'shotgun'),{x:720,y:412,phase:'fight',vulnerable:true,shoot:99});w.barrelTimer=1e9;}]){
+ const w=world(12);put(w,0,260);press(w,.07);run(w,.5);setup(w);const hp=w.boss?.hp;press(w,.8);const p=w.tools.flung[0],y=p.y;assert.equal(p.vy,0);while(!p.done&&w.tools.flung.length){assert.equal(p.y,y);w.update(1/60);}assert.equal(w.boss?.hp,hp,'on the ground it passes under him');}});

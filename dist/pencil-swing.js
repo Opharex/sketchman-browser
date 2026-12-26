@@ -9,7 +9,7 @@ export const PENCIL=Object.freeze({
  reach:138,           // ahead of the runner; grows with the run's speed
  behind:62,above:132,below:6,
  limit:8,             // outlines circling at once
- holdStart:.28,charge:.30,stagger:.07,buffer:.15, // a long press winds the ring up; letting go sends them one after another
+ holdStart:.17,charge:.11,hum:.26,stagger:.022,ground:[200,62],buffer:.15, // a long press winds the ring up; letting go sends them one after another
  bossHit:Object.freeze({object:190,barrel:240,boomerang:220,shot:62,burst:38}),
  bulletHit:150,
  barrelFirst:1.4,barrelRest:2,           // seconds before the first, and after each one
@@ -30,7 +30,7 @@ export function orbitAt(t,slot,count,y,charge=0){
  const a=t*2.6+slot/Math.max(1,count)*2*Math.PI,r=(count>5?90:78)*(1-.24*charge);
  return {x:150+Math.cos(a)*r,y:y-74+Math.sin(a)*24-Math.cos(a)*15+Math.sin(t*3.1+slot*2)*4,z:Math.sin(a)};
 }
-export const flightTime=d=>.24+d/1700;
+export const flightTime=d=>.12+d/2700;
 // From where it left the ring to wherever the target is now.
 export function huntAt(u,from,to,bend){u=clamp(u);const k=u*u*(1.6-.6*u);return {x:lerp(from.x,to.x,k)-46*Math.sin(Math.PI*Math.min(1,u*1.7))*(u<.59?1:0),y:lerp(from.y,to.y,k)+bend*Math.sin(Math.PI*u)};}
 // ---- Poses: [hand direction, hand distance, pencil angle, body lean], degrees; 0 ahead, 90 down ----

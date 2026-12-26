@@ -134,9 +134,9 @@ export class DeskTools{
  // The nearest thing still ahead, for aiming.
  ahead(taken=null,min=PX+30){return this.w.targets().filter(e=>!taken?.has(e)&&e.x>min&&e.x<950).sort((a,b)=>a.x-b.x);}
  // Send a piece up the page: at the boss if he is there, else at the next thing in line.
- fling(p,x,y,speed,{pierce=0,damage=0,taken=new Set(),slope=0}={}){
+ fling(p,x,y,speed,{pierce=0,damage=0,taken=new Set(),slope=0,straight=false}={}){
   const w=this.w,boss=w.boss?.vulnerable?w.bossAim():null;let vx=speed,vy=slope*speed,target=null;
-  if(boss){const d=Math.hypot(boss.x-x,boss.y-y)||1;vx=(boss.x-x)/d*speed;vy=(boss.y-y)/d*speed;}
+  if(straight)vy=0;else if(boss){const d=Math.hypot(boss.x-x,boss.y-y)||1;vx=(boss.x-x)/d*speed;vy=(boss.y-y)/d*speed;}
   else{target=this.ahead(taken,x+20).find(e=>Math.abs((e.y-e.h/2-y)/(e.x-x))<.75);if(target){taken.add(target);const close=target.moveSpeed??w.speed,lead=(target.x-x)/(speed+close),dx=target.x-close*lead-x,dy=target.y-target.h/2-y,d=Math.hypot(dx,dy)||1;vx=dx/d*speed;vy=dy/d*speed;}}
   this.flung.push({...p,x,y,vx,vy,a:0,spin:(9+(p.seed%3)*2.5)*(p.seed%2?1:-1),t:0,pierce,damage,hit:new Set(),pins:p.pins||0});
  }
@@ -202,8 +202,8 @@ export class DeskTools{
  }
  lose(){const p=this.cover.pop();this.crumble(p,PX+p.x,this.w.y-64+p.y);this.w.shake=Math.max(this.w.shake,5);if(!this.cover.length)this.charge=0;}
  launch(){
-  const w=this.w,taken=new Set(),n=this.cover.length;this.begin('launch');this.wait=.24;this.charge=0;w.shake=Math.max(w.shake,9);w.event('stapleLaunch',1,n);this.mark('blast',PX+96,w.y-66,{n});
-  this.cover.forEach((p,i)=>this.fling(p,PX+p.x+14,w.y-64+p.y,STAPLER.speed-70*i,{pierce:1,damage:STAPLER.boss[kindOf(p)],taken,slope:n===1?-.03:(i-(n-1)/2)*.10-.03}));this.cover=[];
+  const w=this.w,n=this.cover.length;this.begin('launch');this.wait=.24;this.charge=0;w.shake=Math.max(w.shake,9);w.event('stapleLaunch',1,n);this.mark('blast',PX+96,w.y-66,{n});
+  this.cover.forEach((p,i)=>this.fling(p,PX+p.x+14,w.y-64+p.y,STAPLER.speed-70*i,{pierce:1,damage:STAPLER.boss[kindOf(p)],straight:true}));this.cover=[];
  }
 
  // ---- Ruler: hold to bend it, let go to twang ----
