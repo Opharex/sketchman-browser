@@ -29,7 +29,7 @@ test('portrait picker is independent and avoids consecutive repeats',()=>{
 });
 test('title swaps finished preloaded images without any runtime UVs or repainting',()=>{
  const game=fs.readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');
- assert.match(game,/CHEAT SHEET!/);
+ assert.match(game,/FIVE ALIVE!/);
  assert.match(game,/menuPortraitImages\.set\(selectedSkin,im\)/);
  assert.match(game,/ctx\.drawImage\(menuPortrait,MENU_SPRITE_X\+f\.x\*MENU_SPRITE_SCALE_X/);
  assert.match(game,/previousMenuPortrait=choosePortrait\(previousMenuPortrait,Math\.random,\[\.\.\.menuPortraitImages\.keys\(\)\]\)/);

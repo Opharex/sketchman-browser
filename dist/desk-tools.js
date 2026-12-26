@@ -109,11 +109,11 @@ const kindOf=p=>p.shot?(p.source.kind==='boomerang'?'boomerang':'shot'):p.source
 // ---- The simulation, one per run ----
 export class DeskTools{
  constructor(world,id){Object.assign(this,{w:world,id,down:false,let:false,queue:0,held:0,act:null,wait:0,charge:0,bend:0,combo:0,cover:[],flung:[],fx:[],seed:1,hinted:false});}
- press(){if(!this.down){this.down=true;this.held=0;this.queue=.2;this.let=false;}}
+ press(){if(!this.down){if(this.w.rules&&!this.w.rules.ready(this.id))return;this.down=true;this.held=0;this.queue=.2;this.let=false;}}
  // Pausing lets go without firing.
  cancel(){this.blocked=true;this.down=false;this.let=false;this.queue=0;this.held=0;}
  get power(){return this.w.effects.power||1;}
- begin(name,extra={}){const w=this.w;this.act={name,t:0,hit:false,done:new Set(),...extra};w.shots++;w.event('FireWeapon',1,this.id);if(!w.grounded){w.gliding=false;w.poseTimer=Math.max(w.poseTimer,.3);}}
+ begin(name,extra={}){const w=this.w;if(name!=='launch'&&name!=='giant')w.rules?.spend(this.id);this.act={name,t:0,hit:false,done:new Set(),...extra};w.shots++;w.event('FireWeapon',1,this.id);if(!w.grounded){w.gliding=false;w.poseTimer=Math.max(w.poseTimer,.3);}}
  update(dt){
   const w=this.w,held=w.fireHeld;
   if(held&&!this.down&&!this.blocked)this.press();if(!held)this.blocked=false;

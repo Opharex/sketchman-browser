@@ -8,11 +8,12 @@ import {emitDestruction,advanceDestruction,destructionGroup} from './destruction
 import {configureJet,advanceJet,jetCanFire} from './jet-motion.js';
 import {BOOMERANG,boomerangAt} from './boomerang-flight.js';
 import {PENCIL,HEAT,swingBox,orbitAt,flightTime,huntAt,airRing,ringHits} from './pencil-swing.js?v=launch-01';
-import {Death,causeOf} from './death.js?v=health-01';
+import {Death,causeOf} from './death.js?v=modes-01';
 import {inReach,catchCoin,pullCoin} from './coin-magnet.js?v=death-01';
-import {DeskTools,isDeskTool} from './desk-tools.js?v=cover-01';
-import {NormalRunDirector} from './normal-run.js';
-import {CLASSIC_MODE,getGameMode,substituteHazard} from './game-modes.js?v=boss-03';
+import {DeskTools,isDeskTool} from './desk-tools.js?v=modes-01';
+import {NormalRunDirector} from './normal-run.js?v=modes-01';
+import {CLASSIC_MODE,getGameMode,substituteHazard} from './game-modes.js?v=modes-01';
+import {createRules} from './mode-rules.js?v=modes-01';
 // Pure, frame-rate independent simulation shared by the browser and Node tests.
 export const WIDTH=960, HEIGHT=640, FLOOR=492, PLAYER_X=150;
 // Segment versus expanded AABB, so fast projectiles cannot tunnel through the player.
@@ -79,7 +80,8 @@ export function buyWeapon(save,id){const w=WEAPONS[id];if(!w)return false;if(sav
 export class World{
  constructor({weapon=0,seed=Date.now(),onEvent=()=>{},effects={},patterns=null,tutorial=false,mode=CLASSIC_MODE}={}){this.mode=tutorial?getGameMode(CLASSIC_MODE):getGameMode(mode);this.seed=seed>>>0;this.coinSeed=(this.seed^0x9e3779b9)>>>0;this.bonusSeed=(this.seed^0x85ebca6b)>>>0;this.bonusPowerupReadyAt=35;this.coinBoostTimer=0;this.floor=FLOOR;this.actionTime=0;this.poseTimer=0;this.rollAfterShot=false;this.impulse=0;this.fallAccel=0;this.physicsRemainder=0;this.deathSlide=0;this.deathVelocity=900;this.backgroundScroll=0;this.foregroundScroll=0;this.bossDeath=null;this.director=patterns&&!tutorial?new NormalRunDirector(patterns,()=>this.rand()):null;this.tutorial=tutorial;this.bossClock=0;this.onEvent=onEvent;this.weapon=WEAPONS[weapon]||WEAPONS[0];this.effects=effects;this.t=0;this.distance=effects.headstart||0;this.scroll=0;this.speed=290;this.hp=100;this.coins=0;this.kills=0;this.shots=0;this.y=FLOOR;this.vy=0;this.jumps=0;this.gliding=false;this.grounded=true;this.jumpHeld=false;this.fireHeld=false;this.cooldown=0;this.invincible=0;this.flash=0;this.dead=false;this.deathTime=0;this.entities=[];this.bullets=[];this.enemyBullets=[];this.particles=[];this.tutorialStep=0;this.spawnTimer=2.3;this.coinTimer=.8;this.powerups=new PowerupDirector();this.nextBoss=Math.floor(this.distance/750)*750+750;this.boss=null;this.bossCount=0;this.counts={};this.near={};this.gap=null;this.shake=0;this.reviveUsed=false;this.glideDistance=0;this.lastMeter=Math.floor(this.distance);this.throwState='held';this.throwTime=0;this.caught=false;this.throwQueued=false;this.throwFrom=null;this.bossSeed=(this.seed^0x51ed270b)>>>0;this.lastBossKind=null;this.fallen=false;this.popped=false;
   this.swing=null;this.swings=0;this.echoes=[];this.bursts=[];this.barrelTimer=PENCIL.barrelFirst;this.heat=0;this.recharge=0;this.pickups=[];this.death=null;this.echoCharge=0;this.fireTime=0;this.swingQueued=0;this.fireWas=false;this.tools=isDeskTool(this.weapon.id)?new DeskTools(this,this.weapon.id):null;
-  this.course=this.mode.eraser&&this.director?new EraserCourse(()=>this.courseRandom()):null;this.courseSeed=(this.seed^0x2545f491)>>>0;}
+  this.course=this.mode.eraser&&this.director?new EraserCourse(()=>this.courseRandom()):null;this.courseSeed=(this.seed^0x2545f491)>>>0;
+  this.rules=this.mode.rule&&this.director?createRules(this.mode.rule,this,HAZARDS,WEAPONS):null;}
  rand(){this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;return this.seed/4294967296;}
  coinRandom(){this.coinSeed=(Math.imul(1664525,this.coinSeed)+1013904223)>>>0;return this.coinSeed/4294967296;}
  bonusRandom(){this.bonusSeed=(Math.imul(1664525,this.bonusSeed)+1013904223)>>>0;return this.bonusSeed/4294967296;}
@@ -101,7 +103,7 @@ export class World{
  else if(event.type===8){this.spawn('enemy',0,a[0]<0?-200:1160,a[1]?a[1]+53:FLOOR);e=this.entities.at(-1);e.moveSpeed=(a[3]||430)*scale;}
  else if(event.type===7||event.type===10){this.spawn('enemy',1,1160,200);e=this.entities.at(-1);configureJet(e,event.type,a,scale,()=>this.rand());}
 
- if(this.entities.length>before&&e)e.sourcePattern=this.director?.id;
+ if(this.entities.length>before&&e){e.sourcePattern=this.director?.id;this.rules?.added(e);}
  }
  // Weapon behaviour follows dragon.the.a / dragon.That in the 1.0.5 APK.
  // Fell off the page: it costs health, then he springs back with one jump in hand.
@@ -119,7 +121,7 @@ export class World{
   if(box&&!this.dead&&this.invincible<=0){const p=playerBox(this);
    if(box.right>p.left&&box.left<p.right&&box.bottom>p.top&&box.top<p.bottom){this.hurt(SWIPE_DAMAGE,'erase');if(!this.dead)this.invincible=Math.max(this.invincible,MERCY);}}
  }
- shoot(){const w=this.weapon;if(this.tools){this.tools.press();return;}if(w.id===PENCIL.id){this.swingQueued=PENCIL.buffer;return;}if(w.id===BOOMERANG.id&&this.throwState!=='held'){const b=this.boomerang();this.throwQueued=!!b&&b.phase==='fly'&&BOOMERANG.out+BOOMERANG.back-b.age<BOOMERANG.buffer;return;}if(this.recharge>0)return;if(!this.grounded&&w.id!==8)this.gliding=false;this.poseTimer=[.4,.5,.4,.5,.52,.4,.6,.5,.5,.008,.3,.32][w.id];this.cooldown=w.rate;this.shots++;if(SHOT_COUNT[w.id])this.event('FireWeapon',SHOT_COUNT[w.id],w.id);
+ shoot(){const w=this.weapon;if(this.tools){this.tools.press();return;}if(w.id===PENCIL.id){this.swingQueued=PENCIL.buffer;return;}if(w.id===BOOMERANG.id&&this.throwState!=='held'){const b=this.boomerang();this.throwQueued=!!b&&b.phase==='fly'&&BOOMERANG.out+BOOMERANG.back-b.age<BOOMERANG.buffer;return;}if(this.recharge>0)return;if(this.rules&&!this.rules.spend(w.id)){this.cooldown=.12;return;}if(!this.grounded&&w.id!==8)this.gliding=false;this.poseTimer=[.4,.5,.4,.5,.52,.4,.6,.5,.5,.008,.3,.32][w.id];this.cooldown=w.rate;this.shots++;if(SHOT_COUNT[w.id])this.event('FireWeapon',SHOT_COUNT[w.id],w.id);
  const x=PLAYER_X+MUZZLE[w.id][0],y=this.y-64+MUZZLE[w.id][1],power=this.effects.power||1;
  const add=(extra={})=>{const b={id:w.id,x,y,vx:w.speed,vy:0,life:1.6,damage:w.damage*power,hit:new Set(),...extra};this.bullets.push(b);return b;};
  switch(w.id){
@@ -155,6 +157,7 @@ export class World{
  // Pausing lets go without launching anything.
  cancelHold(){this.echoCharge=0;this.fireWas=false;this.fireBlocked=true;this.swingQueued=0;this.tools?.cancel();}
  swingPencil(){
+  if(this.rules&&!this.rules.spend(PENCIL.id))return;
   if(!this.grounded)this.gliding=false;this.poseTimer=.32;this.cooldown=PENCIL.rate;this.shots++;this.event('FireWeapon',1,PENCIL.id);this.swing={t:0,kind:this.grounded?this.swings++%2:2};this.event('shoot',1,PENCIL.id);
  }
  advancePencil(dt){
@@ -226,6 +229,17 @@ export class World{
   const b=this.boss,[from,to]=bossThreat(b);
   if(canHold(b)&&b.shoot+to>eta-PENCIL.lullBefore&&b.shoot+from<eta+PENCIL.lullAfter)b.shoot=eta+PENCIL.lullAfter-from;
  }
+ // A different weapon in the middle of a run. Whatever the old one was holding or had out is settled first.
+ swapWeapon(id){
+  const next=WEAPONS[id],was=this.weapon.id;if(!next||this.dead||next===this.weapon)return false;
+  for(const o of this.echoes)if(!o.done){o.ground={x:o.x,y:o.y};this.burstEcho(o,false);}
+  if(this.tools){for(const p of this.tools.flung)if(!p.done)this.tools.finish(p);this.tools.drop();}
+  if(this.humming||this.tools?.humming){this.humming=false;this.event('chargeEnd');}
+  const loose=this.boomerang();if(loose){this.bullets=this.bullets.filter(b=>b!==loose);this.particle(loose.x,loose.y,'#d38b31',7);}
+  Object.assign(this,{weapon:next,tools:isDeskTool(id)?new DeskTools(this,id):null,echoes:[],echoCharge:0,swing:null,swingQueued:0,fireTime:0,fireWas:false,fireBlocked:false,throwState:'held',throwTime:0,caught:false,throwQueued:false,throwFrom:null,heat:0,recharge:0,poseTimer:0,cooldown:.25,steerY:null,barrelTimer:PENCIL.barrelFirst});
+  if(was===8||id===8){this.vy=0;this.impulse=0;this.fallAccel=0;this.jumps=1;this.gliding=false;this.rollAfterShot=true;this.actionTime=0;this.grounded=false;if(id===8)this.jumpHeld=false;}
+  this.event('weaponSwap',1,id);return true;
+ }
  boomerang(){return this.bullets.find(b=>b.kind==='boomerang');}
  handAt([x,y]){return {x:PLAYER_X+x,y:this.y-64+y};}
  // One pass out, one pass back. Each target is struck once per pass and never stops it.
@@ -262,7 +276,7 @@ export class World{
   if(b.life<=0&&this.boss)this.event('bossCatch');
  }
  homingTarget(){return this.targets().find(e=>e.x>150)||(this.boss?.vulnerable?this.boss:null);}
- strike(e,damage,b){if(e===this.boss){this.damageBoss(damage);return;}e.hp-=damage;e.healthShown=true;this.particle(b.x,b.y,'#4d7693',4);if(e.hp<=0)this.destroy(e);else if(e.type==='hazard')this.event('hazardHit',1,e.id);}
+ strike(e,damage,b){if(e===this.boss){this.damageBoss(damage);return;}e.hp-=damage*(e.sketch<1?2:1);e.healthShown=true;this.particle(b.x,b.y,'#4d7693',4);if(e.hp<=0)this.destroy(e);else if(e.type==='hazard')this.event('hazardHit',1,e.id);}
  shockBurst(damage){for(const e of this.targets())if(e.x>=150&&e.x<=750)this.strike(e,damage,{x:e.x,y:e.y-e.h/2});this.damageBoss(damage);}
  explodeArrow(b,shards){b.done=true;b.life=0;emitDestruction(this.particles,'G_BowExplode',b.x,b.y,()=>this.rand());this.event('arrowExplode');
  for(const degrees of [330,346,362,378,394]){const speed=400+Math.floor(this.rand()*200),angle=degrees*Math.PI/180;shards.push({id:4,kind:'shard',x:b.x,y:b.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,speed,life:1.6,damage:50,hit:new Set()});}}
@@ -307,7 +321,8 @@ export class World{
   // fixed-total drops: 2 red (10), 15 green (5), 5 yellow (1) = 100
   burstLayout(count,()=>this.coinRandom()).forEach((burst,i)=>{this.spawn('coin',0,at.x,at.y-at.h/2+13);const coin=this.entities.at(-1);coin.burst=burst;coin.order=i;
    if(bossCoinTotal)coin.id=bossCoinTotal!==100?0:i%11===0?2:i%4===2?0:1;});}
- dropCoins(e){let order=0;const enemy=e.type==='enemy';const base=!enemy?3:e.id===0?2:e.jetMotion?.kind==='hover'?4:3;
+ // Every smashed thing passes through here once, whichever weapon did it.
+ dropCoins(e){this.rules?.broken(e);let order=0;const enemy=e.type==='enemy';const base=Math.round((!enemy?3:e.id===0?2:e.jetMotion?.kind==='hover'?4:3)*(this.rules?.coinsFor(e)??1));
   for(const burst of burstLayout(base*(enemy&&this.effects.blood?2:1),()=>this.coinRandom())){this.spawn('coin',0,e.x,e.y-e.h/2+13);this.entities.at(-1).burst=burst;this.entities.at(-1).order=order++;}}
  destroy(e,shot=true,inked=false){if(e.dead||e.dying)return;
  if(e.type==='enemy'){e.dying=true;e.dead=e.id===1;e.deathTime=0;if(!inked)emitDestruction(this.particles,'G_EnFireExplode',e.x,e.y-e.h/2,()=>this.rand());if(this.effects.blood&&!inked)emitDestruction(this.particles,'G_EnBlood',e.x,e.y-e.h/2,()=>this.rand());this.event('enemyDestroy');}
@@ -321,9 +336,9 @@ export class World{
   if(e.type==='enemy'){emitDestruction(this.particles,'G_EnFireExplode',x,y,()=>this.rand());if(this.effects.blood)emitDestruction(this.particles,'G_EnBlood',x,y,()=>this.rand());this.event('enemyDestroy');}
   else{emitDestruction(this.particles,destructionGroup(e.id,false),x,y,()=>this.rand());this.event('hazardDestroy',1,e.id);}
  }
- damageBoss(d){if(!this.boss?.vulnerable)return;this.boss.healthShown=true;this.boss.hp-=d;this.boss.flash=.1;this.boss.hurtAge=0;if(this.boss.hp<=0){this.particle(this.boss.x,this.boss.y-60,'#9c2c25',45);this.bossDeath={...this.boss,deathTime:0,deathX:this.boss.x};this.boss=null;for(const eb of this.enemyBullets)if(eb.kind==='boomerang'){eb.life=0;this.particle(eb.x,eb.y,'#d38b31',8);}this.bossCount++;this.kills++;this.dropBossCoins(this.bossDeath);this.event('BossKill');this.event('bossEnd',1,this.mode.bossCoinTotal??0);}}
- update(dt){dt=Math.min(dt,.05);this.actionTime+=dt;const previousPose=this.poseTimer;this.poseTimer=Math.max(0,this.poseTimer-dt);if(previousPose>0&&this.poseTimer===0&&!this.grounded){this.rollAfterShot=true;this.actionTime=0;}if(this.dead){this.deathTime+=dt;this.flash=Math.max(0,this.flash-dt*.6);this.shake=Math.max(0,this.shake-dt*32);this.tools?.coast(dt);const coast=Math.max(0,this.deathVelocity)*dt;this.death?.step(dt,Math.max(0,this.deathVelocity));this.deathSlide+=coast;this.deathVelocity=Math.max(0,this.deathVelocity-900*dt);this.scroll+=coast*(408/430);this.foregroundScroll+=coast*(414/430);this.backgroundScroll+=coast*(240/430);for(const e of this.entities)e.x-=coast;this.course?.coast(coast);const loose=this.boomerang();if(loose?.phase==='fly'&&loose.y<FLOOR-16){loose.loose=true;loose.age+=dt;loose.x-=420*dt;loose.y=Math.min(FLOOR-16,loose.y+(120+500*this.deathTime)*dt);}if(this.boss)this.boss.x-=coast;if(this.bossDeath)this.bossDeath.x-=coast;this.vy+=900*dt;this.y=Math.min(this.fallen||this.course?.over(PLAYER_X)?FLOOR+280:FLOOR,this.y+Math.max(0,this.vy)*dt);this.updateParticles(dt);return;}this.t+=dt;if(this.throwState==='held')this.throwTime+=dt;this.speed=this.director?430*this.director.scale:Math.min(460,290+this.distance*.045);const move=this.speed*dt;this.scroll+=move*(408/430);this.foregroundScroll+=move*(414/430);this.backgroundScroll+=move*(240/430);this.distance+=this.director?dt*10:move/20;const meter=Math.floor(this.distance);if(meter>this.lastMeter){this.event('Ran1Meter',meter-this.lastMeter);this.lastMeter=meter;}this.invincible=Math.max(0,this.invincible-dt);this.coinBoostTimer=Math.max(0,this.coinBoostTimer-dt);this.flash=Math.max(0,this.flash-dt);this.shake=Math.max(0,this.shake-dt*32);this.heat=Math.max(0,this.heat-HEAT.cool*dt);if(this.recharge>0){this.recharge=Math.max(0,this.recharge-dt);if(!this.recharge)this.event('recharged');}this.cooldown-=dt*(this.fireHeld&&this.weapon.id!==PENCIL.id?2:1);if(this.fireHeld&&this.cooldown<=0&&!this.tools&&this.weapon.id!==PENCIL.id)this.shoot();
- if(this.weapon.id===8&&this.steerY!=null){const at=this.y-64,next=at+(this.steerY-at)*(1-Math.exp(-4*dt));this.vy=(next-at)/dt;this.y=Math.min(FLOOR,next+64);this.grounded=false;}else if(this.weapon.id===8){this.vy+=(this.jumpHeld?-1600:900)*dt;this.vy=Math.max(-400,Math.min(400,this.vy));this.y+=this.vy*dt;if(this.y<145){this.y=145;this.vy=0;}if(this.y>=FLOOR){this.y=FLOOR;this.vy=0;if(this.course?.over(PLAYER_X)){this.event('pit');this.hurt(PIT_DAMAGE,'pit');this.vy=-400;if(!this.dead)this.invincible=Math.max(this.invincible,MERCY);}}this.grounded=false;}else{this.physicsRemainder+=dt;while(this.physicsRemainder>=1/60-1e-9){this.physicsRemainder-=1/60;const oldY=this.y;if(this.impulse>0){this.impulse=Math.max(0,this.impulse-.5);this.y-=this.impulse;}if(this.y<FLOOR||this.fallen||(this.course&&(this.y>FLOOR||this.course.over(PLAYER_X)))){if(this.impulse===0)this.fallAccel+=.2;let descent=5.5+this.fallAccel;if(this.gliding&&this.jumpHeld)descent/=4*(this.effects.glide?2:1);this.y+=descent;}this.vy=(this.y-oldY)*60;const pit=this.course?.over(PLAYER_X);
+ damageBoss(d){if(!this.boss?.vulnerable)return;if(this.rules)d=this.rules.bossHit(d);this.boss.healthShown=true;this.boss.hp-=d;this.boss.flash=.1;this.boss.hurtAge=0;if(this.boss.hp<=0){this.particle(this.boss.x,this.boss.y-60,'#9c2c25',45);this.bossDeath={...this.boss,deathTime:0,deathX:this.boss.x};this.boss=null;for(const eb of this.enemyBullets)if(eb.kind==='boomerang'){eb.life=0;this.particle(eb.x,eb.y,'#d38b31',8);}this.bossCount++;this.kills++;this.dropBossCoins(this.bossDeath);this.rules?.bossEnd(this.bossDeath);this.event('BossKill');this.event('bossEnd',1,this.mode.bossCoinTotal??0);}}
+ update(dt){dt=Math.min(dt,.05);this.actionTime+=dt;const previousPose=this.poseTimer;this.poseTimer=Math.max(0,this.poseTimer-dt);if(previousPose>0&&this.poseTimer===0&&!this.grounded){this.rollAfterShot=true;this.actionTime=0;}if(this.dead){this.deathTime+=dt;this.flash=Math.max(0,this.flash-dt*.6);this.shake=Math.max(0,this.shake-dt*32);this.tools?.coast(dt);this.rules?.coast(dt);const coast=Math.max(0,this.deathVelocity)*dt;this.death?.step(dt,Math.max(0,this.deathVelocity));this.deathSlide+=coast;this.deathVelocity=Math.max(0,this.deathVelocity-900*dt);this.scroll+=coast*(408/430);this.foregroundScroll+=coast*(414/430);this.backgroundScroll+=coast*(240/430);for(const e of this.entities)e.x-=coast;this.course?.coast(coast);const loose=this.boomerang();if(loose?.phase==='fly'&&loose.y<FLOOR-16){loose.loose=true;loose.age+=dt;loose.x-=420*dt;loose.y=Math.min(FLOOR-16,loose.y+(120+500*this.deathTime)*dt);}if(this.boss)this.boss.x-=coast;if(this.bossDeath)this.bossDeath.x-=coast;this.vy+=900*dt;this.y=Math.min(this.fallen||this.course?.over(PLAYER_X)?FLOOR+280:FLOOR,this.y+Math.max(0,this.vy)*dt);this.updateParticles(dt);return;}this.t+=dt;if(this.throwState==='held')this.throwTime+=dt;this.speed=this.director?430*this.director.scale:Math.min(460,290+this.distance*.045);const move=this.speed*dt;this.scroll+=move*(408/430);this.foregroundScroll+=move*(414/430);this.backgroundScroll+=move*(240/430);this.distance+=this.director?dt*10*(this.rules?.pace||1):move/20;const meter=Math.floor(this.distance);if(meter>this.lastMeter){this.event('Ran1Meter',meter-this.lastMeter);this.lastMeter=meter;}this.invincible=Math.max(0,this.invincible-dt);this.coinBoostTimer=Math.max(0,this.coinBoostTimer-dt);this.flash=Math.max(0,this.flash-dt);this.shake=Math.max(0,this.shake-dt*32);this.heat=Math.max(0,this.heat-HEAT.cool*dt);if(this.recharge>0){this.recharge=Math.max(0,this.recharge-dt);if(!this.recharge)this.event('recharged');}this.cooldown-=dt*(this.fireHeld&&this.weapon.id!==PENCIL.id?2:1);if(this.fireHeld&&this.cooldown<=0&&!this.tools&&this.weapon.id!==PENCIL.id)this.shoot();
+ if(this.weapon.id===8&&this.steerY!=null){const at=this.y-64,next=at+(this.steerY-at)*(1-Math.exp(-4*dt));this.vy=(next-at)/dt;this.y=Math.min(FLOOR,next+64);this.grounded=false;}else if(this.weapon.id===8){this.vy+=(this.jumpHeld?-1600:900)*dt;this.vy=Math.max(-400,Math.min(400,this.vy));this.y+=this.vy*dt;if(this.y<145){this.y=145;this.vy=0;}if(this.y>=FLOOR){this.y=FLOOR;this.vy=0;if(this.course?.over(PLAYER_X)){this.event('pit');this.hurt(PIT_DAMAGE,'pit');this.vy=-400;if(!this.dead)this.invincible=Math.max(this.invincible,MERCY);}}this.grounded=false;}else{const g=this.rules?.gravity??1;this.physicsRemainder+=dt;while(this.physicsRemainder>=1/60-1e-9){this.physicsRemainder-=1/60;const oldY=this.y;if(this.impulse>0){this.impulse=Math.max(0,this.impulse-.5*g);this.y-=this.impulse*(g<1?1.1*g:1);}if(this.y<FLOOR||this.fallen||(this.course&&(this.y>FLOOR||this.course.over(PLAYER_X)))){if(this.impulse===0)this.fallAccel+=.2*g;let descent=5.5+this.fallAccel;if(this.gliding&&this.jumpHeld)descent/=4*(this.effects.glide?2:1);this.y+=descent*g;}if(g<1&&this.y<122){this.y=122;this.impulse=0;}this.vy=(this.y-oldY)*60;const pit=this.course?.over(PLAYER_X);
  if(this.course&&this.y>FLOOR+LEDGE)this.fallen=true;
  if(this.fallen){this.grounded=false;if(!this.popped&&this.y>FLOOR+PIT_DEPTH)this.bounceFromPit();else if(this.popped&&this.y<=FLOOR){this.fallen=false;this.popped=false;}}
  else if(pit&&this.y>=FLOOR){if(this.grounded){this.jumps=1;this.fallAccel=0;}this.grounded=false;}
@@ -344,7 +359,7 @@ export class World{
    const step=steps[this.tutorialStep++];
    this.spawn(step.kind,step.id,1160,step.y);
   }
- }else if(this.director){if(this.course)this.advanceCourse(dt);if(!this.boss&&!this.course?.busy)this.director.update(dt,(e,scale)=>this.spawnPattern(e,scale),(time,scale)=>{const original=this.powerups.boundary(time,()=>this.rand());let result=original;
+ }else if(this.director){if(this.course)this.advanceCourse(dt);if(!this.boss&&!this.course?.busy&&!this.rules?.quiet)this.director.update(dt,(e,scale)=>this.spawnPattern(e,scale),(time,scale)=>{const original=this.powerups.boundary(time,()=>this.rand());let result=original;
    // A rare bonus pickup is added at an otherwise unoccupied pattern boundary.
    // Its independent RNG leaves the recovered classic spawn RNG untouched.
    if(!original?.kind&&time>=this.bonusPowerupReadyAt&&this.bonusRandom()<.26){
@@ -352,19 +367,22 @@ export class World{
     this.bonusPowerupReadyAt=time+25;
    }
    if(this.course&&!result?.kind&&!result?.sequential&&this.bossClock<68&&this.course.begin())result={pause:.05};
+   if(!result?.kind&&!result?.sequential)result=this.rules?.boundary(time,scale)||result;
    if(result?.kind){this.spawn(result.kind,0,result.x,result.cy+48);const item=this.entities.at(-1);Object.assign(item,{w:96,h:96,sourcePowerup:true,moveSpeed:430*scale,sourceType:result.sourceType});}return result;});}else{
  if(!this.boss){this.spawnTimer-=dt;if(this.spawnTimer<=0){const difficulty=Math.min(6,Math.floor(this.distance/150));const r=this.rand();if(r<.28&&this.distance>70)this.spawn('enemy',this.rand()<.4?1:0);else this.spawn('hazard',Math.floor(this.rand()*Math.min(10,3+difficulty)));this.spawnTimer=1.35+this.rand()*1.25-Math.min(.4,this.distance/3000);}}
  if(!this.boss)this.coinTimer-=dt;if(!this.boss&&this.coinTimer<=0){const high=this.rand()<.45;const base=FLOOR-(high?130:30);for(let i=0;i<6;i++)this.spawn('coin',0,1000+i*38,base-Math.sin(i/5*Math.PI)*55);this.coinTimer=3+this.rand()*2;}
  }
 
  if(this.director&&!this.boss)this.bossClock+=dt;
- if(!this.tutorial&&!this.boss&&(this.director?this.bossClock>=75&&(!this.course||this.course.clear):this.distance>=this.nextBoss)){this.boss=createBoss(this.bossCount,this.nextBossKind());this.nextBoss+=750;this.bossClock=0;this.event('bossStart');}
+ if(this.rules)this.rules.update(dt);
+ if(!this.tutorial&&!this.boss&&(this.rules?.ownsBosses?this.rules.wantsBoss:this.director?this.bossClock>=75&&(!this.course||this.course.clear):this.distance>=this.nextBoss)){this.boss=createBoss(this.bossCount,this.nextBossKind());this.nextBoss+=750;this.bossClock=0;this.rules?.bossStart(this.boss);this.event('bossStart');}
  if(this.boss)advanceBoss(this.boss,dt,this.y-64,(shots,audible=true)=>{this.enemyBullets.push(...shots);if(audible)this.event('bossShoot',1,bossSlot(this.boss.kind));},(name,rate)=>this.event(name,1,rate));
  if(this.bossDeath){this.bossDeath.deathTime+=dt;this.bossDeath.x-=dt*180;if(this.bossDeath.deathTime>1.6)this.bossDeath=null;}
  if(this.weapon.id===PENCIL.id){this.pencilTrigger(dt);this.advancePencil(dt);this.advanceEchoes(dt);if(!this.tutorial)this.dropBarrels(dt);}
  if(this.tools){this.tools.update(dt);if(!this.tutorial)this.dropBarrels(dt);}
  for(const e of this.entities){if(e.dead)continue;e.age+=dt;if(e.dying){e.x-=(e.moveSpeed??this.speed)*dt;e.deathTime+=dt;e.y=Math.min(FLOOR,e.y+120*dt);if(e.deathTime>.5)e.dead=true;continue;}if(e.jetMotion)advanceJet(e,dt);else{if(e.verticalSpeed)e.y+=e.verticalSpeed*dt;e.x-=(e.moveSpeed??this.speed)*dt;}
 
+ if(e.bounce)e.y=FLOOR-e.bounce.h*Math.abs(Math.sin(Math.PI*(e.age*e.bounce.rate+e.bounce.phase)));
  if(e.burst)advanceBurst(e,dt);
  if(e.type==='enemy'){if(e.id===0){if(!this.director)e.x-=dt*65;if(e.x<PLAYER_X+175&&!e.attacking){e.attacking=true;e.attackStart=e.age;}}else{if(!e.jetMotion)e.y+=Math.sin(e.age*3)*dt*28;e.shotTime=Math.max(0,e.shotTime-dt);if(jetCanFire(e))e.shoot-=dt;if(jetCanFire(e)&&e.shoot<=0){e.shotTime=.4;e.facingRight=PLAYER_X>e.x;e.shoot=e.shotInterval||2.5;e.windup=.2;}if(e.windup!=null){if(!jetCanFire(e)){delete e.windup;}else{e.windup-=dt;if(e.windup<=0){const right=e.facingRight??PLAYER_X>e.x;const angle=Math.atan2(this.y-93-(e.y-50),PLAYER_X-e.x);this.enemyBullets.push({x:e.x+(right?25:-25),y:e.y-50,vx:Math.cos(angle)*340,vy:Math.sin(angle)*340,life:4,w:18,h:12,damage:BULLET_DAMAGE,sprite:'BUL_HeliBullet_01'});delete e.windup;}}}}}if(e.type==='coin'&&this.effects.magnet){
   const beforeScrollX=e.x+(e.moveSpeed??this.speed)*dt;

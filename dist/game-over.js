@@ -3,7 +3,7 @@ import {INK,RED,BLUE,PALE,CREAM,CORAL,GREEN,NOTE,SKY,art,chip,sheet,sticker,tape
 
 export function gameOverScreen({ui,stats,fresh,play,actions}){
  const page=sheet(ui,'Game Over');page.classList.add('screen-game-over','sk-over');
- hidden(page,'p',`Game over. ${stats.distance} metres, ${stats.coins} coins, ${stats.kills} enemies. Personal best (${stats.mode}): ${stats.best} metres.`).setAttribute('role','status');
+ hidden(page,'p',`Game over. ${stats.distance} ${stats.unit===''?'bosses beaten':'metres'}, ${stats.coins} coins, ${stats.kills} enemies. Personal best (${stats.mode}): ${stats.best}${stats.unit===''?' bosses':' metres'}.`).setAttribute('role','status');
  art(page,170,34,620,448,(c,w,h)=>{
   sticker(c,0,0,w,h,{...BLUE,seed:121,r:30,rim:9});tape(c,26,8,110,28,-.66,5);tape(c,w-26,8,110,28,.66,8);
   words(c,'GAME OVER',w/2,56,92,w-90);
@@ -15,8 +15,8 @@ export function gameOverScreen({ui,stats,fresh,play,actions}){
   sticker(c,0,0,274,134,{...PALE,seed:131,r:16,rim:5});sticker(c,294,0,274,134,{...PALE,seed:137,r:16,rim:5});
   coin(c,56,66,70);words(c,'COINS',174,26,32,150);say(c,Math.round(stats.coins*shown.k).toLocaleString(),174,70,44,{max:160});
   say(c,stats.kills+(stats.kills===1?' enemy':' enemies'),174,110,20,{color:'#2d5d86'});
-  picture(c,'icons/CHR_Run_01.png',352,66,84,92);words(c,'DISTANCE',468,26,32,180);say(c,Math.round(stats.distance*shown.k).toLocaleString()+'m',468,70,44,{max:170});
-  say(c,stats.newBest?'New best!':'Best '+stats.best.toLocaleString()+'m',468,110,20,{color:stats.newBest?RED:'#2d5d86'});
+  picture(c,'icons/CHR_Run_01.png',352,66,84,92);words(c,stats.label||'DISTANCE',468,26,32,180);say(c,Math.round(stats.distance*shown.k).toLocaleString()+(stats.unit??'m'),468,70,44,{max:170});
+  say(c,stats.newBest?'New best!':'Best '+stats.best.toLocaleString()+(stats.unit??'m'),468,110,20,{color:stats.newBest?RED:'#2d5d86'});
  });
  const stamp=()=>{
   if(!stats.newBest||!page.isConnected)return;

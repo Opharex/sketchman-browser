@@ -1,5 +1,6 @@
 // Pause, Scores, Missions, Controls and the code keypad, in the sticker style.
 import {INK,RED,BLUE,SKY,PALE,NOTE,CREAM,CORAL,GREEN,GOLD,art,chip,inkButton,backArrow,sheet,place,sticker,tape,words,say,icon,coin,picture,ink,hidden} from './sketch-ui.js?v=sketch-02';
+import {scoreText} from './game-modes.js?v=modes-01';
 
 const title=(page,text,x=260,w=440)=>art(page,x,22,w,78,(c,bw)=>words(c,text,bw/2,40,104,bw));
 
@@ -9,7 +10,7 @@ export function pauseScreen({ui,distance,coins,play,actions}){
  art(page,235,50,490,526,(c,w,h)=>{
   sticker(c,0,0,w,h,{...PALE,seed:191,r:26,rim:9});tape(c,26,8,110,28,-.66,5);tape(c,w-26,8,110,28,.66,8);
   words(c,'PAUSED',w/2,62,100,w-80);
-  sticker(c,60,114,170,58,{...CREAM,seed:193,r:24,rim:4});picture(c,'icons/CHR_Run_01.png',92,143,40,44);say(c,Math.floor(distance).toLocaleString()+'m',170,145,28,{max:100});
+  sticker(c,60,114,170,58,{...CREAM,seed:193,r:24,rim:4});picture(c,'icons/CHR_Run_01.png',92,143,40,44);say(c,typeof distance==='number'?Math.floor(distance).toLocaleString()+'m':distance,170,145,28,{max:100});
   sticker(c,260,114,170,58,{...CREAM,seed:197,r:24,rim:4});coin(c,292,143,38);say(c,Math.floor(coins).toLocaleString(),370,145,28,{max:100});
  });
  chip(page,270,252,420,100,'Resume',press('scribble',actions.resume),{glyph:'play',text:'RESUME',colors:GREEN,seed:201,size:60});
@@ -25,18 +26,25 @@ export function scoresScreen({ui,modes,boardFor,initialMode,missionsDone,weaponN
  const tabs=place(document.createElement('div'),0,0,960,640);tabs.className='sk-group';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Game mode records');page.append(tabs);
  const panel=place(document.createElement('div'),0,0,960,640);panel.className='sk-group';panel.setAttribute('role','tabpanel');panel.id='score-mode-panel';page.append(panel);
  let current=initialMode;
- const buttons=new Map(),width=Math.min(300,(872-(modes.length-1)*20)/modes.length),left=480-(modes.length*width+(modes.length-1)*20)/2;
- modes.forEach((mode,i)=>{
-  const b=inkButton(tabs,left+i*(width+20),110,width,62,mode.name,()=>{play('page');show(mode.id);},(c,w,h)=>{
-   const on=mode.id===current;sticker(c,0,0,w,h,{...(on?GOLD:BLUE),seed:221+i*5,r:18,rim:5});words(c,mode.name,w/2,h/2+1,38,w-26);
-  });
-  b.setAttribute('role','tab');b.setAttribute('aria-controls','score-mode-panel');buttons.set(mode.id,b);
- });
- function show(id){
+ // One big tab for the mode on show, with its neighbours peeking in on both sides.
+ const buttons=new Map(),reads=(mode,n)=>scoreText(mode.id,n);
+ function layTabs(focus){
+  tabs.replaceChildren();buttons.clear();const n=modes.length,index=modes.findIndex(m=>m.id===current);
+  for(const step of n>2?[-1,0,1]:[...modes.keys()].map(i=>i-index)){
+   const mode=modes[(index+step+n)%n],on=!step,w=on?360:226,x=on?300:step<0?52:682;
+   const b=inkButton(tabs,x,on?108:112,w,on?66:58,mode.name,()=>{if(!on){play('page');show(mode.id,true);}},(c,bw,bh)=>{
+    sticker(c,0,0,bw,bh,{...(on?GOLD:BLUE),seed:221+(step+1)*5,r:18,rim:5});words(c,mode.name,bw/2+(on?0:-step*9),bh/2+1,on?40:25,bw-(on?26:46));
+    if(!on){const ax=step<0?17:bw-17;ink(c,[[ax-step*5,bh/2-10],[ax+step*5,bh/2],[ax-step*5,bh/2+10]],5,'#fffdf3');}
+   });
+   b.setAttribute('role','tab');b.setAttribute('aria-controls','score-mode-panel');b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;buttons.set(mode.id,b);
+  }
+  if(focus)buttons.get(current).focus({preventScroll:true});
+ }
+ function show(id,focus=false){
   const board=boardFor(id),records=board.scores.slice(0,10);current=board.mode.id;
-  for(const [mode,b]of buttons){const on=mode===current;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;b.repaint();}
+  layTabs(focus);
   panel.replaceChildren();panel.setAttribute('aria-label',board.mode.name+' records');
-  [['BEST',Math.floor(board.best).toLocaleString()+'m'],['RUNS SAVED',records.length],['MISSIONS DONE',missionsDone]].forEach(([label,value],i)=>{
+  [['BEST',reads(board.mode,board.best)],['RUNS SAVED',records.length],['MISSIONS DONE',missionsDone]].forEach(([label,value],i)=>{
    art(panel,62+i*288,188,260,74,(c,w,h)=>{sticker(c,0,0,w,h,{...(i===0?NOTE:PALE),seed:231+i*4,r:10,rim:5});words(c,label,w/2,21,28,w-20);say(c,value,w/2,52,30,{max:w-20});});
   });
   art(panel,62,278,836,336,(c,w,h)=>{
@@ -44,24 +52,24 @@ export function scoresScreen({ui,modes,boardFor,initialMode,missionsDone,weaponN
    ink(c,[[66,14],[64,h-14]],2,'#e27878');
    if(!records.length){words(c,'NO RUNS YET',w/2,110,70,w-100);say(c,'Play a '+board.mode.name+' run to start your list.',w/2,170,22);return;}
    const cols=[36,190,330,530,740];
-   ['#','Distance','Coins','Weapon','Date'].forEach((t,i)=>say(c,t,cols[i],22,19,{color:'#2d5d86'}));
+   ['#',board.mode.metric==='bosses'?'Bosses':'Distance','Coins','Weapon','Date'].forEach((t,i)=>say(c,t,cols[i],22,19,{color:'#2d5d86'}));
    ink(c,[[14,36],[w-14,35]],3);
    records.forEach((r,i)=>{
     const y=52+i*28.4;
     if(i===0){c.fillStyle='#ffe27a99';c.fillRect(10,y-13,w-20,27);}
     ink(c,[[14,y+14],[w-14,y+13]],1,'#8ab4cf');
-    say(c,i+1,cols[0],y,19);say(c,Math.floor(r.distance).toLocaleString()+'m',cols[1],y,21);say(c,Math.floor(r.coins).toLocaleString(),cols[2],y,19);
+    say(c,i+1,cols[0],y,19);say(c,reads(board.mode,r.distance),cols[1],y,21);say(c,Math.floor(r.coins).toLocaleString(),cols[2],y,19);
     say(c,weaponName(r.weapon),cols[3],y,19,{max:220});say(c,new Date(r.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}),cols[4],y,19);
    });
   });
   if(!records.length)chip(panel,360,500,240,76,'Choose a mode',()=>{play('scribble');chooseMode();},{glyph:'play',text:'PLAY',colors:GREEN,seed:251,size:48});
-  const list=hidden(panel,'ol','');for(const r of records){const li=document.createElement('li');li.textContent=`${Math.floor(r.distance)} metres, ${Math.floor(r.coins)} coins, ${weaponName(r.weapon)}`;list.append(li);}
+  const list=hidden(panel,'ol','');for(const r of records){const li=document.createElement('li');li.textContent=`${reads(board.mode,r.distance)}, ${Math.floor(r.coins)} coins, ${weaponName(r.weapon)}`;list.append(li);}
  }
  tabs.addEventListener('keydown',e=>{
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
   e.preventDefault();const index=modes.findIndex(m=>m.id===current);
   const next=e.key==='Home'?0:e.key==='End'?modes.length-1:(index+(e.key==='ArrowRight'?1:-1)+modes.length)%modes.length;
-  show(modes[next].id);buttons.get(modes[next].id).focus();
+  show(modes[next].id,true);
  });
  show(initialMode);
 }

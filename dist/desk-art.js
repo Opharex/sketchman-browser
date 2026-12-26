@@ -1,6 +1,6 @@
 // Draws the Stapler, Steel Ruler and Rubber Band Glove, what they carry and what they throw.
 import {frameOf} from './animation.js?v=desk-01';
-import {STAPLER,RULER,GLOVE,COVER_Y,pieceSize,stackLayout,staplerPose,rulerPose,glovePose,rulerTurn,twangRing,rulerReach,giantAt,clamp,smooth,lerp} from './desk-tools.js?v=cover-01';
+import {STAPLER,RULER,GLOVE,COVER_Y,pieceSize,stackLayout,staplerPose,rulerPose,glovePose,rulerTurn,twangRing,rulerReach,giantAt,clamp,smooth,lerp} from './desk-tools.js?v=modes-01';
 import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=desk-01';
 import {reachArm,ringSmear,part,star,HANDS} from './pencil-art.js?v=launch-01';
 const D=Math.PI/180,V='?v=desk-01',sheets=new Map(),loading=new Map();

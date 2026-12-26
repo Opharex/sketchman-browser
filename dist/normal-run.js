@@ -2,9 +2,12 @@
 export class NormalRunDirector {
   constructor(patterns, random=Math.random) {
     this.patterns=patterns; this.random=random; this.remaining=80; this.sinceCoins=0;
-    this.coinInterval=4; this.accelerator=0; this.scale=1; this.history=[];
+    this.coinInterval=4; this.accelerator=0; this.base=1; this.boost=1; this.history=[];
     this.activeTime=0;this.pauseRemaining=0;this.select();
   }
+  // How fast everything comes. A boost (Page Turner) doubles it without ever becoming unreadable.
+  get scale(){return this.boost===1?this.base:Math.max(this.base,Math.min(2.6,this.base*this.boost));}
+  set scale(v){this.base=v;}
   pick(n){return Math.floor(this.random()*n);}
   select(){
     this.remaining=Math.max(0,this.remaining-1); this.sinceCoins++;
@@ -15,7 +18,7 @@ export class NormalRunDirector {
     else if(this.remaining>60)this.id=35+this.pick(11);
     else if(this.remaining>50)this.id=65+this.pick(26);
     else this.id=this.pick(35);
-    if(++this.accelerator>2){this.accelerator=0;this.scale=Math.min(4,this.scale+.075);}
+    if(++this.accelerator>2){this.accelerator=0;this.base=Math.min(4,this.base+.075);}
     this.current=this.patterns[this.id];
     if(!this.current||this.current.duration<=0)throw new Error('Invalid APK pattern '+this.id);
     this.clock=0;this.cursor=0;this.history.push(this.id);

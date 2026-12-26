@@ -7,7 +7,7 @@ import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,substituteHazard,modeScore
 const patterns=JSON.parse(fs.readFileSync(new URL('../dist/assets/normal-patterns.json',import.meta.url),'utf8')).patterns;
 
 test('Game mode registry is extensible; unknown modes safely fall back to Classic',()=>{
- assert.equal(GAME_MODES.length,3);
+ assert.equal(GAME_MODES.length,8);
  assert.equal(getGameMode('invalid').id,CLASSIC_MODE);
  assert.equal(getGameMode(BOMB_MODE).obstacleReplacement,5);
  assert.deepEqual(getGameMode(BOMB_MODE).previewSprites,['HAZ_AirMine_01']);

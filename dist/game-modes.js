@@ -3,6 +3,7 @@
 export const CLASSIC_MODE='classic';
 export const BOMB_MODE='oops_all_bombs';
 export const ERASER_MODE='the_eraser';
+export const BOSS_RUSH='boss_rush',PAGE_MODE='page_turner',POTATO_MODE='hot_potato',INK_MODE='ink_shortage',DOODLE_MODE='doodle_storm';
 export const GAME_MODES=Object.freeze([
  Object.freeze({
   id:CLASSIC_MODE,name:'CLASSIC',
@@ -31,10 +32,64 @@ export const GAME_MODES=Object.freeze([
   bossCoins:50, // Fifty plain coins, worth exactly 50.
   bossCoinTotal:50,
   bossRewardLabel:'50 coins per boss'
+ }),
+ Object.freeze({
+  id:BOSS_RUSH,name:'BOSS RUSH',
+  description:'Boss after boss after boss. Grab one of three powerups between fights!',
+  previewSprites:Object.freeze(['CHR_RunNGun_01']),
+  obstacleReplacement:null,
+  rule:'bossRush', // mode-rules.js
+  metric:'bosses', // Ranked by bosses beaten, not metres.
+  bossCoins:30,
+  bossCoinTotal:30,
+  bossRewardLabel:'30 coins per boss'
+ }),
+ Object.freeze({
+  id:PAGE_MODE,name:'PAGE TURNER',
+  description:'Every page has its own rule. Watch the corner: it curls before it turns!',
+  previewSprites:Object.freeze(['CHR_Jump_05']),
+  obstacleReplacement:null,
+  rule:'pages', // mode-rules.js
+  bossCoins:50,
+  bossCoinTotal:50,
+  bossRewardLabel:'50 coins per boss'
+ }),
+ Object.freeze({
+  id:POTATO_MODE,name:'HOT POTATO',
+  description:'A new random weapon every 15 seconds. Use it while it is hot!',
+  previewSprites:Object.freeze(['CHR_RunNGun_01']),
+  obstacleReplacement:null,
+  rule:'potato', // mode-rules.js
+  bossCoins:50,
+  bossCoinTotal:50,
+  bossRewardLabel:'50 coins per boss'
+ }),
+ Object.freeze({
+  id:INK_MODE,name:'INK SHORTAGE',
+  description:'Every attack uses up ink. Smash things to splash some back!',
+  previewSprites:Object.freeze(['HAZ_Barrel_01']),
+  obstacleReplacement:null,
+  rule:'ink', // mode-rules.js
+  bossCoins:50,
+  bossCoinTotal:50,
+  bossRewardLabel:'50 coins per boss'
+ }),
+ Object.freeze({
+  id:DOODLE_MODE,name:'DOODLE STORM',
+  description:'A giant pencil draws the trouble. Smash it unfinished for double coins!',
+  previewSprites:Object.freeze(['HAZ_Crate_01']),
+  obstacleReplacement:null,
+  rule:'doodle', // mode-rules.js
+  bossCoins:50,
+  bossCoinTotal:50,
+  bossRewardLabel:'50 coins per boss'
  })
 ]);
 const modeIndex=new Map(GAME_MODES.map(mode=>[mode.id,mode]));
 export function getGameMode(id){return modeIndex.get(id)||modeIndex.get(CLASSIC_MODE);}
+// What a run in this mode is ranked by, and how that reads.
+export const runScore=w=>w.mode.metric==='bosses'?w.bossCount:w.distance;
+export function scoreText(id,n){n=Math.floor(n);return getGameMode(id).metric==='bosses'?n.toLocaleString()+(n===1?' boss':' bosses'):n.toLocaleString()+'m';}
 export function gameModeName(id){return getGameMode(id).name;}
 /**
  * Runs AFTER the standard hazard has spawned, so its original RNG usage,
