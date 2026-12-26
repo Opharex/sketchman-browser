@@ -24,7 +24,7 @@ test('boss entrance retains obstacles while stopping new obstacle spawns',()=>{
  const w=new World({seed:4,effects:{headstart:749.99}});w.spawn('hazard',0,1000);const old=w.entities[0];w.update(1/120);assert.ok(w.boss);assert.ok(w.entities.includes(old));const x=old.x;tick(w,.5);assert.ok(old.x<x);assert.equal(w.entities.filter(e=>e.type==='hazard').length,1);assert.equal(w.counts.DestroyedStaticHazard||0,0);
 });
 test('entrance cannot take hits; first hit in combat reveals following boss health bar',()=>{
- const w=new World();w.boss=createBoss();w.damageBoss(40);assert.equal(w.boss.hp,800);assert.equal(w.boss.healthShown,false);w.boss=fight();w.damageBoss(40);assert.equal(w.boss.hp,760);assert.equal(w.boss.healthShown,true);
+ const w=new World();w.boss=createBoss();w.damageBoss(40);assert.equal(w.boss.hp,1200);assert.equal(w.boss.healthShown,false);w.boss=fight();w.damageBoss(40);assert.equal(w.boss.hp,1160);assert.equal(w.boss.healthShown,true);
 });
 test('APK jet health is 50; projectile damage determines one- or two-hit kills',()=>{
  for(const weapon of WEAPONS){const w=new World({weapon:weapon.id});w.spawnTimer=w.coinTimer=100;w.spawn('enemy',1,700,200);const jet=w.entities[0];w.bullets.push({id:weapon.id,x:700,y:150,vx:0,vy:0,life:1,damage:weapon.damage,hit:new Set()});w.update(1/120);assert.equal(jet.maxHp,50);assert.equal(jet.dying,weapon.damage>=50,weapon.name);if(weapon.damage<50){assert.equal(jet.hp,50-weapon.damage);assert.equal(jet.healthShown,true);w.bullets.push({id:weapon.id,x:jet.x,y:jet.y-50,vx:0,vy:0,life:1,damage:weapon.damage,hit:new Set()});w.update(1/120);assert.equal(jet.dying,true,weapon.name);assert.equal(jet.dead,true);}}
@@ -35,3 +35,5 @@ test('jet faces the player during firing, muzzle is on facing side, bullets rota
 test('bars start hidden and follow damaged obstacles and enemies without expiring',()=>{
  for(const kind of ['hazard','enemy']){const w=new World();w.spawnTimer=w.coinTimer=100;w.spawn(kind,0,700);const e=w.entities[0];assert.equal(healthBar(e),null);w.bullets.push({id:0,x:700,y:e.y-50,vx:0,vy:0,life:1,damage:20,hit:new Set()});w.update(1/120);assert.equal(e.healthShown,true);let bar=healthBar(e);assert.ok(bar);assert.equal(bar.x,e.x);assert.equal(bar.fraction,e.hp/e.maxHp);e.x-=50;e.y-=20;bar=healthBar(e);assert.equal(bar.x,e.x);assert.equal(bar.y,e.y-e.h-18);e.dying=true;assert.equal(healthBar(e),null);}
 });
+test('bosses get tougher twice in a run, then stay there',async()=>{const {createBoss,BOSS_KINDS,bossHealth}=await import('../dist/boss.js');for(const kind of BOSS_KINDS)assert.deepEqual([0,1,2,3,9].map(i=>createBoss(i,kind).maxHp),[1200,2400,3600,3600,3600]);assert.equal(bossHealth(1),2*bossHealth(0));assert.equal(bossHealth(2),3*bossHealth(0));
+ const w=new World({seed:3});const seen=[];for(let i=0;i<4;i++){w.boss=createBoss(w.bossCount,w.nextBossKind());seen.push(w.boss.maxHp);w.boss.vulnerable=true;w.damageBoss(1e9);}assert.deepEqual(seen,[1200,2400,3600,3600]);});

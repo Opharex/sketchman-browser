@@ -1,6 +1,6 @@
 // Draws the endings from death.js with the jointed parts of whichever skin he is wearing.
-import {SCALE} from './death.js?v=launch-01';
-import {bossSheet,ensureBossArt,bossArtReady} from './boss-figure.js?v=death-01';
+import {SCALE} from './death.js?v=health-01';
+import {bossSheet,ensureBossArt,bossArtReady} from './boss-figure.js?v=health-01';
 import {drawStick,SWOOSH,stickReady} from './boomerang-art.js?v=desk-01';
 import {star,pencilReady,drawPencilItem} from './pencil-art.js?v=launch-01';
 import {deskReady,deskPiece,drawRuler,band} from './desk-art.js?v=cover-01';

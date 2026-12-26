@@ -5,8 +5,11 @@ export const BOSS_KINDS=Object.freeze(['shotgun','smg','boomerang']);
 export const SMG=Object.freeze({shots:5,gap:5/60,speed:800,damage:100*3/30,reach:70,offset:11});
 export const BOSS_BOOMERANG=Object.freeze({out:1.1,turn:.3,back:.95,low:447,high:334,edge:-45,radius:20,damage:25});
 const PLAYER_X=150,WIND=.42;
+// Tougher than the APK's 800 + 300 each time: a run's second boss has double, and from the third on, triple.
+export const BOSS_HEALTH=1200;
+export const bossHealth=index=>BOSS_HEALTH*Math.min(3,Math.max(0,index)+1);
 export function createBoss(index=0,kind='shotgun'){
- const hp=800+index*300;let interval=Math.max(.25,1.75-index*.25);
+ const hp=bossHealth(index);let interval=Math.max(.25,1.75-index*.25);
  if(kind==='smg')interval=Math.max(1,1.95-index*.2);
  const pace=Math.max(.78,1-index*.05);
  if(kind==='boomerang')interval=boomerangFlight(pace)+Math.max(.55,1.25-index*.18);

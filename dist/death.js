@@ -1,7 +1,7 @@
 // How a run ends. One scene per kind of killer, with his weapon playing its own part.
 // The figure is a little jointed doll: posed while something is happening to him, then let go to
 // real weight and momentum. All of it runs on a fixed clock, so it looks the same on every phone.
-import {skeleton,reach,BONE} from './boss-figure.js?v=death-01';
+import {skeleton,reach,BONE} from './boss-figure.js?v=health-01';
 export const SCALE=.8;                 // the jointed parts are drawn at this size next to the running sprite
 const G=1900,STEP=1/240,PI=Math.PI,TAU=PI*2;
 export const DEATHS=Object.freeze({tumble:1.75,blast:2.35,slice:1.95,slash:2.0,zap:2.05,pop:2.55,shot:1.75,spin:2.15,erase:1.6,pit:1.85});
