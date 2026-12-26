@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {World,WEAPONS,HAZARDS,PLAYER_X,FLOOR} from '../dist/engine.js';
-import {PENCIL,HEAT,pencilPose,orbitAt,swingBox} from '../dist/pencil-swing.js';
+import {PENCIL,HEAT,pencilPose,orbitAt,swingBox,airRing,airTurn} from '../dist/pencil-swing.js';
 import {createBoss,BOSS_KINDS} from '../dist/boss.js';
 import {figure} from '../dist/boss-figure.js';
 import {SELECTION_ORDER} from '../dist/player-select.js';import {SKINS} from '../dist/skins.js';
@@ -55,3 +55,9 @@ test('Shockwaves overheat when held, recharge for two seconds, and never from st
  const other=world(0);other.fireHeld=true;run(other,10);assert.equal(other.recharge,0);
 });
 test('a homing missile with nothing to chase leaves the page smoothly',()=>{for(const fps of [30,60,120])for(let seed=1;seed<12;seed++){const w=world(6,{seed});w.shoot();const b=w.bullets[0];let px=b.x,ang=null;for(let i=0;i<fps*1.5&&w.bullets.length;i++){w.update(1/fps);if(!w.bullets.length)break;assert.ok(b.x>px,`${fps} went backwards at ${b.x}`);px=b.x;assert.ok(Math.abs(Math.hypot(b.vx,b.vy)-1000)<1);}assert.equal(w.bullets.length,0);assert.ok(px>880);}});
+test('in the air he hits exactly what the drawn ring touches, in front, behind, above and below',()=>{
+ const {cx,cy,rx,ry}=airRing();assert.ok(airTurn(PENCIL.active[1])>300,'the smear is nearly closed while it still hits');
+ for(let k=0;k<16;k++)for(const [out,hit]of [[-8,true],[8,false]]){
+  const w=world();w.y=250;w.grounded=false;w.jumps=2;const a=k/16*2*Math.PI,e=put(w,0,0,{w:2,h:2,ox:0});
+  e.x=PLAYER_X+cx+Math.cos(a)*(rx+out);e.y=w.y-64+cy+Math.sin(a)*(ry+out)+1;w.shoot();assert.equal(w.swing.kind,2);w.swing.t=PENCIL.active[0]-.001;w.advancePencil(.004);assert.equal(!!e.dead,hit,`${k} ${out}`);}
+});

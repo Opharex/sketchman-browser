@@ -18,6 +18,13 @@ export const PENCIL=Object.freeze({
 });
 const P=PENCIL,D=Math.PI/180,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);},lerp=(a,b,t)=>a+(b-a)*t;
 export const swingBox=(x,y,scale=1)=>({left:x-P.behind,right:x+P.reach+46*Math.max(0,scale-1),top:y-64-P.above,bottom:y+P.below});
+// The airborne somersault hits in a ring all the way round him. The smear is drawn from this
+// same shape, so what you see is exactly what connects. Offsets are from the player's centre.
+export const airRing=(scale=1)=>({cx:10+23*Math.max(0,scale-1),cy:-6,rx:128+23*Math.max(0,scale-1),ry:126});
+export function ringHits(x,y,ring,l,t,r,b){
+ const cx=x+ring.cx,cy=y-64+ring.cy,dx=(Math.max(l,Math.min(cx,r))-cx)/ring.rx,dy=(Math.max(t,Math.min(cy,b))-cy)/ring.ry;return dx*dx+dy*dy<1;
+}
+export const airTurn=t=>360*(1-(1-clamp((t-.02)/.21))**1.7);
 // Slots on a tilted ring round the chest; z>0 is in front of him.
 export function orbitAt(t,slot,count,y){
  const a=t*2.6+slot/Math.max(1,count)*2*Math.PI,r=count>5?90:78;
@@ -34,7 +41,7 @@ const CHOP=[[-112,27,-172,-13],[52,31,66,15]],RISE=[[104,25,-230,9],[-54,31,-438
 export function pencilPose({t,kind,run,from=null}){
  const rest=carry(run);if(t==null||t>=P.swing+P.settle)return rest;
  const wind=.05,slash=.21;
- if(kind===2){const u=clamp((t-.02)/.27),turn=360*(1-(1-u)**1.7),reach=[8,31,14,turn];
+ if(kind===2){const turn=airTurn(t),reach=[8,31,14,turn];
   if(t<.05)return mix(rest,[8,31,14,turn],smooth(t/.05));
   return t<.30?reach:mix([8,31,14,0],rest,smooth((t-.30)/.2));}
  const [a,b]=kind?RISE:CHOP,start=from||rest;

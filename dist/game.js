@@ -22,8 +22,8 @@ import {drawParticle} from './particle-renderer.js';
 import {frameOf,frameName,playerFrame,framePlacement,enemyFrame} from './animation.js?v=pencil-01';
 import {BOOMERANG,showcase} from './boomerang-flight.js';
 import {ensureBoomerangArt,boomerangReady,drawThrower,drawTucked,drawFlight,drawStick,worldFlightPath} from './boomerang-art.js?v=pencil-01';
-import {PENCIL,HEAT,pencilShowcase} from './pencil-swing.js?v=pencil-02';
-import {ensurePencilArt,pencilReady,drawPencilRunner,drawPencilTucked,outlineOf,drawEcho,drawInkBurst,drawRecharge} from './pencil-art.js?v=pencil-02';
+import {PENCIL,HEAT,pencilShowcase} from './pencil-swing.js?v=pencil-03';
+import {ensurePencilArt,pencilReady,drawPencilRunner,drawPencilTucked,outlineOf,drawEcho,drawInkBurst,drawRecharge} from './pencil-art.js?v=pencil-03';
 import {sceneryTile} from './normal-run.js';
 import {optionsScreen,resetScreen,aboutScreen} from './options-screen.js?v=sketch-02';
 import {skinsScreen as skinsPage} from './skins-screen.js?v=pencil-01';
@@ -31,7 +31,7 @@ import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=bound-skins
 import {MENU_PORTRAIT_FRAME,choosePortrait,preloadMenuPortraits} from './menu-portraits.js?v=bound-skins-02';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,releaseInactiveAtlases,getAtlasFrame,validateSkinMetadata} from './skin-atlas.js?v=bound-skins-02';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=pencil-02';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=pencil-03';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=boss-03';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=boss-03';
@@ -141,7 +141,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'ROLL OUT!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'FULL CIRCLE!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -659,7 +659,7 @@ function loadPencilArt(){traceOutlines();soundPlayer.preload(PENCIL_SOUNDS);retu
 function drawPencilPlayer(w,frame,x,y){
  if(w.weapon.id!==PENCIL.id||w.dead||!pencilReady(selectedSkin))return false;
  if(!w.grounded&&!w.swing){drawPencilTucked(ctx,selectedSkin,frame,x,y,w.actionTime);return false;}
- return drawPencilRunner(ctx,selectedSkin,x,y,{swing:w.swing,run:w.t,air:!w.grounded});
+ return drawPencilRunner(ctx,selectedSkin,x,y,{swing:w.swing,run:w.t,air:!w.grounded,reach:w.runScale});
 }
 // What an outline was before he hit it.
 function echoPicture(o){

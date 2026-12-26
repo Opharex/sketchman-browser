@@ -1,6 +1,6 @@
 // Draws the Giant Pencil: the two-handed swing, its smear, and the blue ink outlines.
 import {frameOf} from './animation.js?v=pencil-01';
-import {PENCIL,pencilPose,poseHand} from './pencil-swing.js?v=pencil-02';
+import {PENCIL,pencilPose,poseHand,airRing,airTurn} from './pencil-swing.js?v=pencil-03';
 import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=pencil-01';
 const V='?v=pencil-01',D=Math.PI/180,CELL=[152,42],PIVOT=[44,21],sprites=new Map(),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);};
 const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s);};
@@ -18,7 +18,7 @@ export function reachArm(from,to,bone,side){
 // Speed smear behind the point: tapering ink lines along the real path.
 function smear(c,skin,swing,shoulder,run){
  if(swing.t==null||swing.t<.05||swing.t>.31)return;const [dark,bright]=SWOOSH[skin]||SWOOSH.default,fade=1-smooth((swing.t-.21)/.10),n=11,span=.10;
- const at=(t,r)=>{const p=pencilPose({...swing,t:Math.max(.045,t),run}),h=poseHand(shoulder,p),lean=(swing.kind===2?p[3]:0)*D,a=p[2]*D,x=h[0]+Math.cos(a)*r,y=h[1]+Math.sin(a)*r;if(!lean)return [x,y];const dx=x-66,dy=y-72;return [66+dx*Math.cos(lean)-dy*Math.sin(lean),72+dx*Math.sin(lean)+dy*Math.cos(lean)];};
+ const at=(t,r)=>{const p=pencilPose({...swing,t:Math.max(.045,t),run}),h=poseHand(shoulder,p),a=p[2]*D;return [h[0]+Math.cos(a)*r,h[1]+Math.sin(a)*r];};
  const end=Math.min(swing.t,.22);
  c.save();c.lineJoin=c.lineCap='round';
  const band=(r0,r1,color,alpha)=>{c.globalAlpha=alpha*fade;c.fillStyle=color;c.beginPath();for(let i=0;i<=n;i++){const u=i/n,p=at(end-span*(1-u),r1);i?c.lineTo(...p):c.moveTo(...p);}for(let i=n;i>=0;i--){const u=i/n;c.lineTo(...at(end-span*(1-u),r1-(r1-r0)*u));}c.closePath();c.fill();};
@@ -26,13 +26,27 @@ function smear(c,skin,swing,shoulder,run){
  for(let k=0;k<5;k++){const r=44+k*11;c.globalAlpha=(.75-.09*k)*fade;c.strokeStyle=k%2?'#ffffff':dark;c.lineWidth=k%2?2.6:1.5;c.beginPath();const back=span*(.55+.45*hash(k+swing.kind*7));for(let i=0;i<=n;i++){const p=at(end-back*(1-i/n),r);i?c.lineTo(...p):c.moveTo(...p);}c.stroke();}
  c.restore();
 }
+// The somersault: a pencilled ring marks everything he can reach, and the bold smear chases the point round it.
+function airSmear(c,skin,t,reach){
+ if(t<.02||t>.36)return;const [dark,bright]=SWOOSH[skin]||SWOOSH.default,{cx,cy,rx,ry}=airRing(reach),turn=airTurn(t)*D,fade=1-smooth((t-.21)/.15),show=smooth((t-.02)/.035),n=72,start=.02;
+ const at=(a,k)=>[cx*k+Math.cos(a)*rx*k,cy*k+Math.sin(a)*ry*k],band=(from,to,k0,k1,color,alpha,taper=false)=>{c.globalAlpha=alpha;c.fillStyle=color;c.beginPath();for(let i=0;i<=n;i++){const p=at(from+(to-from)*i/n,k1);i?c.lineTo(...p):c.moveTo(...p);}for(let i=n;i>=0;i--)c.lineTo(...at(from+(to-from)*i/n,k1-(k1-k0)*(taper?i/n:1)));c.closePath();c.fill();};
+ c.save();c.lineCap=c.lineJoin='round';
+ // the whole edge, front and back, for as long as it can hit
+ band(0,2*Math.PI,.80,1,'#ffffff',.42*fade*show);band(0,2*Math.PI,.88,1,bright,.26*fade*show);
+ for(const [k,lw,color,alpha,seed]of [[1,5.4,'#ffffff',.9,0],[1,2.5,dark,.95,0],[.965,1.3,dark,.6,3],[.86,1.2,bright,.7,6]]){
+  c.globalAlpha=alpha*fade*show;c.strokeStyle=color;c.lineWidth=lw;c.beginPath();for(let i=0;i<=n;i++){const a=i/n*2*Math.PI,p=at(a,k*(1+(hash(i%n+seed)-.5)*.014));i?c.lineTo(...p):c.moveTo(...p);}c.stroke();}
+ // the strike itself, growing until it closes the circle
+ band(start,start+turn,.56,.99,'#ffffff',.50*fade,true);band(start,start+turn,.72,.98,bright,.46*fade,true);band(start,start+turn,.89,1,dark,.70*fade,true);
+ for(let i=0;i<5;i++){const k=.60+i*.075,from=start+turn*(.25+.4*hash(i+4));c.globalAlpha=(.8-.1*i)*fade;c.strokeStyle=i%2?'#ffffff':dark;c.lineWidth=i%2?2.8:1.5;c.beginPath();for(let j=0;j<=18;j++){const p=at(from+(start+turn-from)*j/18,k);j?c.lineTo(...p):c.moveTo(...p);}c.stroke();}
+ c.restore();
+}
 // x,y is the frame centre, as for every Sketchman sprite.
-export function drawPencilRunner(c,skin,x,y,{swing=null,run,air=false,scale=1}){
+export function drawPencilRunner(c,skin,x,y,{swing=null,run,air=false,scale=1,reach=1}){
  const kit=armSheet(skin);if(!kit||!sprites.has(skin))return false;const {sheet,rig}=kit,s=swing||{t:null,kind:0},index=air?17:frameOf('run',run)-1,[w,h]=rig.frame,q=rig.scale;
  const pose=pencilPose({...s,run}),shoulder=rig.shoulders[index],hand=poseHand(shoulder,pose),a=pose[2]*D,grip=[Math.cos(a)*13,Math.sin(a)*13];
  const near=reachArm(shoulder,[hand[0]-grip[0]*.4,hand[1]-grip[1]*.4],rig.bone,1),far=reachArm([shoulder[0]+3,shoulder[1]-.5],[hand[0]+grip[0],hand[1]+grip[1]],rig.bone,1);
  c.save();c.translate(x,y);c.scale(scale,scale);
- if(s.kind===2){c.translate(0,0);c.translate(-w/2,-h/2);smear(c,skin,s,shoulder,run);c.translate(w/2,h/2);c.translate(0,0);const cx=66-w/2,cy=72-h/2;c.translate(cx,cy);c.rotate(pose[3]*D);c.translate(-cx,-cy);c.translate(-w/2,-h/2);}
+ if(s.kind===2){airSmear(c,skin,s.t,reach);const cx=66-w/2,cy=72-h/2;c.translate(cx,cy);c.rotate(pose[3]*D);c.translate(-cx,-cy);c.translate(-w/2,-h/2);}
  else{c.translate(0,52);c.rotate(pose[3]*D);c.translate(-w/2,-h/2-52);smear(c,skin,s,shoulder,run);}
  const arm=(r,from,layer,dx=0,dy=0)=>{part(c,kit,0,layer,from[0]+dx,from[1]+dy,r.a);part(c,kit,1,layer,r.elbow[0]+dx,r.elbow[1]+dy,r.b);},sh=shoulder,sf=[shoulder[0]+3,shoulder[1]-.5];
  const behind=s.t==null||s.t>=PENCIL.swing+PENCIL.settle*.55||Math.cos(a)<-.2;     // over the shoulder it sits behind him

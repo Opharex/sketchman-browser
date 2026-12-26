@@ -7,7 +7,7 @@ import {EraserCourse,GROUND_SPEED,SWIPE_DAMAGE,PIT_DAMAGE,PIT_DEPTH,LEDGE,MERCY}
 import {emitDestruction,advanceDestruction,destructionGroup} from './destruction.js';
 import {configureJet,advanceJet,jetCanFire} from './jet-motion.js';
 import {BOOMERANG,boomerangAt} from './boomerang-flight.js';
-import {PENCIL,HEAT,swingBox,orbitAt,flightTime,huntAt} from './pencil-swing.js?v=pencil-02';
+import {PENCIL,HEAT,swingBox,orbitAt,flightTime,huntAt,airRing,ringHits} from './pencil-swing.js?v=pencil-03';
 import {NormalRunDirector} from './normal-run.js';
 import {CLASSIC_MODE,getGameMode,substituteHazard} from './game-modes.js?v=boss-03';
 // Pure, frame-rate independent simulation shared by the browser and Node tests.
@@ -138,7 +138,7 @@ export class World{
  advancePencil(dt){
   const s=this.swing;if(!s)return;const before=s.t;s.t+=dt;
   if(s.t>PENCIL.active[0]&&before<PENCIL.active[1]){
-   const box=swingBox(PLAYER_X,this.y,this.runScale),meets=(l,t,r,b)=>r>box.left&&l<box.right&&b>box.top&&t<box.bottom;
+   const box=swingBox(PLAYER_X,this.y,this.runScale),ring=airRing(this.runScale),meets=(l,t,r,b)=>s.kind===2?ringHits(PLAYER_X,this.y,ring,l,t,r,b):r>box.left&&l<box.right&&b>box.top&&t<box.bottom;
    for(const e of this.targets()){const o=entityBox(e);if(meets(o.left,o.top,o.right,o.bottom))this.sketchOut(e);}
    for(const eb of this.enemyBullets)if(eb.life>0&&meets(eb.x-eb.w/2,eb.y-eb.h/2,eb.x+eb.w/2,eb.y+eb.h/2)){eb.life=0;this.event('DuarteCompanhia');this.sketchOut(eb,true);}
   }
