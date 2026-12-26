@@ -8,7 +8,7 @@ import {drawParticle} from '../dist/particle-renderer.js';
 function combat(weapon=0){const w=new World({weapon});w.spawnTimer=w.coinTimer=w.nextBoss=1e9;w.invincible=1e9;w.boss={...createBoss(),phase:'fight',vulnerable:true,shoot:1e9,x:720,y:412,hp:1e6,maxHp:1e6};return w;}
 test('grounded pistol shots miss the driver, while jumping shots can hit',()=>{
  const w=combat();w.fireHeld=true;for(let i=0;i<180;i++)w.update(1/60);assert.equal(w.boss.hp,1e6);
- w.jump();for(let i=0;i<180;i++)w.update(1/60);assert.ok(w.boss.hp<1e6);assert.equal(w.y,FLOOR);
+ w.jump();w.fireHeld=false;w.fireHeld=true;for(let i=0;i<180;i++)w.update(1/60);assert.ok(w.boss.hp<1e6);assert.equal(w.y,FLOOR);
  // Let all airborne shots finish travelling, then verify grounded fire still misses.
  for(let i=0;i<120;i++)w.update(1/60);const hp=w.boss.hp;for(let i=0;i<180;i++)w.update(1/60);assert.equal(w.boss.hp,hp);
 });
@@ -18,7 +18,7 @@ test('every ranged weapon can damage the driver from an airborne firing position
 test('boss keeps taking jumping damage throughout prolonged fights at different frame rates',()=>{
  for(const fps of [20,30,60,120]){
   const w=combat();w.fireHeld=true;let previous=w.boss.hp;
-  for(let minute=0;minute<3;minute++){for(let i=0;i<fps*60;i++){if(i%(fps*2)===0)w.jump();w.update(1/fps);}assert.ok(w.boss.hp<previous-400,`continued airborne hits at ${fps} FPS`);previous=w.boss.hp;}
+  for(let minute=0;minute<3;minute++){for(let i=0;i<fps*60;i++){if(i%(fps*2)===0){w.jump();w.fireHeld=false;w.fireHeld=true;}w.update(1/fps);}assert.ok(w.boss.hp<previous-400,`continued airborne hits at ${fps} FPS`);previous=w.boss.hp;}
  }
 });
 test('a fast airborne projectile cannot skip the driver between frames',()=>{

@@ -38,7 +38,7 @@ import {MENU_PORTRAIT_FRAME,MENU_PORTRAIT_IDS,choosePortrait,loadMenuPortrait} f
 import {loadPack,loadImage,missingArt,breathe} from './art-loader.js?v=quick-01';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,loadWeaponPoses,prefetchSkin,releaseInactiveAtlases,getAtlasFrame} from './skin-atlas.js?v=quick-01';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=clone-01';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=air-01';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord,runScore,scoreText} from './game-modes.js?v=modes-01';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=modes-01';
@@ -201,7 +201,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'CLONE ZONE!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'OLD SCHOOL!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -828,7 +828,7 @@ function attachHud(){
 
 function skipDeath(){if(!world?.dead)return false;if(world.deathTime>.7)finishRun();return true;}
 function resetInput(){soundPlayer.stop('charge');soundPlayer.stop('glide');soundPlayer.stop('drum');pointerJump.clear();pointerFire.clear();keys.clear();if(world){world.fireHeld=false;world.releaseJump();world.cancelHold();}}
-function syncInput(){if(!world)return;const c=save.settings.controls;world.fireHeld=pointerFire.size>0||keys.has(c.fire);world.jumpHeld=(pointerJump.size>0&&world.weapon.id!==8)||keys.has(c.jump);if(!world.jumpHeld)world.gliding=false;}
+function syncInput(){if(!world)return;const c=save.settings.controls;world.fireHeld=pointerFire.size>0||keys.has(c.fire);const jump=(pointerJump.size>0&&world.weapon.id!==8)||keys.has(c.jump);if(jump)world.jumpHeld=true;else if(world.jumpHeld||world.gliding)world.releaseJump();}
 function activeMissions(){return save.missionIndex.map(id=>missions[id]).filter(Boolean);}
 function missionEligible(m,type,sub){if(m.event!==type)return false;const t=m.text.toLowerCase();if(t.includes('without shooting')&&world.shots>0)return false;if(t.includes('without collecting')&&world.coins>0)return false;if(t.includes('magnet')&&!world.effects.magnet)return false;if(type==='Died'){const between=t.match(/between (\d+)m and (\d+)m/);if(between)return world.distance>=+between[1]&&world.distance<=+between[2];if(t.includes('bloody'))return !!world.effects.blood;}
  if(type==='FireWeapon'){const names={pistol:0,shotgun:1,smg:2,rpg:3,'explosive arrows':4};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}

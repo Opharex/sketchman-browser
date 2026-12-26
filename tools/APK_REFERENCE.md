@@ -176,8 +176,9 @@ The Shadow Clone row above is the APK's. At the owner's request this port goes f
 drawn, each keeps the glide, flip or run it left with, and the outer two chase what the leader would miss. The trail and blast use the timing, size
 and spread of `S_ShadowTrail.par` / `S_ShadowBlast.par`, in dark ink because the APK's additive glow does not show on this paper.
 
-Jumping was compared step by step with `the.a(float)` / `the.b(int)`: heights, air times and glides match. Two rules differ here on purpose: the APK
-allows no further jump or glide after a mid-air shot until landing (`bf`), and does not clear the built-up fall speed (`bd`) on a second jump.
+Jumping was compared step by step with `the.a(float)` / `the.b(int)`: heights, air times and glides match. The APK's air rules are
+kept for its own guns: no further jump or glide after a mid-air shot until landing (`bf`), jumping drops a held trigger until landing or a new press,
+and built-up fall speed (`bd`) carries into a second jump. Super Sketchman and weapons 10-14 are exempt from the first two (`World.apkGun`).
 
 ## Damage, coin drops and Game Over
 
