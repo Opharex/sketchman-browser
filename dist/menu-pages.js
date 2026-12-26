@@ -1,6 +1,6 @@
 // Pause, Scores, Missions, Controls and the code keypad, in the sticker style.
 import {INK,RED,BLUE,SKY,PALE,NOTE,CREAM,CORAL,GREEN,GOLD,art,chip,inkButton,backArrow,sheet,place,sticker,tape,words,say,icon,coin,picture,ink,hidden} from './sketch-ui.js?v=sketch-02';
-import {scoreText} from './game-modes.js?v=modes-01';
+import {scoreText} from './game-modes.js?v=doodle-02';
 
 const title=(page,text,x=260,w=440)=>art(page,x,22,w,78,(c,bw)=>words(c,text,bw/2,40,104,bw));
 

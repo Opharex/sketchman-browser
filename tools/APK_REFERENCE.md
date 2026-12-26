@@ -229,6 +229,8 @@ A mode with a `rule` in `game-modes.js` gets a rules object from `mode-rules.js`
 makes sounds S_0115-0139 and `tools/skin-art/make_mode_titles.py` the card titles. Boss Rush is ranked by bosses (`metric`), not metres.
 `World.swapWeapon(id)` changes weapon mid-run and settles whatever the old one was holding.
 
+Doodle Storm never pauses the course: every other obstacle arrives as a sketch, and more are drawn into openings at least `DOODLE.gap` seconds from anything else.
+
 ## The crew skins (Scrap Reaper, Chain Ninja, Moon Blade, Yellow Jacket, Bare Bones)
 Drawn as parts by `tools/skin-art/crew.py` on the original skeleton, so size, frames and hitbox are unchanged.
 `python tools/skin-art/build_crew.py [ids]` rebuilds every picture they need; then run `tools/pack-art.py` and `tools/build-preload.mjs`.

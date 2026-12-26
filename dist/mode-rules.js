@@ -190,47 +190,56 @@ export class InkShortage extends Rules{
  bossHit(d){if(this.owed>.5&&this.w.boss){const b=this.w.boss;this.splash(b.x-110,b.y-100,this.owed,2);this.owed=0;}return d;}
 }
 
-// ---- Doodle Storm: a pencil draws the trouble; smash it before the last line and it pays double ----
-export const DOODLE=Object.freeze({start:985,finish:430,close:260,react:.55,rest:9,prize:12});
+// ---- Doodle Storm: the whole normal course, half of it still being drawn, with extra trouble pencilled into its gaps ----
+// gap: the least time between a pencilled-in obstacle and anything else reaching him; space: between two pencilled ones.
+export const DOODLE=Object.freeze({start:985,finish:430,close:260,react:.55,gap:.55,space:.7,star:12,prize:12});
 const MELEE=new Set([11,12,13,14]);
 export class DoodleStorm extends Rules{
- constructor(...a){super(...a);this.steps=[];this.wait=0;this.rest=6;this.storms=0;this.storm=false;this.stormAt=-9;this.pen={x:1090,y:-60,down:0};this.marks=[];this.early=0;this.seedling=0;}
+ constructor(...a){super(...a);this.extras=0;this.last=-9;this.course=0;this.pen={x:1090,y:-60,down:0};this.marks=[];this.early=0;this.seedling=0;}
  finishAt(v){return Math.max(MELEE.has(this.w.weapon.id)?DOODLE.close:DOODLE.finish,PX+DOODLE.react*v);}
- added(e){if(!e||!blocks(e)||!(e.moveSpeed>0))return;e.sketch=0;e.seed=++this.seedling;}
+ // Every other obstacle of the ordinary course arrives unfinished.
+ added(e){if(!e||!blocks(e)||!(e.moveSpeed>0)||this.course++%2)return;e.sketch=0;e.seed=++this.seedling;}
  coinsFor(e){return e.prize?DOODLE.prize/3:e.sketch<1?2:1;}
  broken(e){if(e.sketch<1||e.prize){this.early++;this.marks.push({x:e.x,y:e.y-e.h/2,t:0,prize:!!e.prize});this.w.event('doodleEarly',1,e.prize?1:0);}}
- boundary(){
-  if(this.rest>0||this.steps.length||this.w.boss||this.w.bossClock>66)return null;
-  const n=this.storms++,d=clamp((n-2)/8),r=()=>this.random(),beat=()=>({wait:lerp(1.45,1.12,d)+.25*r()}),hop=()=>({drop:this.pick([0,0,1,6])}),hang=()=>({hang:true}),wide=()=>[{drop:0},{wait:.12},{drop:0}];
-  const pool=[()=>[hop(),beat(),hop(),beat(),hop()],()=>[hop(),beat(),hang(),beat(),hop()],()=>[...wide(),beat(),hop()],()=>[hang(),beat(),hop(),beat(),hang()],()=>[hop(),beat(),hop(),beat(),...wide(),beat(),hang()]];
-  const plan=n<pool.length?pool[n]():[...this.pick(pool)(),...(d>.4?[beat(),...this.pick(pool)()]:[])];
-  this.steps=[{wait:.9},...plan,{wait:1.2},{prize:true},{wait:1.3}];this.storm=true;this.stormAt=this.t;this.w.event('stormStart');return {pause:.05};
+ // Seconds until everything already known reaches him, and how far ahead that knowledge goes:
+ // what is on the page, what the current pattern still has to send, and nothing sooner than the one after it.
+ known(){
+  const w=this.w,d=w.director,v=430*d.scale,next=(1160-PX)/v,times=[];
+  for(const e of w.entities)if(blocks(e)&&!(e.type==='enemy'&&e.id===1)&&e.moveSpeed>0&&e.x>PX-60)times.push((e.x-PX)/e.moveSpeed);
+  const left=d.current.events.slice(d.cursor);
+  for(const {type,at,args:a} of left)if(type===0||type===8)times.push((at-d.clock)/1000+(a[0]<0?PX+200:1160-PX)/((a[3]||430)*d.scale));
+  return {times,until:(d.pauseRemaining||d.current.duration-d.clock)/1000+next};
  }
- coast(dt){super.coast(dt);for(const m of this.marks)m.t+=dt;this.marks=this.marks.filter(m=>m.t<.9);this.pen.y-=520*dt;}
- // Drawn hanging in the sky, dropped, and on the ground well before it gets to him.
- draw(kind,id){
-  const w=this.w,v=430*w.director.scale,T=clamp(1.95-.35*(w.director.scale-1),1.3,1.95),x=Math.min(1010,PX+v*T),time=(x-PX)/v,h=this.hazards[id];
-  const e={...h,type:'hazard',x,y:150+h.h/2,maxHp:h.hp,age:0,moveSpeed:v,sketch:0,seed:++this.seedling,doodle:{kind,t:0,draw:time*(kind==='drop'?.45:.55),fall:time*.23,from:150+h.h/2}};
+ // Draws one more obstacle whenever there is an opening for it. The course itself never waits.
+ extra(){
+  const w=this.w;if(w.boss||w.bossClock>66||!w.director||w.director.history.length<2)return;
+  const v=430*w.director.scale,at=Math.max(Math.min(1.3,(DOODLE.start-PX)/v),DOODLE.react);
+  if(this.t-this.last<DOODLE.space)return;
+  const {times,until}=this.known();if(at>until-DOODLE.gap||times.some(t=>Math.abs(t-at)<DOODLE.gap))return;
+  this.last=this.t;
+  if(++this.extras%DOODLE.star===0){this.draw('prize',0,at);return;}
+  const hang=this.extras>3&&this.random()<.2;this.draw(hang?'hang':'drop',hang?5:this.pick([0,0,1,6]),at);
+ }
+ // Drawn hanging in the sky, dropped, and on the ground well before it reaches him, 'arrive' seconds from now.
+ // One that is due later than the page is wide waits off the right edge and is drawn as it comes on.
+ draw(kind,id,arrive){
+  const w=this.w,v=430*w.director.scale,x=PX+v*arrive,shown=Math.min(x,1010),time=(shown-PX)/v,h=this.hazards[id];
+  const e={...h,type:'hazard',x,y:150+h.h/2,maxHp:h.hp,age:0,moveSpeed:v,sketch:0,seed:++this.seedling,doodle:{kind,t:-(x-shown)/v,draw:time*(kind==='drop'?.45:.55),fall:time*.23,from:150+h.h/2,told:false}};
   if(kind==='hang'){e.y=e.doodle.from=236;e.damage=40;e.hp=e.maxHp=60;}
   if(kind==='prize')Object.assign(e,{y:300,w:84,h:84,ox:0,hp:30,maxHp:30,damage:0,prize:true});
-  w.entities.push(e);w.event('doodleDraw',1,kind==='prize'?1:0);
+  w.entities.push(e);
  }
  update(dt){
   super.update(dt);const w=this.w;for(const m of this.marks)m.t+=dt;this.marks=this.marks.filter(m=>m.t<.9);
-  if(w.boss){this.steps=[];this.storm=false;}
-  if(!this.steps.length)this.rest=Math.max(0,this.rest-dt);
-  this.wait=Math.max(0,this.wait-dt);
-  while(!this.wait&&this.steps.length){const s=this.steps.shift();if(s.wait)this.wait=s.wait;else if(s.prize)this.draw('prize',0);else this.draw(s.hang?'hang':'drop',s.hang?5:s.drop);if(!this.steps.length&&!this.wait){this.storm=false;this.rest=DOODLE.rest;}}
-  if(this.storm&&!this.steps.length&&!this.wait){this.storm=false;this.rest=DOODLE.rest;}
-  this.quiet=this.storm;
+  this.extra();
   let at=null;
   for(const e of w.entities){if(e.sketch==null||e.dead||e.dying)continue;const was=e.sketch,d=e.doodle;
-   if(d){d.t+=dt;if(was<1)e.sketch=clamp(d.t/d.draw);if(d.kind==='drop'&&d.t>d.draw){const u=(d.t-d.draw)/d.fall;e.y=u<1?lerp(d.from,FLOOR,u*u):FLOOR;if(u>=1&&!d.down){d.down=true;w.shake=Math.max(w.shake,4);w.event('doodleLand',1,e.id);}}}
+   if(d){d.t+=dt;if(!d.told&&d.t>=0){d.told=true;w.event('doodleDraw',1,d.kind==='prize'?1:0);}if(was<1)e.sketch=clamp(d.t/d.draw);if(d.kind==='drop'&&d.t>d.draw){const u=(d.t-d.draw)/d.fall;e.y=u<1?lerp(d.from,FLOOR,u*u):FLOOR;if(u>=1&&!d.down){d.down=true;w.shake=Math.max(w.shake,4);w.event('doodleLand',1,e.id);}}}
    else if(was<1){const to=this.finishAt(e.moveSpeed);e.sketch=Math.max(was,clamp((DOODLE.start-e.x)/(DOODLE.start-to)));}
    if(was<1&&e.sketch>=1){e.inked=this.t;w.event('doodleInked');}
    if(e.sketch<1&&e.sketch>.01&&(!at||e.x>at.x))at=e;}
   // The pencil hurries between whatever is still unfinished.
-  const p=this.pen,k=1-Math.exp(-(at?20:5)*dt),a=at?at.sketch*21+at.seed:0,gx=at?at.x+(at.ox||0)+Math.cos(a)*at.w*.42:1090,gy=at?at.y-at.h*(1-at.sketch)+Math.sin(a*2.3)*9:-40+(this.storm?120:0);
+  const p=this.pen,k=1-Math.exp(-(at?20:5)*dt),a=at?at.sketch*21+at.seed:0,gx=at?at.x+(at.ox||0)+Math.cos(a)*at.w*.42:1090,gy=at?at.y-at.h*(1-at.sketch)+Math.sin(a*2.3)*9:-40;
   p.x+=(gx-p.x)*k;p.y+=(gy-p.y)*k;p.down+=((at?1:0)-p.down)*(1-Math.exp(-12*dt));
  }
 }

@@ -1,5 +1,5 @@
 // Draws Boss Rush, Page Turner, Hot Potato, Ink Shortage and Doodle Storm over the ordinary run.
-import {PERKS,PAGES,POTATO,INK as INKS,TURN,CURL_WARN} from './mode-rules.js?v=modes-01';
+import {PERKS,PAGES,POTATO,INK as INKS,TURN,CURL_WARN} from './mode-rules.js?v=doodle-02';
 import {INK,RED,PALE,NOTE,CREAM,CORAL,GOLD,GREEN,BLUE,sticker,tape,words,ink,say,seeded} from './sketch-ui.js?v=sketch-02';
 import {outlineOf,star} from './pencil-art.js?v=bones-01';
 const TAU=Math.PI*2,FLOOR=492,PX=150,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,smooth=u=>{u=clamp(u);return u*u*(3-2*u);},hash=n=>{const s=Math.sin(n*127.1+9.7)*43758.5453;return s-Math.floor(s);};
@@ -19,7 +19,7 @@ export function warmModeArt(rule,weapons){
  if(rule==='bossRush')for(const id of Object.keys(PERKS))jobs.push(()=>{perkCard(id,false);perkCard(id,true);perkIcon(id);});
  if(rule==='pages')for(const [id,p]of Object.entries(PAGES))jobs.push(()=>{drawBanner(c,p.name,p.line,1);tab('page'+id,'',230);});
  if(rule==='potato'){loadModeArt(weapons);for(const w of weapons)jobs.push(()=>drawBanner(c,w.name.toUpperCase()+'!','',1));}
- if(rule==='doodle')jobs.push(bigPencil,()=>still('early'+false,250,70,g=>words(g,'X2 COINS!',0,0,52)),()=>drawBanner(c,'DOODLE STORM!','',1));if(rule==='ink')jobs.push(inkBottle);
+ if(rule==='doodle')jobs.push(bigPencil,()=>still('early'+false,250,70,g=>words(g,'X2 COINS!',0,0,52)));if(rule==='ink')jobs.push(inkBottle);
  const next=()=>{const job=jobs.shift();if(!job)return;job();setTimeout(next,30);};setTimeout(next,120);
 }
 // ---- Shared pieces ----
@@ -256,7 +256,6 @@ function drawDoodle(c,w,r){
  const p=r.pen;if(p.y>-52){const a=-.86+.05*Math.sin(r.t*31)*p.down,k=.8;c.save();c.globalAlpha=.16;c.fillStyle='#1b2a3a';c.beginPath();c.ellipse(p.x+60,p.y+34,120,15,-.7,0,TAU);c.fill();c.restore();put(c,bigPencil(),p.x+Math.cos(a)*230*k,p.y+Math.sin(a)*230*k,{a,s:k});
   if(p.down>.5){c.save();c.fillStyle='#33406a';for(let i=0;i<5;i++){const u=(r.t*3+i/5)%1;c.globalAlpha=(1-u)*.7;c.beginPath();c.arc(p.x+(hash(i+Math.floor(r.t*3+i/5)*5)-.5)*34,p.y+u*30,2.2*(1-u)+.6,0,TAU);c.fill();}c.restore();}}
  for(const m of r.marks){const u=m.t/.9,pic=still('early'+m.prize,250,70,g=>words(g,m.prize?'JACKPOT!':'X2 COINS!',0,0,m.prize?62:52));put(c,pic,m.x-60*u,m.y-34-70*(1-(1-u)**2),{s:outBack(m.t/.16,2.6)*(m.prize?1.1:.9),alpha:1-smooth((u-.6)/.4),a:-.06});}
- drawBanner(c,'DOODLE STORM!','Smash them before they are finished!',r.t-r.stormAt,{hold:1.3});
 }
 
 // ---- Entry points for the game ----

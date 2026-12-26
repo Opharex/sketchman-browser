@@ -76,7 +76,7 @@ export const GAME_MODES=Object.freeze([
  }),
  Object.freeze({
   id:DOODLE_MODE,name:'DOODLE STORM',
-  description:'A giant pencil draws the trouble. Smash it unfinished for double coins!',
+  description:'The full course, plus more pencilled in. Smash a sketch unfinished for double coins!',
   previewSprites:Object.freeze(['HAZ_Crate_01']),
   obstacleReplacement:null,
   rule:'doodle', // mode-rules.js

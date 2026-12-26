@@ -13,8 +13,8 @@ import {inReach,catchCoin,pullCoin} from './coin-magnet.js?v=death-01';
 import {DeskTools,isDeskTool} from './desk-tools.js?v=modes-01';
 import {launchClones,moveClone} from './shadow-clone.js?v=clone-02';
 import {NormalRunDirector} from './normal-run.js?v=modes-01';
-import {CLASSIC_MODE,getGameMode,substituteHazard} from './game-modes.js?v=modes-01';
-import {createRules} from './mode-rules.js?v=modes-01';
+import {CLASSIC_MODE,getGameMode,substituteHazard} from './game-modes.js?v=doodle-02';
+import {createRules} from './mode-rules.js?v=doodle-02';
 // Pure, frame-rate independent simulation shared by the browser and Node tests.
 export const WIDTH=960, HEIGHT=640, FLOOR=492, PLAYER_X=150;
 // Segment versus expanded AABB, so fast projectiles cannot tunnel through the player.
