@@ -1,5 +1,7 @@
-import {gameOverScreen,missionRecap} from './game-over.js?v=modes-01';
-import {pauseScreen,scoresScreen,missionsScreen,controlsPage,codesPage} from './menu-pages.js?v=doodle-02';
+import {gameOverScreen,missionRecap} from './game-over.js?v=cheer-01';
+import {payMission,payOwed,takeCheers} from './mission-pay.js?v=cheer-01';
+import {missionCheer} from './mission-cheer.js?v=cheer-01';
+import {selectionBadges,pauseScreen,scoresScreen,missionsScreen,controlsPage,codesPage} from './menu-pages.js?v=cheer-01';
 import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=doodle-02';
 import {drawScarf,hasScarf,frameTie,blow} from './scarf.js?v=crew-01';
 import {drawFrostParticles} from './frost-particles.js?v=frost-inked-02';
@@ -17,7 +19,7 @@ import {createSoundPlayer} from './sound-player.js?v=death-01';
 import {DEFAULT_CONTROLS,bindControl,keyLabel} from './controls.js';
 import {setMenuFont,menuLettering} from './menu-lettering.js?v=preloaded-menus';
 import {CarouselMotion} from './carousel-motion.js';
-import {SELECTION_ORDER,drawPlayerSelection} from './player-select.js?v=modes-01';
+import {SELECTION_ORDER,drawPlayerSelection} from './player-select.js?v=cheer-01';
 import {renderMobileShop} from './mobile-shop.js?v=desk-01';
 import {createBoss,BOSS_KINDS,enemyBulletRotation,healthBar} from './boss.js?v=health-01';
 import {effectSound,EFFECT_TEXTURES} from './destruction.js';
@@ -83,7 +85,7 @@ window.visualViewport?.addEventListener('resize',resizeViewport);
 const ICON=n=>`icons/${n}.png`;
 const fmt=n=>Math.floor(n).toLocaleString();
 // One-time mission reset; leaves wallet, purchases, records and upgrades untouched.
-if(!save.missionReset20261102){save.missionIndex=[0,40,80];save.missionProgress={};save.completed=[];save.missionClaimed=[];save.missionReset20261102=true;try{localStorage.setItem(KEY,JSON.stringify(save));}catch{}}
+if(!save.missionReset20261102){save.missionCheer=[];save.missionIndex=[0,40,80];save.missionProgress={};save.completed=[];save.missionClaimed=[];save.missionReset20261102=true;try{localStorage.setItem(KEY,JSON.stringify(save));}catch{}}
 // The secret home-screen code keeps the wallet topped up after every purchase.
 const MONEY_CODE='1225',COINS_CODE='1010',CODE_COINS=10000,RESET_CODE='0000',UNLIMITED_COINS=999999999;
 function persist(){if(save.unlimited)save.coins=UNLIMITED_COINS;try{localStorage.setItem(KEY,JSON.stringify(save));}catch{storageOK=false;}}
@@ -202,7 +204,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'CROWDED!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'PAYDAY!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -721,10 +723,8 @@ function playSelect(initial=save.selected){
  const next=make('Next weapon',()=>browse(1),'selection-next');next.innerHTML='<span aria-hidden="true">›</span>';
  const action=make('Select Pistol',()=>{if(!selectionMotion.settled)return;const id=SELECTION_ORDER[selectionIndex],owned=save.unlocked.includes(id);if(owned){save.selected=id;persist();sfx('shoot',id);startRun();}else{sfx('click');if(buyWeapon(save,id)){persist();update();}else toast(`You need ${fmt(WEAPONS[id].cost-save.coins)} more coins.`);}},'selection-action');
  make('Back',()=>{sfx('click');gameModesScreen();},'selection-back');
- make('Shop',()=>{sfx('click');shop('select');},'selection-shop');
- // Reuse the game's painted buttons without interfering with weapon browsing.
- const missionsButton=artButton('Missions',missionScreen,'selection-missions');
- panel.append(missionsButton);
+ advanceMissions();
+ selectionBadges({panel,rows:missionDisplayRows(missions,save),missions:()=>{uiSound('sticker');missionScreen();},shop:()=>{sfx('click');shop('select');}});
  panel.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','a','A','d','D'].includes(e.key)){e.preventDefault();if(e.repeat)return;browse(['ArrowLeft','a','A'].includes(e.key)?-1:1);}});
  let drag=null;panel.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const width=localRect(panel).width;drag={x:localPoint(e.clientX,e.clientY).x,y:localPoint(e.clientX,e.clientY).y,position:selectionMotion.position,lastX:localPoint(e.clientX,e.clientY).x,lastAt:e.timeStamp,velocity:0,width};selectionMotion.drag(selectionMotion.position);panel.setPointerCapture(e.pointerId);});
  panel.addEventListener('pointermove',e=>{if(!drag)return;const scale=960/drag.width,elapsed=Math.max(1,e.timeStamp-drag.lastAt);drag.velocity=-(localPoint(e.clientX,e.clientY).x-drag.lastX)*scale/(elapsed*.06);drag.lastX=localPoint(e.clientX,e.clientY).x;drag.lastAt=e.timeStamp;selectionMotion.drag(drag.position-(localPoint(e.clientX,e.clientY).x-drag.x)*scale/450);});
@@ -846,7 +846,7 @@ function airSound(type){
 }
 function event(type,amount=1,sub=0){if(type==='jump'&&sub===2){airSound('flip');type='jump2';}else if(AIR_SOUNDS[type])airSound(type);if(type==='shoot'||type==='Died')soundPlayer.stop('glide');if(world?.rules)modeEvent(type,sub);if(type==='Died')soundPlayer.stop('drum');if(TOOL_CUES[type])toolSound(type,sub);if(type==='chargeEnd')soundPlayer.stop('charge');if(type==='bossShoot')sfx('shoot',[1,2,10][sub]??1);if(type==='barrelDrop'&&!barrelTipShown){barrelTipShown=true;toast(TOOL_TIPS.barrel[world?.weapon.id]||'Whack the barrels, then hold and let go!');}if(type==='bossCatch'){if(world?.boss)sfx('boomerangCatch');}if(ERASER_SOUNDS[type])eraserSound(type);if(type==='eraserWarn')eraserTip(world.course.swipe.lane);if(type==='eraserRub')eraserTip('gap');if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(type==='coin')coinSound();if(['shoot','jump','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive','boomerangHit','boomerangCatch','pencilHit','echoLaunch','echoBurst','overheat','recharged'].includes(type))sfx(type,sub);if(type==='boomerangSpin'&&save.settings.sound)soundPlayer.play(BOOMERANG_SPIN_SOUND,save.settings.volume*(.5-.3*sub),{rate:1.12-.22*sub});if(type==='bossStart'){if(bossArtReady(nextBossSkin))bossSkin=nextBossSkin;else if(!bossArtReady(bossSkin))bossSkin=nextBossSkin;soundPlayer.preload(BOOMERANG_SOUNDS);setMusic('M_0003_Boss.wav');if(world?.mode.rule!=='bossRush')toast('BOSS INCOMING!');}if(type==='bossEnd'){setTimeout(chooseBossSkin,2500);setMusic('M_0002_InGame.wav');toast(world?.mode.id===BOMB_MODE?`CHALLENGE CLEARED! Grab ${fmt(sub)} coins!`:'Boss defeated! Grab the coins!');}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
  if(BOSS_TEST||!missions.length||!world)return;if(['GotCoin','GotHP','Ran1Meter','Glide1Meter','BossKill','FireWeapon','KilledMovingEnemy','DestroyedStaticHazard','PlayGame'].includes(type))save.totals[type]=(save.totals[type]||0)+amount;
- for(const m of activeMissions()){if(save.completed.includes(m.id)||pendingMission.includes(m.id)||!missionEligible(m,type,sub))continue;const key=String(m.id);let inc=amount;if(type==='Died')inc=m.target;save.missionProgress[key]=(save.missionProgress[key]||0)+inc;if(save.missionProgress[key]>=m.target){pendingMission.push(m.id);save.completed.push(m.id);sfx('complete');toast(`Mission complete!\n${m.text}\nClaim +${fmt(m.reward)} coins in Missions`);persist();}}
+ for(const m of activeMissions()){if(save.completed.includes(m.id)||pendingMission.includes(m.id)||!missionEligible(m,type,sub))continue;const key=String(m.id);let inc=amount;if(type==='Died')inc=m.target;save.missionProgress[key]=(save.missionProgress[key]||0)+inc;if(save.missionProgress[key]>=m.target){pendingMission.push(m.id);save.completed.push(m.id);const paid=payMission(save,m);sfx('complete');toast(`Mission complete!\n${m.text}\n+${fmt(paid)} coins`);persist();}}
 }
 const ERASER_SOUNDS={eraserRub:['S_0066_EraserRub.wav',.42],eraserSwipe:['S_0067_EraserSwipe.wav',.75],eraserWarn:['S_0068_EraserWarn.wav',.7],pit:['S_0069_PitBounce.wav',.7]};
 const ERASER_SOUND_URLS=Object.values(ERASER_SOUNDS).map(([f])=>'assets/Sounds/Sfx/'+f);
@@ -911,6 +911,7 @@ function finishRun(abandon=false){if(!world||ended)return;ended=true;if(BOSS_TES
  function gameOver(){
   state='over';resetInput();gameOverView={page:'result',newBest:false,fresh:true};
   const best=world.mode.id===CLASSIC_MODE?save.best:save.modeRecords?.[world.mode.id]?.best??0;
+  if(!tutorial){advanceMissions();gameOverView.cheers=takeCheers(save,missions);if(gameOverView.cheers.length)gameOverView.page='cheer';persist();}
   gameOverView.best=Math.floor(best);gameOverView.newBest=!tutorial&&runScore(world)>=1&&Math.floor(runScore(world))>=Math.floor(best);
   gameOverControls();
  }
@@ -918,6 +919,11 @@ function gameOverControls(){
  ui.innerHTML='';soundPlayer.preload(UI_SOUND_URLS);
  const page=name=>{gameOverView.page=name;uiSound('page');gameOverControls();};
  const go=fn=>()=>{uiSound('scribble');fn();};
+ if(gameOverView.page==='cheer'){
+  const [now,later]=[gameOverView.cheers.slice(0,3),gameOverView.cheers.slice(3)];
+  cheer(now,()=>{gameOverView.cheers=later;if(!later.length)gameOverView.page='result';gameOverControls();},gameOverView.cheers);
+  return;
+ }
  if(gameOverView.page==='missions'){
   missionRecap({ui,rows:missionDisplayRows(missions,save),next:()=>page('result'),
    tally:pendingMission.length?`${pendingMission.length} completed this run · ${save.completed.length}/${missions.length} overall`:`${save.completed.length}/${missions.length} missions completed`});
@@ -967,17 +973,19 @@ function shop(from=returnState){
  });
 }
 function equip(id){const group=id.startsWith('head')?'head':id.toLowerCase().includes('armor')?'armor':id.toLowerCase().includes('power')?'power':null;if(group)save.equipped=save.equipped.filter(x=>!(group==='head'?x.startsWith('head'):group==='armor'?x.toLowerCase().includes('armor'):x.toLowerCase().includes('power')));save.equipped.push(id);}
- function claimMission(id){
-  const mission=missions[id];
-  if(!mission||!save.completed.includes(id)||save.missionClaimed?.includes(id))return false;
-  save.missionClaimed??=[];save.missionClaimed.push(id);
-  save.coins+=mission.reward;persist();sfx('coin');return {balance:Math.floor(save.coins)};
+ // The purse starts short by whatever is still waiting to fly into it.
+ function cheer(list,done,waiting){
+  missionCheer({ui,missions:list,play:uiSound,done,balance:Math.floor(save.coins)-waiting.slice(list.length).reduce((sum,m)=>sum+m.reward,0),
+   nextFor:m=>missions[save.missionIndex[m.group]]||null});
  }
- function missionScreen(quiet){
-  state='missions';resetInput();advanceMissions();persist();pageBackdrop();if(quiet!==true)uiSound('page');
+ function missionScreen(waiting){
+  state='missions';resetInput();advanceMissions();pageBackdrop();
+  const list=Array.isArray(waiting)?waiting:takeCheers(save,missions);persist();
+  if(list.length){cheer(list.slice(0,3),()=>missionScreen(list.slice(3)),list);return;}
+  uiSound('page');
   const backToWeapons=()=>playSelect(SELECTION_ORDER[selectionIndex]);
-  missionsScreen({ui,rows:missionDisplayRows(missions,save),balance:Math.floor(save.coins),claimed:save.missionClaimed?.length||0,total:missions.length,
-   play:uiSound,back:backToWeapons,claim:claimMission,done:()=>{if(state==='missions'&&ui.querySelector('[aria-label="Your missions"]'))missionScreen(true);}});
+  missionsScreen({ui,rows:missionDisplayRows(missions,save),balance:Math.floor(save.coins),done:save.missionClaimed?.length||0,total:missions.length,
+   play:uiSound,back:backToWeapons});
  }
  function scores(initialMode=CLASSIC_MODE){
   state='scores';resetInput();pageBackdrop();uiSound('page');
@@ -1108,7 +1116,7 @@ async function boot(){try{
  const skinReady=need(4,ensureSkinAtlas(selectedSkin).catch(error=>{console.error('Saved skin art unavailable:',error);selectedSkin=DEFAULT_SKIN;}));
  const portraitReady=need(1,loadMenuPortrait(selectedSkin).then(im=>{if(im)menuPortraitImages.set(selectedSkin,im);}).catch(e=>console.error('Menu portrait unavailable:',e)));
  const [spriteData,missionData,patternData,menuFont]=await Promise.all([need(1,json('assets/sprites.json?v=desk-01')),need(1,json('assets/missions.json')),need(1,json('assets/normal-patterns.json')),need(1,loadImage('assets/Graphics/Fonts/S1_Dialogs22_1.png')),need(6,loadPack('menu',assets)),skinReady,portraitReady]);
- sprites=spriteData;missions=missionData;normalData=patternData;
+ sprites=spriteData;missions=missionData;if(payOwed(save,missions))persist();normalData=patternData;
  soundPlayer.preload(INTRO_SOUNDS);
  releaseInactiveAtlases(selectedSkin);prepareCoinArtwork();setMenuFont(menuFont);prepareMenus();updateControlHint();
  $('#progress').value=100;$('#loadStatus').textContent='Ready';await introReady;fullscreenCheckDuringLoading();

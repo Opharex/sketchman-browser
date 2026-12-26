@@ -55,7 +55,7 @@
 .selection-prev{left:0;top:13%;width:22%;height:66%}.selection-next{right:0;top:13%;width:22%;height:66%}
 .selection-prev span,.selection-next span{position:absolute;top:37%;font-size:clamp(25px,5vw,58px);text-shadow:0 1px 3px #fff;opacity:.7}
 .selection-prev span{left:8%}.selection-next span{right:8%}.weapon-selection button:disabled{visibility:hidden}
-.selection-action{left:53.5%;top:61%;width:20%;height:13.5%}.selection-back{left:1.5%;top:84%;width:11.5%;height:15%}.selection-shop{left:75%;top:84%;width:24%;height:15%}
+.selection-action{left:53.5%;top:61%;width:20%;height:13.5%}.selection-back{left:1.5%;top:84%;width:11.5%;height:15%}
 .selection-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 #frame:has(.weapon-selection) #mobileFullscreen{display:none}
 /* Controls use original blue button art and the APK's hand-drawn glyph atlas. */
@@ -180,14 +180,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 
 
-/* A painted Missions button on the existing weapon-selection bottom row. */
-.weapon-selection .selection-missions.menu-art-button{
- position:absolute;left:auto;right:2%;bottom:18%;width:23%;height:12.5%;
- min-width:0;min-height:0;z-index:3
-}
-.weapon-selection .selection-missions.menu-art-button .menu-lettering{
- height:70%;max-height:85%;max-width:88%
-}
 /* Independent Classic / Oops All Bombs boards. */
  border-radius:10px;background:#d5e8ee;color:#174268;
  font:italic 800 clamp(11px,1.5vw,18px) 'Trebuchet MS',sans-serif;
@@ -290,6 +282,7 @@ html.turned .weapon-selection{touch-action:none}
 .sk-group{position:absolute;pointer-events:none}.sk-group>*{pointer-events:auto}
 .sk-over{animation:sk-drop .3s ease-out}
 .sk-pause{background:#10233a80}
+.sk-cheer{touch-action:none}.weapon-selection .sk-badge{z-index:3}
 .sk-stamp{animation:sk-slap .3s ease-out}
 .sk-shake{animation:sk-wiggle .1s linear 4}
 .sk-fly{position:absolute;pointer-events:none;object-fit:contain;z-index:3}

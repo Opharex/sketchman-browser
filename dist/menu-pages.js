@@ -74,43 +74,43 @@ export function scoresScreen({ui,modes,boardFor,initialMode,missionsDone,weaponN
  show(initialMode);
 }
 
-export function missionsScreen({ui,rows,balance,claimed,total,play,back,claim,done}){
+// The two stickers in the top corners of the weapon screen.
+export function selectionBadges({panel,rows,missions,shop}){
+ const note=inkButton(panel,30,18,204,92,'Missions',missions,(c,w,h)=>{
+  sticker(c,0,0,w,h,{...NOTE,seed:501,r:14,rim:6});tape(c,w/2,0,76,20,-.05,7);words(c,'MISSIONS',w/2,34,46,w-26);
+  // How far along each of the three goals is.
+  rows.slice(0,3).forEach((row,i)=>{const x=20+i*58,k=Math.min(1,row.progress/row.target);sticker(c,x,62,48,15,{fill:'#fffdf3',stroke:'#fffdf3',seed:505+i,r:7,rim:1});if(k>0)sticker(c,x,62,Math.max(14,48*k),15,{...GREEN,seed:505+i,r:7,rim:0});});
+ });
+ const stall=inkButton(panel,726,18,204,92,'Shop',shop,(c,w,h)=>{
+  sticker(c,0,0,w,h,{...SKY,seed:511,r:14,rim:6});
+  // A striped shop awning.
+  const flap=w/6;for(let i=0;i<6;i++){c.beginPath();c.moveTo(i*flap,2);c.lineTo((i+1)*flap,2);c.lineTo((i+1)*flap,20);c.arc(i*flap+flap/2,20,flap/2,0,Math.PI);c.closePath();c.fillStyle=i%2?'#fffdf3':'#e8584c';c.fill();c.strokeStyle=INK;c.lineWidth=2.6;c.stroke();}
+  icon(c,'cart',52,62,.6);words(c,'SHOP',130,64,46,112);
+ });
+ note.classList.add('sk-badge');stall.classList.add('sk-badge');
+}
+
+export function missionsScreen({ui,rows,balance,done,total,play,back}){
  const page=sheet(ui,'Your missions');
  title(page,'MISSIONS',280,400);backArrow(page,()=>{play('page');back();});
- const wallet={value:balance};
- const purse=art(page,38,32,210,58,(c,w,h)=>{sticker(c,0,0,w,h,{...CREAM,seed:261,r:26,rim:5});coin(c,32,h/2,40);say(c,wallet.value.toLocaleString(),(w+46)/2,h/2+2,28,{max:w-70});});
- purse.classList.add('balance');
+ art(page,38,32,210,58,(c,w,h)=>{sticker(c,0,0,w,h,{...CREAM,seed:261,r:26,rim:5});coin(c,32,h/2,40);say(c,balance.toLocaleString(),(w+46)/2,h/2+2,28,{max:w-70});});
  const icons=['icons/CON_Coin_01.png','icons/CHR_Run_01.png','icons/STR_ICO_WeaponA_01.png'];
  rows.forEach((row,i)=>{
   const y=118+i*140;
   art(page,46,y,868,122,(c,w,h)=>{
-   sticker(c,0,0,w,h,{...(row.completed?NOTE:CREAM),seed:271+i*8,r:16,rim:6});tape(c,4,14,66,20,-.85,i+2);
+   sticker(c,0,0,w,h,{...CREAM,seed:271+i*8,r:16,rim:6});tape(c,4,14,66,20,-.85,i+2);
    picture(c,icons[row.group]||icons[0],66,h/2,76,80);
    say(c,row.text,128,32,26,{align:'left',max:540});
    const bar=470,k=Math.min(1,row.progress/row.target);
    sticker(c,130,58,bar,22,{fill:'#fffdf3',stroke:'#fffdf3',seed:281+i,r:11,rim:2});
-   if(k>0)sticker(c,130,58,Math.max(22,bar*k),22,{...(row.completed?GREEN:BLUE),seed:281+i,r:11,rim:0,hatch:.9});
-   say(c,row.completed?'Complete!':`${row.progress.toLocaleString()} / ${row.target.toLocaleString()}  ·  ${row.cumulative?'across runs':'in one run'}`,128,101,19,{align:'left',color:row.completed?'#1d7a33':'#2d5d86'});
-   const rx=row.completed?652:w-84;say(c,'+'+row.reward.toLocaleString(),rx,row.completed?44:h/2,28,{max:96});coin(c,rx,row.completed?84:h/2+36,row.completed?36:30);
+   if(k>0)sticker(c,130,58,Math.max(22,bar*k),22,{...BLUE,seed:281+i,r:11,rim:0,hatch:.9});
+   say(c,`${row.progress.toLocaleString()} / ${row.target.toLocaleString()}  ·  ${row.cumulative?'across runs':'in one run'}`,128,101,19,{align:'left',color:'#2d5d86'});
+   say(c,'+'+row.reward.toLocaleString(),w-84,h/2,28,{max:96});coin(c,w-84,h/2+36,30);
   });
   hidden(page,'p',`${row.text} ${row.progress} of ${row.target}, reward ${row.reward}`);
-  if(!row.completed)return;
-  const b=chip(page,762,y+27,136,68,'Collect '+row.reward+' coins',()=>{
-   const paid=claim(row.id);if(!paid)return;
-   b.disabled=true;b.classList.add('sk-spent');play('sticker');
-   const before=wallet.value,after=paid.balance;
-   for(let n=0;n<9;n++){
-    const fly=document.createElement('img');fly.src=icons[0];fly.alt='';fly.className='sk-fly';place(fly,812,y+42,36,36);page.append(fly);
-    const move=fly.animate?.([{},{left:'5%',top:'6.5%',transform:'rotate(360deg)'}],{duration:520,delay:n*55,easing:'cubic-bezier(.5,-.3,.6,1)',fill:'forwards'});
-    const land=()=>{fly.remove();wallet.value=n===8?after:Math.round(before+(after-before)*(n+1)/9);purse.firstChild.paint();play('tick',false,1+n*.07);};
-    if(move)move.onfinish=land;else land();
-   }
-   setTimeout(done,1200);
-  },{text:'GET!',colors:GREEN,seed:291+i,size:46});
-  b.classList.add('sk-pulse');
  });
  if(!rows.length)art(page,190,200,580,220,(c,w,h)=>{sticker(c,0,0,w,h,{...NOTE,seed:295});words(c,'ALL DONE!',w/2,86,100,w-40);say(c,'Every mission is complete.',w/2,166,28);});
- art(page,60,546,500,62,(c,w,h)=>say(c,`${claimed} / ${total} missions claimed`,w/2,h/2,24,{halo:true}));
+ art(page,60,546,500,62,(c,w,h)=>say(c,`${done} / ${total} missions completed`,w/2,h/2,24,{halo:true}));
  chip(page,600,544,300,66,'Back to weapons',()=>{play('page');back();},{glyph:'gun',text:'WEAPONS',seed:297,size:40});
 }
 

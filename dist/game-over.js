@@ -53,7 +53,7 @@ export function missionRecap({ui,rows,tally,next}){
    const y=128+i*96;
    sticker(c,28,y,w-56,80,{...(row.completed?NOTE:CREAM),seed:167+i*6,r:14,rim:4});
    say(c,row.text,52,y+27,23,{align:'left',max:450});
-   say(c,row.completed?'Complete! Collect it in Missions':row.progress.toLocaleString()+' / '+row.target.toLocaleString(),52,y+57,19,{align:'left',color:row.completed?'#1d7a33':'#2d5d86'});
+   say(c,row.completed?'Complete! Coins collected':row.progress.toLocaleString()+' / '+row.target.toLocaleString(),52,y+57,19,{align:'left',color:row.completed?'#1d7a33':'#2d5d86'});
    say(c,'+'+row.reward.toLocaleString(),w-92,y+41,28,{align:'right'});coin(c,w-62,y+40,42);
   });
  });

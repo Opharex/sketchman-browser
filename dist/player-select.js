@@ -20,5 +20,5 @@ export function drawPlayerSelection({index,position=index,weapons,save,t,draw,te
   at(owned?'PLS_PlayerSelection_Select_01':'PLS_PlayerSelection_Unlock_01',120,145);
  }
  const id=SELECTION_ORDER[Math.max(0,Math.min(SELECTION_ORDER.length-1,Math.round(position)))];const lines=SELECTION_DESCRIPTIONS[id];text(lines[0],480,575,22,'#173f68','center');text(lines[1],480,604,22,'#173f68','center');
- draw('IMM_BackButton_01',68,585);draw('PLS_ShopOFF_01',835,585);
+ draw('IMM_BackButton_01',68,585);
 }
