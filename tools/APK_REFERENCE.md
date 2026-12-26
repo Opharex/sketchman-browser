@@ -176,10 +176,8 @@ Clone details (`shadow-clone.js`, `clone-art.js`): one is drawn, additively, as 
 player's height each update; it becomes Run when he lands, and Roll only when he leaves the ground while it is running. Trail and blast are the two .par emitters.
 One deliberate change: firing it does not end his glide or start a roll, and does not cost him his remaining jumps.
 
-Jumping was compared step by step with `the.a(float)` / `the.b(int)`: heights, air times and glides match. The APK's air rules are
-kept for its own guns: no further jump or glide after pressing fire in mid-air until landing (`bf`), and built-up fall speed (`bd`) carries into a second jump.
-Left out at the owner's request: jumping dropping a held trigger. Held fire carries on through jumps and glides and does not count as an air shot.
-Super Sketchman and weapons 10-14 are exempt (`World.apkGun`).
+Jumping was compared step by step with `the.a(float)` / `the.b(int)`: heights, air times and glides match. Built-up fall speed (`bd`) carries
+into a second jump, as there. Left out at the owner's request: losing further jumps and glides after a mid-air shot (`bf`), and jumping dropping a held trigger.
 
 ## Damage, coin drops and Game Over
 
