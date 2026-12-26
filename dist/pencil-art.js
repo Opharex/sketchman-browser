@@ -1,7 +1,7 @@
 // Draws the Giant Pencil: the two-handed swing, its smear, and the blue ink outlines.
-import {frameOf} from './animation.js?v=pencil-01';
-import {PENCIL,pencilPose,poseHand,airRing,airTurn} from './pencil-swing.js?v=pencil-03';
-import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=pencil-01';
+import {frameOf} from './animation.js?v=desk-01';
+import {PENCIL,pencilPose,poseHand,airRing,airTurn} from './pencil-swing.js?v=desk-01';
+import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=desk-01';
 const V='?v=pencil-01',D=Math.PI/180,CELL=[152,42],PIVOT=[44,21],sprites=new Map(),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);};
 const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s);};
 export async function ensurePencilArt(skin){
@@ -9,7 +9,7 @@ export async function ensurePencilArt(skin){
 }
 export const pencilReady=skin=>sprites.has(skin)&&!!armSheet(skin);
 function pencil(c,skin,x,y,a,{layer=0,scale=1,alpha=1}={}){const im=sprites.get(skin);if(!im)return;c.save();c.translate(x,y);c.rotate(a);c.scale(scale,scale);c.globalAlpha*=alpha;c.drawImage(im,0,layer*im.height/2,im.width,im.height/2,-PIVOT[0],-PIVOT[1],...CELL);c.restore();}
-function part(c,{sheet,rig},bone,layer,x,y,a){const q=rig.scale,[w,h]=rig.part;c.save();c.translate(x,y);c.rotate(a);c.drawImage(sheet,(bone*4+layer)*w*q,rig.partY*q,w*q,h*q,-rig.pivot[0],-rig.pivot[1],w,h);c.restore();}
+export function part(c,{sheet,rig},bone,layer,x,y,a){const q=rig.scale,[w,h]=rig.part;c.save();c.translate(x,y);c.rotate(a);c.drawImage(sheet,(bone*4+layer)*w*q,rig.partY*q,w*q,h*q,-rig.pivot[0],-rig.pivot[1],w,h);c.restore();}
 // Elbow for a hand position; the hand is pulled in if it is out of reach.
 export function reachArm(from,to,bone,side){
  const dx=to[0]-from[0],dy=to[1]-from[1],d=clamp(Math.hypot(dx,dy),.5,bone*2-.05),base=Math.atan2(dy,dx),a=base+side*Math.acos(d/2/bone),e=[from[0]+Math.cos(a)*bone,from[1]+Math.sin(a)*bone],h=[from[0]+Math.cos(base)*d,from[1]+Math.sin(base)*d];
@@ -27,8 +27,9 @@ function smear(c,skin,swing,shoulder,run){
  c.restore();
 }
 // The somersault: a pencilled ring marks everything he can reach, and the bold smear chases the point round it.
-function airSmear(c,skin,t,reach){
- if(t<.02||t>.36)return;const [dark,bright]=SWOOSH[skin]||SWOOSH.default,{cx,cy,rx,ry}=airRing(reach),turn=airTurn(t)*D,fade=1-smooth((t-.21)/.15),show=smooth((t-.02)/.035),n=72,start=.02;
+const airSmear=(c,skin,t,reach)=>ringSmear(c,skin,t,airRing(reach),airTurn(t)*D);
+export function ringSmear(c,skin,t,{cx,cy,rx,ry},turn){
+ if(t<.02||t>.36)return;const [dark,bright]=SWOOSH[skin]||SWOOSH.default,fade=1-smooth((t-.21)/.15),show=smooth((t-.02)/.035),n=72,start=.02;
  const at=(a,k)=>[cx*k+Math.cos(a)*rx*k,cy*k+Math.sin(a)*ry*k],band=(from,to,k0,k1,color,alpha,taper=false)=>{c.globalAlpha=alpha;c.fillStyle=color;c.beginPath();for(let i=0;i<=n;i++){const p=at(from+(to-from)*i/n,k1);i?c.lineTo(...p):c.moveTo(...p);}for(let i=n;i>=0;i--)c.lineTo(...at(from+(to-from)*i/n,k1-(k1-k0)*(taper?i/n:1)));c.closePath();c.fill();};
  c.save();c.lineCap=c.lineJoin='round';
  // the whole edge, front and back, for as long as it can hit
@@ -57,7 +58,7 @@ export function drawPencilRunner(c,skin,x,y,{swing=null,run,air=false,scale=1,re
  arm(near,sh,2);arm(near,sh,3);c.restore();return true;
 }
 // In the air between swings he keeps his own jump, roll and glide drawings.
-const HANDS=[[104,90],[100,92],[95,89],[89,81],[81,71],[74,22],[82,22],[92,24],[92,29],[94,34],[93,43],[94,49],[92,55],[90,65]];
+export const HANDS=[[104,90],[100,92],[95,89],[89,81],[81,71],[74,22],[82,22],[92,24],[92,29],[94,34],[93,43],[94,49],[92,55],[90,65]];
 export function drawPencilTucked(c,skin,frame,x,y,t){
  const n=Number(frame.slice(-2));if(frame.startsWith('CHR_Roll_')){pencil(c,skin,x-Math.cos(t*20)*24,y-Math.sin(t*20)*24,t*20);return;}
  if(frame.startsWith('CHR_Glide_')){pencil(c,skin,x+22,y+12,-.06+Math.sin(t*9)*.03);return;}
@@ -96,7 +97,7 @@ export function drawEcho(c,o,t,picture){
  else o.trail=null;
  c.save();c.translate(x,y);const spin=o.shot?(o.state==='hunt'?(o.angle||0)+(o.source.kind==='boomerang'?t*22:0):t*3+o.seed):o.state==='hunt'?o.t*13:Math.sin(t*2.7+o.seed*2)*.16;c.rotate(spin);c.scale(size,size);c.drawImage(p.canvas,-p.w/2,-p.h/2,p.w,p.h);c.restore();
 }
-function star(c,x,y,r,n,seed,fill,ink,lw){c.beginPath();for(let i=0;i<n*2;i++){const a=i/n*Math.PI+seed,l=r*(i%2?.52:1)*(1+.3*(hash(seed*9+i)-.5));c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);}c.closePath();c.lineJoin='round';if(ink){c.strokeStyle='#ffffff';c.lineWidth=lw+5;c.stroke();}c.fillStyle=fill;c.fill();if(ink){c.strokeStyle=ink;c.lineWidth=lw;c.stroke();}}
+export function star(c,x,y,r,n,seed,fill,ink,lw){c.beginPath();for(let i=0;i<n*2;i++){const a=i/n*Math.PI+seed,l=r*(i%2?.52:1)*(1+.3*(hash(seed*9+i)-.5));c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);}c.closePath();c.lineJoin='round';if(ink){c.strokeStyle='#ffffff';c.lineWidth=lw+5;c.stroke();}c.fillStyle=fill;c.fill();if(ink){c.strokeStyle=ink;c.lineWidth=lw;c.stroke();}}
 export function drawInkBurst(c,b){
  const pop=b.kind==='pop',life=pop?.42:.24,u=b.t/life;if(u>=1)return;const e=1-(1-u)**2.4;c.save();c.lineCap='round';
  if(!pop){c.globalAlpha=1-u*u;star(c,b.x,b.y,20+26*e,8,b.x*.01,'#ffffff','#1b34aa',2.6);for(let i=0;i<8;i++){const a=i/8*6.283+.3;c.strokeStyle=i%2?'#1b34aa':'#4fb0ff';c.lineWidth=3*(1-u)+.6;c.beginPath();c.moveTo(b.x+Math.cos(a)*(26+34*e),b.y+Math.sin(a)*(26+34*e));c.lineTo(b.x+Math.cos(a)*(36+50*e),b.y+Math.sin(a)*(36+50*e));c.stroke();}c.restore();return;}

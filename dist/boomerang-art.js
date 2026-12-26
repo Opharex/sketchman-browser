@@ -1,5 +1,5 @@
 // Draws the boomerang and the live-animated throwing arm for every skin.
-import {frameOf} from './animation.js?v=pencil-01';
+import {frameOf} from './animation.js?v=desk-01';
 import {BOOMERANG,armPose,armPoints,boomerangAt,boomerangSpin} from './boomerang-flight.js';
 const ROOT='boomerang/',VERSION='boss-02',D=Math.PI/180;
 let rig=null;const items=new Map();const sheets=new Map(),loading=new Map();

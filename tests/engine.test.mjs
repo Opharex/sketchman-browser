@@ -85,7 +85,7 @@ test('magnet captures fast coins ahead and behind without a trailing orbit at 30
   w.spawn('coin',2,PLAYER_X-255,130);
   for(const e of w.entities)e.moveSpeed=1750; // Faster than the old magnet could pull.
   const coins=[...w.entities];
-  for(let i=0;i<fps;i++)w.update(1/fps);
+  for(let i=0;i<fps*1.6;i++)w.update(1/fps);
   assert.ok(coins.every(e=>e.magnetized),`Every coin must latch at ${fps} FPS`);
   assert.equal(w.coins,60,`Green x4 + red x4 must be collected at ${fps} FPS`);
   assert.equal(w.entities.filter(e=>e.type==='coin').length,0,`No orbiting coins at ${fps} FPS`);

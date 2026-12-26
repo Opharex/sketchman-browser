@@ -9,7 +9,7 @@ export const PENCIL=Object.freeze({
  reach:138,           // ahead of the runner; grows with the run's speed
  behind:62,above:132,below:6,
  limit:8,             // outlines circling at once
- hold:.55,            // shortest time an outline circles before it leaves
+ holdStart:.24,charge:.32,stagger:.07,buffer:.15, // a long press winds the ring up; letting go sends them one after another
  bossHit:Object.freeze({object:190,barrel:240,boomerang:220,shot:62,burst:38}),
  bulletHit:150,
  barrelFirst:1.4,barrelRest:2,           // seconds before the first, and after each one
@@ -26,8 +26,8 @@ export function ringHits(x,y,ring,l,t,r,b){
 }
 export const airTurn=t=>360*(1-(1-clamp((t-.02)/.21))**1.7);
 // Slots on a tilted ring round the chest; z>0 is in front of him.
-export function orbitAt(t,slot,count,y){
- const a=t*2.6+slot/Math.max(1,count)*2*Math.PI,r=count>5?90:78;
+export function orbitAt(t,slot,count,y,charge=0){
+ const a=t*2.6+slot/Math.max(1,count)*2*Math.PI,r=(count>5?90:78)*(1-.24*charge);
  return {x:150+Math.cos(a)*r,y:y-74+Math.sin(a)*24-Math.cos(a)*15+Math.sin(t*3.1+slot*2)*4,z:Math.sin(a)};
 }
 export const flightTime=d=>.24+d/1700;

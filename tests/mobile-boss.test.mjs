@@ -13,7 +13,7 @@ test('grounded pistol shots miss the driver, while jumping shots can hit',()=>{
  for(let i=0;i<120;i++)w.update(1/60);const hp=w.boss.hp;for(let i=0;i<180;i++)w.update(1/60);assert.equal(w.boss.hp,hp);
 });
 test('every ranged weapon can damage the driver from an airborne firing position',()=>{
- for(const weapon of WEAPONS.filter(w=>w.id!==11)){const w=combat(weapon.id);w.jump();for(let i=0;i<6;i++)w.update(1/60);w.shoot();for(let i=0;i<120;i++)w.update(1/60);assert.ok(w.boss.hp<1e6,weapon.name);}
+ for(const weapon of WEAPONS.filter(w=>w.id<11)){const w=combat(weapon.id);w.jump();for(let i=0;i<6;i++)w.update(1/60);w.shoot();for(let i=0;i<120;i++)w.update(1/60);assert.ok(w.boss.hp<1e6,weapon.name);}
 });
 test('boss keeps taking jumping damage throughout prolonged fights at different frame rates',()=>{
  for(const fps of [20,30,60,120]){

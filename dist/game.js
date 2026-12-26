@@ -4,9 +4,9 @@ import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-
 import {drawFrostParticles} from './frost-particles.js?v=frost-inked-02';
 import {EmberTrail,drawEmberPreview} from './ember-trail.js?v=obsidian-ember-inked-02';
 import {BOSS_SHOT_SOUND,BOSS_COCK_SOUND} from './boss-shot-animation.js?v=boss-02';
-import {ensureBossArt,bossArtReady,drawBoss,drawBossDeath,drawBossBoomerang} from './boss-figure.js?v=pencil-02';
+import {ensureBossArt,bossArtReady,drawBoss,drawBossDeath,drawBossBoomerang} from './boss-figure.js?v=desk-01';
 import {ensureEraserArt,withoutRubbed,drawRubbed,drawRubbingEraser,drawSwipe,drawEraserCard} from './eraser-art.js?v=boss-02';
-import {UI_IMAGE_URLS} from './ui-assets.js?v=quick-01';
+import {UI_IMAGE_URLS} from './ui-assets.js?v=desk-01';
 import {preloadUiImages} from './ui-preload.js';
 import {createNotebookIntro,loadIntroArt,INTRO_SOUNDS} from './notebook-intro.js?v=quick-01';
 import {fitViewport,bindTouchControls,localPoint,localRect,allowTurn} from './mobile.js?v=apk-07';
@@ -14,25 +14,28 @@ import {createSoundPlayer} from './sound-player.js?v=apk-01';
 import {DEFAULT_CONTROLS,bindControl,keyLabel} from './controls.js';
 import {setMenuFont,menuLettering} from './menu-lettering.js?v=preloaded-menus';
 import {CarouselMotion} from './carousel-motion.js';
-import {SELECTION_ORDER,drawPlayerSelection} from './player-select.js?v=pencil-01';
-import {renderMobileShop} from './mobile-shop.js?v=pencil-01';
+import {SELECTION_ORDER,drawPlayerSelection} from './player-select.js?v=desk-01';
+import {renderMobileShop} from './mobile-shop.js?v=desk-01';
 import {createBoss,BOSS_KINDS,enemyBulletRotation,healthBar} from './boss.js?v=pencil-02';
 import {effectSound,EFFECT_TEXTURES} from './destruction.js';
 import {drawParticle} from './particle-renderer.js';
-import {frameOf,frameName,playerFrame,framePlacement,enemyFrame} from './animation.js?v=pencil-01';
+import {frameOf,frameName,playerFrame,framePlacement,enemyFrame} from './animation.js?v=desk-01';
 import {BOOMERANG,showcase} from './boomerang-flight.js';
-import {ensureBoomerangArt,boomerangReady,drawThrower,drawTucked,drawFlight,drawStick,worldFlightPath} from './boomerang-art.js?v=pencil-01';
-import {PENCIL,HEAT,pencilShowcase} from './pencil-swing.js?v=pencil-03';
-import {ensurePencilArt,pencilReady,drawPencilRunner,drawPencilTucked,outlineOf,drawEcho,drawInkBurst,drawRecharge} from './pencil-art.js?v=pencil-03';
+import {ensureBoomerangArt,boomerangReady,drawThrower,drawTucked,drawFlight,drawStick,worldFlightPath} from './boomerang-art.js?v=desk-01';
+import {PENCIL,HEAT,pencilShowcase} from './pencil-swing.js?v=desk-01';
+import {coinTrail,drawPickup} from './coin-magnet.js?v=desk-01';
+import {STAPLER,RULER,GLOVE,isDeskTool,deskShowcase} from './desk-tools.js?v=desk-01';
+import {ensureDeskArt,deskReady,drawDeskRunner,drawDeskTucked,drawCover,drawFlung,drawToolMark,drawTension,drawPunches} from './desk-art.js?v=desk-01';
+import {ensurePencilArt,pencilReady,drawPencilRunner,drawPencilTucked,outlineOf,drawEcho,drawInkBurst,drawRecharge} from './pencil-art.js?v=desk-01';
 import {sceneryTile} from './normal-run.js';
 import {optionsScreen,resetScreen,aboutScreen} from './options-screen.js?v=sketch-02';
-import {skinsScreen as skinsPage} from './skins-screen.js?v=quick-01';
+import {skinsScreen as skinsPage} from './skins-screen.js?v=desk-01';
 import {SKINS,DEFAULT_SKIN,getSkin,cosmeticFrame} from './skins.js?v=quick-01';
 import {MENU_PORTRAIT_FRAME,MENU_PORTRAIT_IDS,choosePortrait,loadMenuPortrait} from './menu-portraits.js?v=quick-01';
 import {loadPack,loadImage,missingArt,breathe} from './art-loader.js?v=quick-01';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,loadWeaponPoses,prefetchSkin,releaseInactiveAtlases,getAtlasFrame} from './skin-atlas.js?v=quick-01';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=pencil-03';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=desk-01';
 import {COIN_BOOST_DURATION} from './coin-system.js';
 import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord} from './game-modes.js?v=boss-03';
 import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=boss-03';
@@ -82,9 +85,28 @@ const MONEY_CODE='1225',UNLIMITED_COINS=999999999;
 function persist(){if(save.unlimited)save.coins=UNLIMITED_COINS;try{localStorage.setItem(KEY,JSON.stringify(save));}catch{storageOK=false;}}
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2600);}
 const soundPlayer=createSoundPlayer();
-const soundNames={shoot:['S_0002_GunFire.wav','S_0003_ShotgunFire.wav','S_0004_SMGFire.wav','S_0005_Rpg2.wav','S_0038_ShootArrow.wav','S_0002_GunFire.wav','S_0005_Rpg2.wav','S_0048_ShockwaveGun.wav','S_0049_Shockwave2.wav','S_0049_Shockwave2.wav','S_0050_BoomerangThrow.wav','S_0070_PencilSwing.wav'],pencilHit:'S_0071_PencilHit.wav',echoLaunch:'S_0072_InkLaunch.wav',echoBurst:'S_0073_InkBurst.wav',overheat:'S_0074_Overheat.wav',recharged:'S_0075_Recharged.wav',coin:'S_0016_Coin2.wav',jump:'S_0011_Jump.wav',hit:'S_0009_DryThump.wav',explosion:'S_0015_Explosion2.wav',health:'S_0037_PowerupHP.wav',shield:'S_0047_Invincible.wav',coinBoost:'S_0037_PowerupHP.wav',revive:'S_0046_Resurect.wav',complete:'S_0040_MissionDone.wav',click:'S_0001_Click.wav',arrowExplode:'S_0039_ArrowExplode.wav',boomerangHit:'S_0052_BoomerangHit.wav',boomerangCatch:'S_0053_BoomerangCatch.wav'};
+const soundNames={shoot:['S_0002_GunFire.wav','S_0003_ShotgunFire.wav','S_0004_SMGFire.wav','S_0005_Rpg2.wav','S_0038_ShootArrow.wav','S_0002_GunFire.wav','S_0005_Rpg2.wav','S_0048_ShockwaveGun.wav','S_0049_Shockwave2.wav','S_0049_Shockwave2.wav','S_0050_BoomerangThrow.wav','S_0070_PencilSwing.wav','S_0076_StaplerChomp.wav','S_0084_RulerTwang.wav','S_0089_PunchHit.wav'],pencilHit:'S_0071_PencilHit.wav',echoLaunch:'S_0072_InkLaunch.wav',echoBurst:'S_0073_InkBurst.wav',overheat:'S_0074_Overheat.wav',recharged:'S_0075_Recharged.wav',coin:'S_0016_Coin2.wav',jump:'S_0011_Jump.wav',hit:'S_0009_DryThump.wav',explosion:'S_0015_Explosion2.wav',health:'S_0037_PowerupHP.wav',shield:'S_0047_Invincible.wav',coinBoost:'S_0037_PowerupHP.wav',revive:'S_0046_Resurect.wav',complete:'S_0040_MissionDone.wav',click:'S_0001_Click.wav',arrowExplode:'S_0039_ArrowExplode.wav',boomerangHit:'S_0052_BoomerangHit.wav',boomerangCatch:'S_0053_BoomerangCatch.wav'};
 const BOOMERANG_SPIN_SOUND='assets/Sounds/Sfx/S_0051_BoomerangSpin.wav';
-const PENCIL_SOUNDS=['S_0070_PencilSwing.wav','S_0071_PencilHit.wav','S_0072_InkLaunch.wav','S_0073_InkBurst.wav'].map(n=>'assets/Sounds/Sfx/'+n),HEAT_SOUNDS=['S_0074_Overheat.wav','S_0075_Recharged.wav'].map(n=>'assets/Sounds/Sfx/'+n);
+const PENCIL_SOUNDS=['S_0070_PencilSwing.wav','S_0071_PencilHit.wav','S_0072_InkLaunch.wav','S_0073_InkBurst.wav','S_0090_BandStretch.wav','S_0079_SpringReady.wav'].map(n=>'assets/Sounds/Sfx/'+n),HEAT_SOUNDS=['S_0074_Overheat.wav','S_0075_Recharged.wav'].map(n=>'assets/Sounds/Sfx/'+n);
+// Stapler, ruler and glove: [file, volume, playback rate], where each may depend on the event's extra number.
+const TOOL_CUES={
+ echoWind:['S_0090_BandStretch',.35,()=>.7],echoArmed:['S_0079_SpringReady',.4,()=>1.15],
+ stapleSnap:['S_0076_StaplerChomp',.55],stapled:['S_0077_StapleIn',.75,n=>.94+.09*n],staplerWind:['S_0078_SpringWind',.5],staplerArmed:['S_0079_SpringReady',.6],stapleLaunch:['S_0080_StapleLaunch',.85,n=>1.12-.07*n],coverBlock:['S_0081_CoverBlock',.6],coverBreak:['S_0082_CoverBreak',.65],
+ rulerBend:['S_0083_RulerBend',.5],rulerReady:['S_0079_SpringReady',.42,()=>1.3],rulerTwang:[p=>p<.42?'S_0085_RulerSlap':'S_0084_RulerTwang',p=>.45+.4*p,p=>p<.42?1:1.14-.14*p],rulerHit:[n=>n===2?'S_0087_RulerPing':'S_0086_RulerHit',n=>n?.75:.6,n=>n===1?.92:1.1],
+ punchSwing:['S_0088_PunchSwing',.4],punchHit:['S_0089_PunchHit',.7,n=>.94+.12*n],gloveLoaded:['S_0091_GloveLoaded',.5],comboLost:['S_0062_Tick',.35,()=>.7],giantWind:['S_0090_BandStretch',.6],giantLaunch:['S_0092_GiantLaunch',.85],giantHit:['S_0093_GiantHit',n=>n?.95:.8],bandSnap:['S_0094_BandSnap',.6],toolSmash:['S_0095_Smash',n=>n?.9:.6]
+};
+const TOOL_SOUNDS={12:['S_0076_StaplerChomp','S_0077_StapleIn','S_0078_SpringWind','S_0079_SpringReady','S_0080_StapleLaunch','S_0081_CoverBlock','S_0082_CoverBreak','S_0095_Smash'],13:['S_0083_RulerBend','S_0079_SpringReady','S_0084_RulerTwang','S_0085_RulerSlap','S_0086_RulerHit','S_0087_RulerPing','S_0095_Smash'],14:['S_0088_PunchSwing','S_0089_PunchHit','S_0090_BandStretch','S_0091_GloveLoaded','S_0062_Tick','S_0092_GiantLaunch','S_0093_GiantHit','S_0094_BandSnap','S_0095_Smash']};
+let coinRun=0,coinAt=0;
+function coinSound(){
+ const at=performance.now();if(at-coinAt<28)return;coinRun=at-coinAt<260?Math.min(14,coinRun+1):0;coinAt=at;
+ if(save.settings.sound)soundPlayer.play('assets/Sounds/Sfx/S_0016_Coin2.wav',save.settings.volume*(.55-.012*coinRun),{rate:1+.035*coinRun});
+}
+const lastCue=new Map();
+function toolSound(type,n){
+ const at=performance.now();if(at-(lastCue.get(type)||0)<45||!save.settings.sound)return;lastCue.set(type,at); // a whole row going down at once is one crash
+ const [file,volume,rate=1]=TOOL_CUES[type].map(v=>typeof v==='function'?v(n):v);soundPlayer.play(`assets/Sounds/Sfx/${file}.wav`,save.settings.volume*volume,{rate});
+}
+const TOOL_TIPS={barrel:{12:'Staple the barrels, then hold to launch them!',13:'Bend, then twang the barrels at him!',14:'Punch the barrels at him!'},first:{11:'Tap to whack. Hold, then let go to send them!',12:'Tap to staple. Hold, then let go to launch!',13:'Hold to bend. Let go to twang!',14:'Land 2 punches, then throw the BIG one!'}};
 const BOOMERANG_SOUNDS=['S_0050_BoomerangThrow.wav','S_0052_BoomerangHit.wav','S_0053_BoomerangCatch.wav'].map(n=>'assets/Sounds/Sfx/'+n).concat(BOOMERANG_SPIN_SOUND);
 function sfx(event,id=0){if(!save.settings.sound)return;let file=effectSound(event,id)||soundNames[event];if(Array.isArray(file))file=file[id]||file[0];if(file)soundPlayer.play(`assets/Sounds/Sfx/${file}`,save.settings.volume*.55);}
 // Preload menu music during the intro instead of fetching it after the menu appears.
@@ -142,7 +164,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'QUICK DRAW!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'DESK DUTY!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);
@@ -400,7 +422,7 @@ function renderWorld(){
  if(selectedSkin==='obsidian_ember')emberTrail.draw(ctx,w);
  const shadowScale=Math.max(.3,1-(FLOOR-w.y)/400);if(!w.course?.over(PLAYER_X))img('SCN_Shadow_01',actorX-50*shadowScale,476,100*shadowScale,14,.32);
  for(const e of w.entities){if(e.x>1200)continue;const cy=e.y-e.h/2;
-  if(e.type==='coin'){const prefix=e.id===1?'COIN_green_':e.id===2?'COIN_red_':'CON_Coin_';drawFrame(frameName(prefix,frameOf('coin',e.age)),e.x,cy,1);}
+  if(e.type==='coin'){const prefix=e.id===1?'COIN_green_':e.id===2?'COIN_red_':'CON_Coin_';const n=frameName(prefix,frameOf('coin',e.age));if(e.pull)coinTrail(e,(x,y,k,a)=>drawFrame(n,x,y,k,false,a));drawFrame(n,e.x,cy,1);}
   else if(e.type==='health'||e.type==='shield'||e.type==='coinBoost')drawFrame(e.type==='health'?'PWR_Health_01':e.type==='shield'?'PWR_Invincible_01':'PWR_CoinBoost_01',e.x,cy+(e.sourcePowerup?0:Math.sin(e.age*4)*3),e.sourcePowerup?1:.55);
   else if(e.type==='enemy'){
    const fade=e.dying?Math.max(0,1-(e.deathTime-.3)/.2):1;
@@ -431,16 +453,19 @@ function renderWorld(){
  const n=w.dead&&falling?'CHR_Death_05':playerFrame(w),blink=!w.dead&&w.invincible>0&&w.invincible<1.5&&Math.floor(w.t*10)%2;
  const frostX=n==='CHR_DeadFloor_01'?actorX+20:actorX,frostY=n==='CHR_DeadFloor_01'?FLOOR-22:actorY;
  if(!blink&&selectedSkin==='frost_runner')drawFrostParticles(ctx,frostX,frostY,w.t,1,'back');
- if(!blink){if(n==='CHR_DeadFloor_01')drawFrame(cosmeticFrame(n,selectedSkin),actorX+20,FLOOR-22,1);else if(!drawBoomerangPlayer(w,n,actorX,actorY)&&!drawPencilPlayer(w,n,actorX,actorY))drawFrame(cosmeticFrame(n,selectedSkin),actorX,actorY,1);}
+ if(!blink){if(n==='CHR_DeadFloor_01')drawFrame(cosmeticFrame(n,selectedSkin),actorX+20,FLOOR-22,1);else if(!drawBoomerangPlayer(w,n,actorX,actorY)&&!drawPencilPlayer(w,n,actorX,actorY)&&!drawDeskPlayer(w,n,actorX,actorY))drawFrame(cosmeticFrame(n,selectedSkin),actorX,actorY,1);}
  // Frost snow and glints share the player anchor, only while the Frost Runner
  // sprite is visible (including death states).
  if(!blink&&selectedSkin==='frost_runner')drawFrostParticles(ctx,frostX,frostY,w.t,1,'front');
  if(falling)ctx.restore();
  if(w.invincible>1.5)drawFrame(frameName('PROP_Shield_',frameOf('shield',w.t)),actorX+30,actorY-4,w.gliding?.8:1,false,.85);
  for(const o of w.echoes)if(o.state!=='orbit'||o.z>0)drawEcho(ctx,o,w.t,echoPicture);
+ for(const s of w.pickups)drawPickup(ctx,s);
  for(const b of w.bursts)drawInkBurst(ctx,b);
+ if(w.weapon.id===PENCIL.id&&!w.dead)drawTension(ctx,actorX+6,actorY-(w.grounded?96:88),w.echoCharge,w.t);
+ if(w.tools){for(const p of w.tools.flung)drawFlung(ctx,p,selectedSkin,echoPicture);for(const f of w.tools.fx)drawToolMark(ctx,f);const top=actorY-(w.grounded?88:80);if(!w.dead){if(w.weapon.id===GLOVE.id)drawPunches(ctx,actorX+6,top,w.tools.combo,w.t);else drawTension(ctx,actorX+6,top,w.weapon.id===RULER.id?w.tools.bend:w.tools.charge,w.t);}}
  if(w.recharge>0&&!w.dead)drawRecharge(ctx,actorX+4,actorY-(w.grounded?98:84),1-w.recharge/HEAT.recharge,w.t);
- if(w.weapon.id!==BOOMERANG.id&&w.weapon.id!==PENCIL.id&&w.poseTimer>0&&w.cooldown>w.weapon.rate-.13){const mx=PLAYER_X+[35,35,35,40,20,35,40,35,35,35][w.weapon.id],my=w.y-64+[-29,-10,-15,-30,-34,-29,-30,-10,-10,-10][w.weapon.id];
+ if(w.weapon.id!==BOOMERANG.id&&w.weapon.id!==PENCIL.id&&!w.tools&&w.poseTimer>0&&w.cooldown>w.weapon.rate-.13){const mx=PLAYER_X+[35,35,35,40,20,35,40,35,35,35][w.weapon.id],my=w.y-64+[-29,-10,-15,-30,-34,-29,-30,-10,-10,-10][w.weapon.id];
   if(assets.ParExpStar_01){ctx.save();ctx.translate(mx+10,my);ctx.rotate(w.t*17);ctx.drawImage(assets.ParExpStar_01,-15,-15,30,30);ctx.restore();}
   else{ctx.strokeStyle='#fdb72e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(mx,my-12);ctx.lineTo(mx+14,my+1);ctx.lineTo(mx+28,my-6);ctx.stroke();}
  }
@@ -580,7 +605,7 @@ function skinsScreen(){
   },
   equip:async (id,still)=>{
    await ensureSkinAtlas(id);if(!still())return false;
-   equipSkin(id);releaseInactiveAtlases(id);if(save.selected===BOOMERANG.id)loadBoomerangArt();if(save.selected===PENCIL.id)loadPencilArt();
+   equipSkin(id);releaseInactiveAtlases(id);if(save.selected===BOOMERANG.id)loadBoomerangArt();if(save.selected===PENCIL.id)loadPencilArt();if(isDeskTool(save.selected))loadDeskArt(save.selected);
    return true;
   }
  });
@@ -631,7 +656,7 @@ function resetProgress(){
  persist();menu();toast('Progress reset. Fresh start!');
 }
 function playSelect(initial=save.selected){
- state='select';resetInput();selectionIndex=Math.max(0,SELECTION_ORDER.indexOf(initial));selectionMotion=new CarouselMotion(selectionIndex,SELECTION_ORDER.length);loadBoomerangArt();loadPencilArt();ui.innerHTML='';
+ state='select';resetInput();selectionIndex=Math.max(0,SELECTION_ORDER.indexOf(initial));selectionMotion=new CarouselMotion(selectionIndex,SELECTION_ORDER.length);loadBoomerangArt();loadPencilArt();loadDeskArt(save.selected);ui.innerHTML='';
  const panel=document.createElement('section');panel.className='weapon-selection';panel.setAttribute('aria-label','Choose your weapon');panel.tabIndex=0;ui.append(panel);
  const make=(label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.setAttribute('aria-label',label);b.onclick=fn;panel.append(b);return b;};
  const status=document.createElement('span');status.className='selection-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');panel.append(status);panel.focus();
@@ -661,6 +686,21 @@ function traceOutlines(){
  const next=()=>{const o=todo.shift();if(!o)return;const p=echoPicture(o);outlineOf(p.key,p.w,p.h,p.paint);setTimeout(next,70);};setTimeout(next,300);
 }
 function loadPencilArt(){traceOutlines();soundPlayer.preload(PENCIL_SOUNDS);return ensurePencilArt(selectedSkin).catch(e=>console.error('Pencil art unavailable:',e));}
+function loadDeskArt(id){soundPlayer.preload((TOOL_SOUNDS[id]||[]).map(n=>`assets/Sounds/Sfx/${n}.wav`));return ensureDeskArt(selectedSkin).catch(e=>console.error('Desk tools art unavailable:',e));}
+const toolState=(t,w)=>({act:t.act?.name,t:t.act?.t??0,aim:t.act?.aim??0,hook:t.act?.hook??0,power:t.act?.power??0,kind:t.act?.kind??0,length:t.act?.length,charge:t.charge,bend:t.bend,loaded:t.combo,stack:t.cover.length});
+function drawDeskPlayer(w,frame,x,y){
+ const t=w.tools;if(!t||w.dead||!deskReady(selectedSkin))return false;
+ if(!w.grounded&&!t.act&&!t.bend&&!t.cover.length){drawDeskTucked(ctx,selectedSkin,w.weapon.id,frame,x,y,w.actionTime,t.combo);return false;}
+ drawDeskRunner(ctx,selectedSkin,w.weapon.id,x,y,toolState(t,w),{run:w.t,air:!w.grounded,reach:w.runScale});drawCover(ctx,t,x,y,echoPicture);return true;
+}
+function drawDeskCard(x,y,scale,t,id){
+ if(!deskReady(selectedSkin))return false;
+ const s=deskShowcase(id,t),k=scale*.8,crate={source:HAZARDS[0],shot:false,seed:3,flip:false};drawDeskRunner(ctx,selectedSkin,id,x,y,{...s,stack:s.crate?.held!=null?1:0},{run:s.run,scale:k});
+ if(!s.crate)return true;const c=s.crate;let cx=0,cy=8,a=0,alpha=1;
+ if(c.held!=null){cx=98-13*(s.charge||0);}else if(c.come!=null){const u=Math.min(1,-c.come/.5);cx=112+70*Math.max(0,u);alpha=1-Math.max(0,u);}else{cx=112+c.fly*420;cy=8-c.fly*70;a=c.fly*11;alpha=Math.max(0,1-c.fly/.24);}
+ if(alpha>0){ctx.save();ctx.globalAlpha=alpha;ctx.translate(x+cx*k,y+cy*k);ctx.rotate(a);ctx.scale(k*.62,k*.62);echoPicture(crate).paint(ctx);ctx.restore();}
+ return true;
+}
 function drawPencilPlayer(w,frame,x,y){
  if(w.weapon.id!==PENCIL.id||w.dead||!pencilReady(selectedSkin))return false;
  if(!w.grounded&&!w.swing){drawPencilTucked(ctx,selectedSkin,frame,x,y,w.actionTime);return false;}
@@ -674,6 +714,7 @@ function echoPicture(o){
 }
 function loadBoomerangArt(){soundPlayer.preload(BOOMERANG_SOUNDS);return ensureBoomerangArt(selectedSkin).catch(e=>console.error('Boomerang art unavailable:',e));}
 function drawThrowerCard(x,y,scale,t,id){
+ if(isDeskTool(id))return drawDeskCard(x,y,scale,t,id);
  if(id===PENCIL.id){if(!pencilReady(selectedSkin))return false;const demo=pencilShowcase(t);return drawPencilRunner(ctx,selectedSkin,x,y,{run:demo.run,swing:demo.t==null?null:{t:demo.t,kind:demo.kind},scale:scale*.86});}
  if(!boomerangReady(selectedSkin))return false;
  const demo=showcase(t);drawThrower(ctx,selectedSkin,x,y,{...demo,scale,holding:demo.state!=='out'});
@@ -734,14 +775,14 @@ function attachHud(){
  surface.onpointerup=release;surface.onpointercancel=release;surface.onlostpointercapture=release;
 }
 
-function resetInput(){pointerJump.clear();pointerFire.clear();keys.clear();if(world){world.fireHeld=false;world.releaseJump();}}
+function resetInput(){pointerJump.clear();pointerFire.clear();keys.clear();if(world){world.fireHeld=false;world.releaseJump();world.cancelHold();}}
 function syncInput(){if(!world)return;const c=save.settings.controls;world.fireHeld=pointerFire.size>0||keys.has(c.fire);world.jumpHeld=(pointerJump.size>0&&world.weapon.id!==8)||keys.has(c.jump);if(!world.jumpHeld)world.gliding=false;}
 function activeMissions(){return save.missionIndex.map(id=>missions[id]).filter(Boolean);}
 function missionEligible(m,type,sub){if(m.event!==type)return false;const t=m.text.toLowerCase();if(t.includes('without shooting')&&world.shots>0)return false;if(t.includes('without collecting')&&world.coins>0)return false;if(t.includes('magnet')&&!world.effects.magnet)return false;if(type==='Died'){const between=t.match(/between (\d+)m and (\d+)m/);if(between)return world.distance>=+between[1]&&world.distance<=+between[2];if(t.includes('bloody'))return !!world.effects.blood;}
  if(type==='FireWeapon'){const names={pistol:0,shotgun:1,smg:2,rpg:3,'explosive arrows':4};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='DestroyedStaticHazard'||type==='SmashIntoStaticHazard'||type==='NearMissStaticHazard'){const names={crate:0,barrel:1,'spike board':2,'land mine':3,saw:4,'air mine':5,'junk pile':6,'death ray':7};for(const [word,id]of Object.entries(names))if(t.includes(word)&&sub!==id)return false;}
  if(type==='KilledMovingEnemy'){if(t.includes('jet')&&sub!==1)return false;if((t.includes('sword')||t.includes('knife'))&&sub!==0)return false;}return true;}
-function event(type,amount=1,sub=0){if(type==='bossShoot')sfx('shoot',[1,2,10][sub]??1);if(type==='barrelDrop'&&!barrelTipShown){barrelTipShown=true;toast('Whack the barrels at him!');}if(type==='bossCatch'){if(world?.boss)sfx('boomerangCatch');}if(ERASER_SOUNDS[type])eraserSound(type);if(type==='eraserWarn')eraserTip(world.course.swipe.lane);if(type==='eraserRub')eraserTip('gap');if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(['shoot','jump','coin','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive','boomerangHit','boomerangCatch','pencilHit','echoLaunch','echoBurst','overheat','recharged'].includes(type))sfx(type,sub);if(type==='boomerangSpin'&&save.settings.sound)soundPlayer.play(BOOMERANG_SPIN_SOUND,save.settings.volume*(.5-.3*sub),{rate:1.12-.22*sub});if(type==='bossStart'){if(bossArtReady(nextBossSkin))bossSkin=nextBossSkin;else if(!bossArtReady(bossSkin))bossSkin=nextBossSkin;soundPlayer.preload(BOOMERANG_SOUNDS);setMusic('M_0003_Boss.wav');toast('BOSS INCOMING!');}if(type==='bossEnd'){setTimeout(chooseBossSkin,2500);setMusic('M_0002_InGame.wav');toast(world?.mode.id===BOMB_MODE?`CHALLENGE CLEARED! Grab ${fmt(sub)} coins!`:'Boss defeated! Grab the coins!');}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
+function event(type,amount=1,sub=0){if(TOOL_CUES[type])toolSound(type,sub);if(type==='bossShoot')sfx('shoot',[1,2,10][sub]??1);if(type==='barrelDrop'&&!barrelTipShown){barrelTipShown=true;toast(TOOL_TIPS.barrel[world?.weapon.id]||'Whack the barrels, then hold and let go!');}if(type==='bossCatch'){if(world?.boss)sfx('boomerangCatch');}if(ERASER_SOUNDS[type])eraserSound(type);if(type==='eraserWarn')eraserTip(world.course.swipe.lane);if(type==='eraserRub')eraserTip('gap');if(type==='bossCock'&&save.settings.sound)soundPlayer.play(BOSS_COCK_SOUND,save.settings.volume*.55,{rate:sub});if(type==='coin')coinSound();if(['shoot','jump','hit','hazardDestroy','hazardCrash','hazardHit','enemyDestroy','explosion','arrowExplode','health','shield','coinBoost','revive','boomerangHit','boomerangCatch','pencilHit','echoLaunch','echoBurst','overheat','recharged'].includes(type))sfx(type,sub);if(type==='boomerangSpin'&&save.settings.sound)soundPlayer.play(BOOMERANG_SPIN_SOUND,save.settings.volume*(.5-.3*sub),{rate:1.12-.22*sub});if(type==='bossStart'){if(bossArtReady(nextBossSkin))bossSkin=nextBossSkin;else if(!bossArtReady(bossSkin))bossSkin=nextBossSkin;soundPlayer.preload(BOOMERANG_SOUNDS);setMusic('M_0003_Boss.wav');toast('BOSS INCOMING!');}if(type==='bossEnd'){setTimeout(chooseBossSkin,2500);setMusic('M_0002_InGame.wav');toast(world?.mode.id===BOMB_MODE?`CHALLENGE CLEARED! Grab ${fmt(sub)} coins!`:'Boss defeated! Grab the coins!');}if(type==='coinBoost')toast('COIN FRENZY! x2 for '+COIN_BOOST_DURATION+' seconds'+(world?.effects.doubleCoins?' (x4 with shop bonus!)':''));if(type==='revive')toast('Extra life! Back in action.');if(type==='Died'){resetInput();setMusic('M_0004_GameOverLoop.wav');}
  if(BOSS_TEST||!missions.length||!world)return;if(['GotCoin','GotHP','Ran1Meter','Glide1Meter','BossKill','FireWeapon','KilledMovingEnemy','DestroyedStaticHazard','PlayGame'].includes(type))save.totals[type]=(save.totals[type]||0)+amount;
  for(const m of activeMissions()){if(save.completed.includes(m.id)||pendingMission.includes(m.id)||!missionEligible(m,type,sub))continue;const key=String(m.id);let inc=amount;if(type==='Died')inc=m.target;save.missionProgress[key]=(save.missionProgress[key]||0)+inc;if(save.missionProgress[key]>=m.target){pendingMission.push(m.id);save.completed.push(m.id);sfx('complete');toast(`Mission complete!\n${m.text}\nClaim +${fmt(m.reward)} coins in Missions`);persist();}}
 }
@@ -773,14 +814,16 @@ function startRun(isTutorial=false){
  effects.fullHealth=!!save.permanent.fullHealth;
  // Inventory is displayed AFTER consumption so a last charge reads "0 left".
  activeRunPowerups=isTutorial?[]:runPowerupBadges(consumed,ITEMS,save.stock,save.permanent);
- if(save.selected===BOOMERANG.id)loadBoomerangArt();if(save.selected===PENCIL.id)loadPencilArt();if(save.selected===7)soundPlayer.preload(HEAT_SOUNDS);
+ if(save.selected===BOOMERANG.id)loadBoomerangArt();if(save.selected===PENCIL.id)loadPencilArt();if(isDeskTool(save.selected))loadDeskArt(save.selected);if(save.selected===7)soundPlayer.preload(HEAT_SOUNDS);
  world=new World({weapon:save.selected,onEvent:event,effects,patterns:normalData.patterns,
   tutorial:isTutorial,mode:isTutorial?CLASSIC_MODE:activeGameMode});
  emberTrail.reset(world);state='playing';ended=false;
  if(!isTutorial){chooseBossSkin();if(world.course){ensureEraserArt().catch(e=>console.error(e));soundPlayer.preload(ERASER_SOUND_URLS);}}
  if(!isTutorial){save.runs++;world.event('PlayGame');}
  persist();attachHud();muteForPause=false;setMusic('M_0002_InGame.wav');tipTime=0;
+ if(TOOL_TIPS.first[world.weapon.id]&&!toolTips.has(world.weapon.id)){toolTips.add(world.weapon.id);toast(TOOL_TIPS.first[world.weapon.id]);}
 }
+const toolTips=new Set();
 function finishRun(abandon=false){if(!world||ended)return;ended=true;if(BOSS_TEST){if(!abandon)gameOver();return;}if(tutorial){if(!abandon)gameOver();return;}save.coins+=world.coins;
  const record=modeScoreRecord(world.distance,world.coins,world.kills,world.weapon.id);
  if(world.mode.id===CLASSIC_MODE){
@@ -849,7 +892,7 @@ function shop(from=returnState){
  returnState=from;state='shop';resetInput();
  const back=()=>{if(from==='over'&&world){gameOver();}else if(from==='paused'){state='playing';attachHud();pause();}else if(from==='select')playSelect(SELECTION_ORDER[selectionIndex]);else menu();};
  renderMobileShop({root:ui,save,weapons:WEAPONS,items:ITEMS,onBack:back,onSound:()=>sfx('click'),
-  onWeapon:id=>{if(id===BOOMERANG.id)loadBoomerangArt();if(id===PENCIL.id)loadPencilArt();if(!buyWeapon(save,id)){toast(`You need ${fmt(WEAPONS[id].cost-save.coins)} more coins.`);return false;}persist();return true;},
+  onWeapon:id=>{if(id===BOOMERANG.id)loadBoomerangArt();if(id===PENCIL.id)loadPencilArt();if(isDeskTool(id))loadDeskArt(id);if(!buyWeapon(save,id)){toast(`You need ${fmt(WEAPONS[id].cost-save.coins)} more coins.`);return false;}persist();return true;},
   onBuy:item=>{if(save.coins<item.cost){toast(`You need ${fmt(item.cost-save.coins)} more coins.`);return false;}save.coins-=item.cost;if(item.permanent)save.permanent[item.id]=true;else{save.stock[item.id]=(save.stock[item.id]||0)+item.qty;if(!save.equipped.includes(item.id))equip(item.id);}persist();return true;},
   onEquip:item=>{if(!save.stock[item.id]){toast('Buy a pack to use this powerup.');return false;}if(save.equipped.includes(item.id))save.equipped=save.equipped.filter(x=>x!==item.id);else equip(item.id);persist();return true;}
  });
@@ -994,7 +1037,7 @@ async function boot(){try{
  // Everything the notebook and the main menu need, all at once.
  const skinReady=need(4,ensureSkinAtlas(selectedSkin).catch(error=>{console.error('Saved skin art unavailable:',error);selectedSkin=DEFAULT_SKIN;}));
  const portraitReady=need(1,loadMenuPortrait(selectedSkin).then(im=>{if(im)menuPortraitImages.set(selectedSkin,im);}).catch(e=>console.error('Menu portrait unavailable:',e)));
- const [spriteData,missionData,patternData,menuFont]=await Promise.all([need(1,json('assets/sprites.json?v=pencil-01')),need(1,json('assets/missions.json')),need(1,json('assets/normal-patterns.json')),need(1,loadImage('assets/Graphics/Fonts/S1_Dialogs22_1.png')),need(6,loadPack('menu',assets)),skinReady,portraitReady]);
+ const [spriteData,missionData,patternData,menuFont]=await Promise.all([need(1,json('assets/sprites.json?v=desk-01')),need(1,json('assets/missions.json')),need(1,json('assets/normal-patterns.json')),need(1,loadImage('assets/Graphics/Fonts/S1_Dialogs22_1.png')),need(6,loadPack('menu',assets)),skinReady,portraitReady]);
  sprites=spriteData;missions=missionData;normalData=patternData;
  soundPlayer.preload(INTRO_SOUNDS);
  releaseInactiveAtlases(selectedSkin);prepareCoinArtwork();setMenuFont(menuFont);prepareMenus();updateControlHint();
