@@ -1,4 +1,4 @@
-import {isAtlasSkin} from './skin-atlas.js?v=crew-01';
+import {isAtlasSkin} from './skin-atlas.js?v=eyes-01';
 // Cosmetic skins share original APK animation frames and do not modify physics.
 export const SKINS=Object.freeze([
  {id:'default',name:'Original Sketchman'},

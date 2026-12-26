@@ -3,7 +3,7 @@
 import {drawScarf,figureTie} from './scarf.js?v=crew-01';
 import {bossShotTiming} from './boss-shot-animation.js?v=boss-02';
 import {SMG,smgPivot,bossHand,boomerangFlight,bossBoomerangAt,BOSS_WINDUP} from './boss.js?v=health-01';
-import {ensureStick,drawStick,drawFlight,stickReady} from './boomerang-art.js?v=crew-01';
+import {ensureStick,drawStick,drawFlight,stickReady} from './boomerang-art.js?v=eyes-01';
 export const BONE=Object.freeze({upper:25,fore:24,thigh:33,shin:31,torso:50});
 const PI=Math.PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=u=>{u=clamp(u);return u*u*(3-2*u);},lerp=(a,b,t)=>a+(b-a)*t;
 const mix=(a,b,t)=>{const o={};for(const k in a)o[k]=typeof a[k]==='number'?lerp(a[k],b[k]??a[k],t):a[k];return o;};
@@ -64,7 +64,7 @@ export function skeleton({lean=0,crouch=0,head=0,hip:hx=0,bob=0,near,far,feet=[[
  return {hip,neck,torso:Math.atan2(ty,tx),skull,legs,sh,near:reach({x:sh.x-1,y:sh.y+1},near,BONE.upper,BONE.fore,1),far:reach({x:sh.x+2,y:sh.y},far,BONE.upper,BONE.fore,1)};
 }
 // ---- Art ----
-const ROOT='boss/',V='?v=boss-02';let rig=null;const sheets=new Map(),loads=new Map();
+const ROOT='boss/',V='?v=eyes-01';let rig=null;const sheets=new Map(),loads=new Map();
 const image=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>(im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(()=>resolve(im));im.onerror=()=>reject(new Error('Unable to load '+src));im.src=src;});
 export async function ensureBossArt(skin,keep=[]){
  if(!sheets.has(skin)){

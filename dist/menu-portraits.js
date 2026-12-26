@@ -1,4 +1,4 @@
-import {PORTRAIT_FILES,PACKED} from './art-packs.js?v=c51ac619';
+import {PORTRAIT_FILES,PACKED} from './art-packs.js?v=6f4d8c2a';
 import {loadImage} from './art-loader.js?v=quick-01';
 // Fifteen baked original-title-pose assets, independent of equipped gameplay skin.
 // These transparent images are drawn directly at the exact original coordinates.

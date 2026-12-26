@@ -2,8 +2,8 @@
 import {drawScarf,cellTie} from './scarf.js?v=crew-01';
 import {frameOf} from './animation.js?v=desk-01';
 import {STAPLER,RULER,GLOVE,COVER_Y,pieceSize,stackLayout,staplerPose,rulerPose,glovePose,rulerTurn,twangRing,rulerReach,giantAt,clamp,smooth,lerp} from './desk-tools.js?v=modes-01';
-import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=crew-01';
-import {reachArm,ringSmear,part,star,HANDS} from './pencil-art.js?v=crew-01';
+import {armSheet,ensureBoomerangArt,SWOOSH} from './boomerang-art.js?v=eyes-01';
+import {reachArm,ringSmear,part,star,HANDS} from './pencil-art.js?v=eyes-01';
 const D=Math.PI/180,V='?v=desk-01',sheets=new Map(),loading=new Map();
 // Mirrors PARTS in tools/skin-art/make_desk.py: width, height, pivot x, pivot y, scale. Shadows sit in the right half.
 export const PARTS=(()=>{let y=0;return Object.freeze(Object.fromEntries([['top',128,48,22,32,3],['base',128,34,22,12,3],['ruler',136,34,24,17,3],['glove',58,50,14,25,6],['giant',196,172,40,90,3]].map(([n,w,h,px,py,q])=>{const r={w,h,px,py,q,y};y+=h*q;return [n,Object.freeze(r)];})));})();

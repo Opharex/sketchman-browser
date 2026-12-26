@@ -141,24 +141,25 @@ def head(p,R=13.6,eyes=True):
     c=p.c;k=R/13.6;h=T['head'];a,b,l=T['scarf'];c.save();c.new_path();c.arc(0,0,R,0,7);c.clip();c.scale(k,k)
     dark,g1,g2=('#77787f','#4c4c54','#a0a1a8') if h=='orb' else ('#4b4a53','#2e2d35','#77767f');c.set_source_rgb(*rgb(dark));c.paint()
     for i in range(34):
-        j=(math.sin(i*7.7)*9973)%1;x=-14+i*28/33;c.move_to(x,14);c.line_to(x+7+3*j,-5.5);c.set_source_rgba(*rgb(g1 if i%2 else g2),.30+.3*j);c.set_line_width(.8);c.stroke()
+        j=(math.sin(i*7.7)*9973)%1;x=-14+i*28/33;c.move_to(x,14);c.line_to(x+15+3*j,-15);c.set_source_rgba(*rgb(g1 if i%2 else g2),.30+.3*j);c.set_line_width(.8);c.stroke()
     pen=Pen(c)
     if h=='orb':
-        for x,y,r,col in((-3.4,-4.6,11.4,'#d3d6da'),(-4.4,-5.6,10.2,'#f4f6f8')):c.new_path();c.arc(x,y,r,0,7);c.set_source_rgb(*rgb(col));c.fill()
+        for x,y,r,col in((-6.6,-3.6,10.6,'#d3d6da'),(-7.4,-4.4,9.4,'#f4f6f8')):c.new_path();c.arc(x,y,r,0,7);c.set_source_rgb(*rgb(col));c.fill()
     elif h=='visor':                                      # a pale dome over a dark band
-        for x,y,r,col in((-.8,-7.6,12.4,'#d3d6da'),(-1.4,-8.6,11.4,'#f6f7f8')):c.new_path();c.arc(x,y,r,0,7);c.set_source_rgb(*rgb(col));c.fill()
-        c.new_path();c.arc(-.8,-7.6,12.4,0,7);c.set_source_rgb(*rgb(INK));c.set_line_width(.8);c.stroke()
+        for x,y,r,col in((-3.4,-12.6,12.2,'#d3d6da'),(-3.9,-13.5,11.4,'#f6f7f8')):c.new_path();c.arc(x,y,r,0,7);c.set_source_rgb(*rgb(col));c.fill()
+        c.new_path();c.arc(-3.4,-12.6,12.2,0,7);c.set_source_rgb(*rgb(INK));c.set_line_width(.8);c.stroke()
     elif h=='split':                                      # white behind a hard diagonal, dark in front
         pen.fill([(-16,-16),(5,-16),(1.2,-4),(2.6,1.4),(-9,8.4),(-16,8)],'#f6f7f8',w=1.2);pen.fill([(-16,-2),(-9,8.2),(-2,4),(-12,-6)],'#dfe2e7',ink=False)
         c.move_to(8.6,-11.4);c.curve_to(11.6,-7,12.2,-3,11.6,1);c.set_source_rgb(*rgb('#8b8a95'));c.set_line_width(1.6);c.stroke()
     else:                                                 # hood above, wrap below, a strip of face between
-        pen.fill([(-16,-16),(16,-16),(16,-3.4),(10,-4.4),(2,-2.0),(-5,2.4),(-16,7)],a,hatch=b,step=2.1);pen.fill([(-16,16),(-16,9),(-4,8.6),(4,11.4),(9,8.8),(16,6),(16,16)],a,hatch=b,step=2.1)
-        c.move_to(-9,-9);c.curve_to(-4,-13,3,-13,8,-9.4);c.set_source_rgb(*rgb(l));c.set_line_width(2.1);c.stroke();pen.line([(-11,1),(-3,-5),(6,-8)],.8,smooth=True)
+        pen.fill([(-16,-16),(16,-16),(16,-6.4),(10,-6.0),(2,-4.6),(-5,-1.0),(-16,4)],a,hatch=b,step=2.1);pen.fill([(-16,16),(-16,6),(-4,5.4),(4,7.6),(9,6.4),(16,4.4),(16,16)],a,hatch=b,step=2.1)
+        c.move_to(-9,-9);c.curve_to(-4,-13,3,-13,8,-9.4);c.set_source_rgb(*rgb(l));c.set_line_width(2.1);c.stroke();pen.line([(-11.5,-2),(-3,-7.4),(6,-9.6)],.8,smooth=True)
     c.restore()
-    E={'orb':((1.6,7.4,2.05,2.9),(8.6,4.4,1.6,2.5)),'visor':((1.8,7.6,1.8,2.6),(8.8,5.2,1.45,2.3)),'split':((4.4,7.2,1.8,2.3),(9.8,2.4,1.5,2.1)),'hood':((2.6,3.8,2.7,2.0),(9.6,1.2,1.9,1.7))}[h]
+    # level with the middle of the head and towards the front, so he looks where he is going
+    E={'orb':((4.2,-.2,2.0,2.9),(9.6,-.7,1.5,2.5)),'visor':((3.6,2.0,1.9,2.7),(9.3,1.5,1.45,2.35)),'split':((5.4,-.1,1.85,2.6),(10.1,-.6,1.4,2.25)),'hood':((3.4,.9,2.6,2.0),(9.6,.3,1.75,1.7))}[h]
     if eyes:
         for x,y,rx,ry in E:
-            c.save();c.translate(x*k,y*k);c.rotate(-.28 if h=='hood' else 0);c.scale(rx*k,ry*k);c.new_path();c.arc(0,0,1,0,7);c.restore();c.set_source_rgb(1,1,1);c.fill_preserve();c.set_source_rgb(*rgb(INK));c.set_line_width(.95*k**.5);c.stroke()
+            c.save();c.translate(x*k,y*k);c.rotate(.10 if h=='hood' else 0);c.scale(rx*k,ry*k);c.new_path();c.arc(0,0,1,0,7);c.restore();c.set_source_rgb(1,1,1);c.fill_preserve();c.set_source_rgb(*rgb(INK));c.set_line_width(.95*k**.5);c.stroke()
     c.new_path();c.arc(0,0,R-.75,0,7);c.set_source_rgb(*rgb(INK));c.set_line_width(1.5*max(1,k**.6));c.stroke()
     if h=='hood':                                         # the knot at the back
         c.save();c.scale(k,k);pen.fill([(-15.6,-6.4),(-11.4,-8.4),(-10.4,-3.4),(-14.6,-1.4)],a,hatch=b);c.restore()

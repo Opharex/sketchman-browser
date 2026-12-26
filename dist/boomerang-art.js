@@ -2,7 +2,7 @@
 import {drawScarf,cellTie} from './scarf.js?v=crew-01';
 import {frameOf} from './animation.js?v=desk-01';
 import {BOOMERANG,armPose,armPoints,boomerangAt,boomerangSpin} from './boomerang-flight.js';
-const ROOT='boomerang/',VERSION='boss-02',D=Math.PI/180;
+const ROOT='boomerang/',VERSION='eyes-01',D=Math.PI/180;
 let rig=null;const items=new Map();const sheets=new Map(),loading=new Map();
 const image=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>(im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(()=>resolve(im));im.onerror=()=>reject(new Error('Unable to load '+src));im.src=src;});
 // The stick alone, in any skin's colours (the boss carries one too).
