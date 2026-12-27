@@ -1,11 +1,11 @@
 // Game mode cards, built from the same card artwork and layout as Weapon Selection.
-import {GAME_MODES,BOMB_MODE,ERASER_MODE,BOSS_RUSH,PAGE_MODE,POTATO_MODE,INK_MODE,DOODLE_MODE} from './game-modes.js?v=doodle-02';
+import {GAME_MODES,BOMB_MODE,ERASER_MODE,BOSS_RUSH,PAGE_MODE,POTATO_MODE,INK_MODE,DOODLE_MODE} from './game-modes.js?v=shot-01';
 export const MODE_TITLES=Object.freeze({classic:'mode-art/title-classic.png',[BOMB_MODE]:'mode-art/title-bombs.png',[ERASER_MODE]:'mode-art/title-eraser.png',[BOSS_RUSH]:'mode-art/title-rush.png',[PAGE_MODE]:'mode-art/title-pages.png',[POTATO_MODE]:'mode-art/title-potato.png',[INK_MODE]:'mode-art/title-ink.png',[DOODLE_MODE]:'mode-art/title-doodle.png'});
 // PLS_WeaponBase_01 with the baked Fire Rate / Power labels painted out.
 export const MODE_CARD='mode-art/card.png';
 export const MODE_TITLE_PREFIX='MODE_TITLE_';
 const LINES={classic:['The original Sketchman.','Run, jump and blast away!'],[BOMB_MODE]:['Every obstacle is a floating mine.','Survive the chaos!'],[ERASER_MODE]:['A giant eraser is after the page.','Leap the gaps, dodge the swipes!'],
- [BOSS_RUSH]:['Boss after boss after boss.','Pick a powerup between fights!'],[PAGE_MODE]:['Every page has its own rule.','When the corner curls, get ready!'],[POTATO_MODE]:['A random weapon every 15 seconds.','Use it while it is hot!'],[INK_MODE]:['Every attack uses up ink.','Smash things to splash some back!'],[DOODLE_MODE]:['The full course, plus more drawn in!','Smash sketches early for double coins.']};
+ [BOSS_RUSH]:['Boss after boss after boss.','Pick a powerup between fights!'],[PAGE_MODE]:['Every page has its own rule.','When the corner curls, get ready!'],[POTATO_MODE]:['A random weapon every 15 seconds.','Use it while it is hot!'],[INK_MODE]:['Every attack uses up ink.','Smash things to splash some back!'],[DOODLE_MODE]:['A few sketches, then a sudden storm!','Smash them early for double coins.']};
 const frame=(prefix,t,ms,count)=>prefix+String(Math.floor(Math.max(0,t)*1000/ms)%count+1).padStart(2,'0');
 function picture(mode,t,at,eraser,scene){
  if(mode.rule){scene?.();return;}

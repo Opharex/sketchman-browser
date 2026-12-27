@@ -1,15 +1,15 @@
 import {gameOverScreen,missionRecap} from './game-over.js?v=cheer-01';
 import {payMission,payOwed,takeCheers} from './mission-pay.js?v=cheer-01';
 import {missionCheer} from './mission-cheer.js?v=cheer-01';
-import {selectionBadges,pauseScreen,scoresScreen,missionsScreen,controlsPage,codesPage} from './menu-pages.js?v=cheer-01';
-import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=doodle-02';
+import {selectionBadges,pauseScreen,scoresScreen,missionsScreen,controlsPage,codesPage} from './menu-pages.js?v=shot-01';
+import {drawModeSelection,MODE_CARD,MODE_TITLES,MODE_TITLE_PREFIX} from './mode-select.js?v=shot-01';
 import {drawScarf,hasScarf,frameTie,blow} from './scarf.js?v=crew-01';
 import {drawFrostParticles} from './frost-particles.js?v=frost-inked-02';
 import {EmberTrail,drawEmberPreview} from './ember-trail.js?v=obsidian-ember-inked-02';
 import {BOSS_SHOT_SOUND,BOSS_COCK_SOUND} from './boss-shot-animation.js?v=boss-02';
 import {ensureBossArt,bossArtReady,drawBoss,drawBossDeath,drawBossBoomerang} from './boss-figure.js?v=bones-01';
 import {ensureEraserArt,withoutRubbed,drawRubbed,drawRubbingEraser,drawSwipe,drawEraserCard} from './eraser-art.js?v=boss-02';
-import {drawModeUnder,drawModeOver,drawModeHud,drawTurn,drawSketch,drawInked,inkedPop,warmModeArt,loadModeArt,MODE_PICTURES} from './mode-art.js?v=doodle-02';
+import {drawModeUnder,drawModeOver,drawModeHud,drawTurn,drawSketch,drawInked,inkedPop,warmModeArt,loadModeArt,MODE_PICTURES} from './mode-art.js?v=shot-01';
 import {drawClone,drawCloneBlast} from './clone-art.js?v=clone-02';
 import {UI_IMAGE_URLS} from './ui-assets.js?v=desk-01';
 import {preloadUiImages} from './ui-preload.js';
@@ -41,10 +41,10 @@ import {MENU_PORTRAIT_FRAME,MENU_PORTRAIT_IDS,choosePortrait,loadMenuPortrait} f
 import {loadPack,loadImage,missingArt,breathe} from './art-loader.js?v=quick-01';
 
 import {isAtlasSkin,thumbnailUrl,skinThumbnail,preloadSkinThumbnails,ensureSkinAtlas,loadWeaponPoses,prefetchSkin,releaseInactiveAtlases,getAtlasFrame} from './skin-atlas.js?v=bones-01';
-import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=doodle-02';
+import {World,WEAPONS,SCENES,HAZARDS,WIDTH,HEIGHT,FLOOR,PLAYER_X,freshSave,normalizeSave,buyWeapon} from './engine.js?v=shot-01';
 import {COIN_BOOST_DURATION} from './coin-system.js';
-import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord,runScore,scoreText} from './game-modes.js?v=doodle-02';
-import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=doodle-02';
+import {CLASSIC_MODE,BOMB_MODE,GAME_MODES,getGameMode,modeScoreRecord,runScore,scoreText} from './game-modes.js?v=shot-01';
+import {missionDisplayRows,scoreboardForMode} from './progress-ui.js?v=shot-01';
 import {runPowerupBadges,runPowerupStockLabel} from './run-powerup-hud.js';
 const $=s=>document.querySelector(s), canvas=$('#game'),ctx=canvas.getContext('2d'),ui=$('#ui');
 // Draw at twice the 960x640 layout on sharp screens; all game code keeps layout units.
@@ -111,10 +111,10 @@ Object.assign(TOOL_CUES,{
  pageCurl:['S_0119_PageCurl',.6],pageTurn:['S_0120_PageTurn',.85],pageSting:[k=>PAGE_STINGS[k],.6],
  potatoDrum:['S_0127_DrumRoll',.55],weaponSwap:['S_0128_PotatoSwap',.7],
  inkDry:['S_0129_InkDry',.6],inkGot:['S_0130_InkGulp',k=>k?.5:.2,k=>k?.8:.95+Math.random()*.3],inkSplash:['S_0131_InkSplash',.4],inkLow:['S_0132_InkLow',.6],inkDrip:['S_0133_InkDrip',.4],
- doodleDraw:['S_0134_DoodleDraw',.45,k=>k?1.25:1],doodleInked:['S_0135_DoodleInked',.3],doodleEarly:[k=>k?'S_0137_DoodleJackpot':'S_0136_DoodleEarly',.6],stormStart:['S_0138_StormStart',.75],doodleLand:['S_0139_DoodleLand',.55]
+ doodleDraw:['S_0134_DoodleDraw',.45,k=>k?1.25:1],doodleInked:['S_0135_DoodleInked',.3],doodleEarly:[k=>k?'S_0137_DoodleJackpot':'S_0136_DoodleEarly',.6],stormStart:['S_0138_StormStart',.75],doodleLand:['S_0139_DoodleLand',.55],doodleShot:['S_0117_CardDash',.6,()=>1.25]
 });
 const PAGE_STINGS={floaty:'S_0121_PageFloaty',barrels:'S_0122_PageBarrels',fast:'S_0123_PageFast',dark:'S_0124_PageDark',brawl:'S_0125_PageBrawl',golden:'S_0126_PageGolden'};
-const MODE_SOUNDS=Object.fromEntries(Object.entries({bossRush:['115_RoundStamp','116_CardsDealt','117_CardDash','118_CardPick'],pages:['119_PageCurl','120_PageTurn','121_PageFloaty','122_PageBarrels','123_PageFast','124_PageDark','125_PageBrawl','126_PageGolden'],potato:['127_DrumRoll','128_PotatoSwap'],ink:['129_InkDry','130_InkGulp','131_InkSplash','132_InkLow','133_InkDrip'],doodle:['134_DoodleDraw','135_DoodleInked','136_DoodleEarly','137_DoodleJackpot','138_StormStart','139_DoodleLand']}).map(([k,v])=>[k,v.map(n=>`assets/Sounds/Sfx/S_0${n}.wav`)]));
+const MODE_SOUNDS=Object.fromEntries(Object.entries({bossRush:['115_RoundStamp','116_CardsDealt','117_CardDash','118_CardPick'],pages:['119_PageCurl','120_PageTurn','121_PageFloaty','122_PageBarrels','123_PageFast','124_PageDark','125_PageBrawl','126_PageGolden'],potato:['127_DrumRoll','128_PotatoSwap'],ink:['129_InkDry','130_InkGulp','131_InkSplash','132_InkLow','133_InkDrip'],doodle:['134_DoodleDraw','135_DoodleInked','136_DoodleEarly','137_DoodleJackpot','138_StormStart','139_DoodleLand','117_CardDash']}).map(([k,v])=>[k,v.map(n=>`assets/Sounds/Sfx/S_0${n}.wav`)]));
 const MODE_TIPS={pages:'Watch the corner: it curls before the page turns!',potato:'A new weapon every 15 seconds!',ink:'Attacks use ink. Smash things to get it back!'};
 const modeTips=new Set();
 // The page as it was, for turning over: no runner and no dials on it.
@@ -204,7 +204,7 @@ function coinNumber(value,x,y,width,height,size=24,color='#173f68'){
 }
 function notebook(){img('SCN_NoteBookTop_01',0,0,960,20);img('SCN_NoteBookBottom_01',0,620,960,20);img('SCN_NoteBookLeft_01',0,0,18,640);img('SCN_NoteBookRight_01',944,0,16,640);}
 // Change this unique splash phrase on every published gameplay update.
-const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'PAYDAY!';
+const VERSION_SPLASH=BOSS_TEST?'BOSS RIG QUICK TEST':'INCOMING!';
 let versionSplashImage=null;
 function drawVersionSplash(pop=1){
  if(!versionSplashImage)versionSplashImage=menuLettering(VERSION_SPLASH);

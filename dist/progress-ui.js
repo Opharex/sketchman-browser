@@ -1,4 +1,4 @@
-import {CLASSIC_MODE,getGameMode} from './game-modes.js?v=doodle-02';
+import {CLASSIC_MODE,getGameMode} from './game-modes.js?v=shot-01';
 // Read-only presentation helpers: do not change save records or mission rewards.
 export function scoreboardForMode(save,modeId=CLASSIC_MODE){
  const mode=getGameMode(modeId);

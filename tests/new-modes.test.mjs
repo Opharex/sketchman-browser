@@ -83,23 +83,29 @@ test('smashing splashes ink back and it always reaches him; bosses drip and leak
 
 // ---- Doodle Storm ----
 test('doodles are finished before they reach him, and pay double when smashed early',()=>{
- for(const weapon of [0,11])for(const scale of [1,2,3.5]){const w=world(DOODLE_MODE,{weapon});w.hurt=()=>{};w.spawn('hazard',0,1160);const e=w.entities.at(-1);e.moveSpeed=430*scale;w.rules.added(e);until(w,()=>e.sketch>=1,5);assert.ok((entityBox(e).left-PLAYER_X-32)/e.moveSpeed>(weapon?.12:.3),`${weapon} x${scale} at ${e.x}`);}
+ for(const weapon of [0,11])for(const scale of [1,2,3.5]){const w=world(DOODLE_MODE,{weapon});w.hurt=()=>{};w.spawn('hazard',0,1160);const e=w.entities.at(-1);e.moveSpeed=430*scale;w.rules.storm=9;w.rules.added(e);until(w,()=>e.sketch>=1,5);assert.ok((entityBox(e).left-PLAYER_X-32)/e.moveSpeed>(weapon?.12:.3),`${weapon} x${scale} at ${e.x}`);}
  for(const [sketch,coins]of [[.4,6],[1,3]]){const w=world(DOODLE_MODE);w.spawn('hazard',0,600);const e=w.entities.at(-1);e.sketch=sketch;w.destroy(e);assert.equal(w.entities.filter(e=>e.type==='coin').length,coins);}
 });
-// Runs the real course and notes when each obstacle reaches him.
+// Runs the real course and notes when each obstacle reaches him, and in what weather it appeared.
 function course(seed,scale,seconds=100){
  const w=new World({seed,patterns,mode:DOODLE_MODE});w.hurt=()=>{};w.director.scale=scale;w.director.accelerator=-1e9;
- const seen=new Map();for(let i=0;i<seconds*60;i++){w.bossClock=0;w.update(1/60);for(const e of w.entities)if((e.type==='hazard'||(e.type==='enemy'&&e.id===0))&&!e.prize&&e.moveSpeed>0&&!seen.has(e))seen.set(e,i/60+(e.x-150)/e.moveSpeed);}
- return [...seen].map(([e,t])=>({t,drawn:!!e.doodle,sketched:e.sketch!=null}));
+ const born=new Map(),seen=new Map();for(let i=0;i<seconds*60;i++){w.bossClock=0;w.update(1/60);for(const e of w.entities)if((e.type==='hazard'||(e.type==='enemy'&&e.id===0))&&!e.prize){if(!born.has(e))born.set(e,!!w.rules.storm);if(e.moveSpeed>0&&!seen.has(e))seen.set(e,i/60+(e.x-150)/e.moveSpeed);}}
+ return [...seen].map(([e,t])=>({t,storm:born.get(e),drawn:!!e.doodle,kind:e.doodle?.kind,sketched:e.sketch!=null}));
 }
-test('the ordinary course keeps coming, half of it sketched, with extra obstacles drawn into it',()=>{
- for(const scale of [1,1.6,2.6]){const all=course(5,scale),extra=all.filter(o=>o.drawn),own=all.filter(o=>!o.drawn),half=own.filter(o=>o.sketched).length/own.length;
-  assert.ok(extra.length>=own.length*.2,`x${scale}: ${extra.length} extra on ${own.length}`);assert.ok(half>.35&&half<.65);}
+test('calm weather is mostly the ordinary course; a storm draws all of it and more',()=>{
+ for(const scale of [1,1.6,2.6]){const all=course(5,scale),calm=all.filter(o=>!o.storm),storm=all.filter(o=>o.storm),share=calm.filter(o=>o.sketched).length/calm.length;
+  assert.ok(share>.08&&share<.35,`x${scale}: ${share} sketched when calm`);assert.ok(storm.length>30);assert.ok(storm.every(o=>o.sketched));
+  for(const kind of ['drop','shot'])assert.ok(all.some(o=>o.kind===kind),kind);}
 });
-test('a drawn-in obstacle never lands on top of another: there is always time between them',()=>{
+test('a drawn-in obstacle never arrives on top of another: there is always time between them',()=>{
  for(const scale of [1,1.6,2.6])for(let seed=1;seed<=6;seed++){const all=course(seed,scale);
-  for(const a of all.filter(o=>o.drawn))for(const b of all)if(a!==b)assert.ok(Math.abs(a.t-b.t)>.4,`x${scale} seed ${seed}: ${Math.abs(a.t-b.t).toFixed(2)}s apart`);}
+  for(const a of all.filter(o=>o.drawn))for(const b of all)if(a!==b)assert.ok(Math.abs(a.t-b.t)>.4,`x${scale} seed ${seed}: ${a.kind} ${Math.abs(a.t-b.t).toFixed(2)}s apart`);}
 });
+test('a shot takes aim while drawing, then flies at where he was',()=>{
+ const w=world(DOODLE_MODE);w.hurt=()=>{};w.rules.draw('shot',0,2);const e=w.entities.at(-1),x=e.x;run(w,.4);assert.equal(e.x,x);assert.equal(e.doodle.aim,492);
+ until(w,()=>e.x<=240,3);assert.ok(e.y>420&&e.y<=492,String(e.y));
+});
+
 test('now and then a star worth a dozen coins is drawn, and it never hurts',()=>{const w=new World({seed:3,patterns,mode:DOODLE_MODE});w.hurt=()=>{};until(w,()=>{w.bossClock=0;return w.entities.some(e=>e.prize);},90);const e=w.entities.find(e=>e.prize),n=w.entities.filter(e=>e.type==='coin').length;assert.equal(e.damage,0);w.destroy(e);assert.equal(w.entities.filter(e=>e.type==='coin').length-n,12);});
 
 test('new mode records are kept apart and survive a reload; old saves are untouched',()=>{const s=freshSave();s.best=400;s.modeRecords[BOSS_RUSH]={best:4,scores:[modeScoreRecord(4,90,4,2)]};const out=normalizeSave(JSON.parse(JSON.stringify(s)));assert.equal(out.best,400);assert.equal(out.modeRecords[BOSS_RUSH].best,4);});

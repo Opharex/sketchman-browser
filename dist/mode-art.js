@@ -1,5 +1,5 @@
 // Draws Boss Rush, Page Turner, Hot Potato, Ink Shortage and Doodle Storm over the ordinary run.
-import {PERKS,PAGES,POTATO,INK as INKS,TURN,CURL_WARN} from './mode-rules.js?v=doodle-02';
+import {PERKS,PAGES,POTATO,INK as INKS,TURN,CURL_WARN} from './mode-rules.js?v=shot-01';
 import {INK,RED,PALE,NOTE,CREAM,CORAL,GOLD,GREEN,BLUE,sticker,tape,words,ink,say,seeded} from './sketch-ui.js?v=sketch-02';
 import {outlineOf,star} from './pencil-art.js?v=bones-01';
 const TAU=Math.PI*2,FLOOR=492,PX=150,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,smooth=u=>{u=clamp(u);return u*u*(3-2*u);},hash=n=>{const s=Math.sin(n*127.1+9.7)*43758.5453;return s-Math.floor(s);};
@@ -249,10 +249,18 @@ function drawPrize(c,x,y,p,t,e){
 // Just finished: the ink snaps into colour with a little jolt. Returns how to draw it.
 export function inkedPop(e,rules){const t=rules.t-(e.inked??-9);return t<.24?1+.17*Math.sin(t/.24*Math.PI):1;}
 export function drawInked(c,e,rules){const t=rules.t-(e.inked??-9);if(t<0||t>.34)return;const u=t/.34,x=e.x+(e.ox||0),y=e.y-e.h/2,r=Math.max(e.w,e.h)*.6;c.save();c.globalAlpha=1-u;c.strokeStyle='#1b34aa';c.lineCap='round';for(let i=0;i<10;i++){const a=i/10*TAU+.3,r0=r+22*u;c.lineWidth=4*(1-u)+1;c.beginPath();c.moveTo(x+Math.cos(a)*r0,y+Math.sin(a)*r0);c.lineTo(x+Math.cos(a)*(r0+13),y+Math.sin(a)*(r0+13));c.stroke();}c.restore();}
+// Where a shot is pointing while it is drawn, and the streaks behind it once it flies.
+function shotLine(c,e){
+ const d=e.doodle;if(d?.kind!=='shot'||d.aim===null)return;const x=e.x+(e.ox||0),y=e.y-e.h/2;
+ c.save();c.lineCap='round';
+ if(!d.gone){const ty=d.aim-e.h/2,u=clamp((d.t/d.draw-.45)/.3);c.globalAlpha=.75*u;c.strokeStyle='#d5362f';c.lineWidth=4;c.setLineDash([16,12]);c.lineDashOffset=d.t*140;c.beginPath();c.moveTo(x-e.w*.6,y+(ty-y)*.08);c.lineTo(PX,ty);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(PX+22,ty-14);c.lineTo(PX,ty);c.lineTo(PX+24,ty+11);c.stroke();}
+ else{const slope=(d.aim-d.from)/(d.x0-PX);c.strokeStyle='#33406a';for(let i=0;i<4;i++){const off=(i-1.5)*e.h*.24,from=e.w*.55+(i%2)*14,len=46+(i%3)*22;c.globalAlpha=.55;c.lineWidth=3.5-i%2;c.beginPath();c.moveTo(x+from,y+off-slope*from);c.lineTo(x+from+len,y+off-slope*(from+len));c.stroke();}}
+ c.restore();
+}
 // Where a doodle in the sky is going to land.
 function landing(c,e){const d=e.doodle;if(d?.kind!=='drop'||d.down)return;const u=clamp(d.t/(d.draw+d.fall)),k=.45+.55*u;c.save();c.globalAlpha=.20+.38*u;c.fillStyle='#d5362f';c.beginPath();c.ellipse(e.x+(e.ox||0),FLOOR-6,e.w*.62*k,9*k,0,0,TAU);c.fill();c.globalAlpha=.8;c.strokeStyle='#d5362f';c.lineWidth=2.5;c.setLineDash([8,6]);c.stroke();c.restore();}
 function drawDoodle(c,w,r){
- for(const e of w.entities)if(e.doodle)landing(c,e);
+ for(const e of w.entities)if(e.doodle){landing(c,e);shotLine(c,e);}
  const p=r.pen;if(p.y>-52){const a=-.86+.05*Math.sin(r.t*31)*p.down,k=.8;c.save();c.globalAlpha=.16;c.fillStyle='#1b2a3a';c.beginPath();c.ellipse(p.x+60,p.y+34,120,15,-.7,0,TAU);c.fill();c.restore();put(c,bigPencil(),p.x+Math.cos(a)*230*k,p.y+Math.sin(a)*230*k,{a,s:k});
   if(p.down>.5){c.save();c.fillStyle='#33406a';for(let i=0;i<5;i++){const u=(r.t*3+i/5)%1;c.globalAlpha=(1-u)*.7;c.beginPath();c.arc(p.x+(hash(i+Math.floor(r.t*3+i/5)*5)-.5)*34,p.y+u*30,2.2*(1-u)+.6,0,TAU);c.fill();}c.restore();}}
  for(const m of r.marks){const u=m.t/.9,pic=still('early'+m.prize,250,70,g=>words(g,m.prize?'JACKPOT!':'X2 COINS!',0,0,m.prize?62:52));put(c,pic,m.x-60*u,m.y-34-70*(1-(1-u)**2),{s:outBack(m.t/.16,2.6)*(m.prize?1.1:.9),alpha:1-smooth((u-.6)/.4),a:-.06});}
